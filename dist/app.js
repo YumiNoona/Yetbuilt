@@ -51,32 +51,40 @@ function miniPlan(type) {
   const rooms={5:'M8 8v10h9V8m0 10v12h9m-18-7h9m9-15v12h9m-9 3v7',3:'M8 19h12V8m0 10h14M15 19v11m11-12v12',2:'M8 19h12V8m0 16h14m-9 0v6'};
   return '<span aria-hidden="true" class="mini-plan '+tones[type]+'"><svg viewBox="0 0 42 38" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M6 6h30v26H6z"/><path d="'+rooms[type]+'"/><path stroke-width=".7" d="M9 9h4v4H9zm20 18h4v2h-4z"/></svg></span>';
 }
-function stepper() {
-  return '<div class="level-step"><button data-op="lower" aria-label="Previous floor" '+(state.floor===1?'disabled':'')+'>'+icon('down')+'</button><button data-op="higher" aria-label="Next floor" '+(state.floor===20?'disabled':'')+'>'+icon('up')+'</button></div>';
+function floorHeading(label) {
+  return '<div class="eyebrow">'+label+'</div><div class="inspect-head"><h2 class="section-title">Floor '+pad(state.floor)+'</h2><button class="icon-btn" data-op="levels" aria-label="Choose a floor" title="Choose a floor">'+icon('layers')+'</button></div>';
 }
 function renderInspector() {
   const u=unitData[state.unit];
-  inspector.classList.toggle('compact',state.view!=='tower');
-  if(state.view==='tower'){
-    inspector.innerHTML='<div class="eyebrow">Selected floor</div><div class="inspect-head"><h2 class="section-title">Floor '+pad(state.floor)+'</h2>'+stepper()+'</div><p class="desc">5 residences on this level</p><hr class="detail-divider"><h3 class="subhead">Residence mix</h3><div class="mix-list">'+[5,3,2].map(type=>'<div class="mix-row">'+miniPlan(type)+'<span class="mix-name">'+type+' BHK</span><span class="mix-qty">'+(type===5?'1 residence':'2 residences')+'</span></div>').join('')+'</div><div class="inspector-bottom"><button class="primary" data-op="to-plan">'+icon('plan')+'View floor plan</button></div>';
-  }else if(state.view==='plan'){
-    inspector.innerHTML='<div class="eyebrow">Typical floor plan</div><div class="inspect-head"><h2 class="section-title">Floor '+pad(state.floor)+'</h2>'+stepper()+'</div><p class="desc">Select one of the five residences.</p><hr class="detail-divider"><h3 class="subhead">Residences</h3><div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-go-unit="'+letter+'"><span class="unit-letter '+tones[v.bhk]+'">'+letter+'</span><span class="unit-title">Residence '+unitName(letter)+'</span><span class="unit-opt-type">'+v.bhk+' BHK</span></button>').join('')+'</div><div class="inspector-bottom"><div id="unit-preview"></div><button class="primary" data-op="to-unit">'+icon('sofa')+'Explore residence</button></div>';
+  if(state.view==='tower') {
+    inspector.innerHTML=floorHeading('Floor selection')+
+      '<div class="floor-range"><span>01</span><input id="level-slider" aria-label="Selected floor" type="range" min="1" max="20" value="'+state.floor+'"><span>20</span></div>'+
+      '<div class="mix-heading"><h3>Residence mix</h3><span>5 units</span></div>'+
+      '<div class="mix-list">'+[5,3,2].map(type=>'<div class="mix-row">'+miniPlan(type)+'<span>'+type+' BHK</span><small>'+ (type===5?'1 residence':'2 residences')+'</small></div>').join('')+'</div>'+
+      '<button class="primary" data-op="to-plan">'+icon('plan')+'View floor plan</button>';
+  } else if(state.view==='plan') {
+    inspector.innerHTML=floorHeading('Typical floor plan')+'<div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-go-unit="'+letter+'"><span class="unit-letter">'+letter+'</span><span class="unit-title">Residence '+unitName(letter)+'</span><span class="unit-opt-type">'+v.bhk+' BHK</span></button>').join('')+'</div><div id="unit-preview"></div><button class="primary" data-op="to-unit">'+icon('sofa')+'Explore residence</button>';
     updatePlan();
-  }else{
-    inspector.innerHTML='<div class="eyebrow">Floor '+pad(state.floor)+' · Residence details</div><h2 class="section-title">Residence '+unitName(state.unit)+'</h2><p class="desc">'+u.bhk+' bedrooms, hall &amp; kitchen</p><hr class="detail-divider"><h3 class="subhead">Area schedule</h3><dl class="residence-facts"><dt>RERA carpet area</dt><dd>'+fmt(u.carpet)+'</dd><dt>Balcony area</dt><dd>'+fmt(u.balcony)+'</dd><dt>Built-up area</dt><dd>'+fmt(u.built)+'</dd></dl><p class="inspector-note">Illustrative areas and views.</p><div class="inspector-bottom"><label class="subhead" for="choose-unit">Switch residence</label><select id="choose-unit" class="unit-switch unit-detail">'+Object.keys(unitData).map(letter=>'<option value="'+letter+'" '+(letter===state.unit?'selected':'')+'>Residence '+unitName(letter)+' · '+unitData[letter].bhk+' BHK</option>').join('')+'</select><button class="plan-preview" data-op="to-plan">'+icon('plan')+'Return to floor plan</button></div>';
+  } else {
+    inspector.innerHTML='<button class="floor-link" data-op="levels">'+icon('layers')+'Floor '+pad(state.floor)+icon('down')+'</button><h2 class="section-title unit-heading">Residence '+unitName(state.unit)+'</h2><p class="desc">'+u.bhk+' bedrooms, hall &amp; kitchen</p>'+
+      '<dl class="residence-facts"><dt>RERA carpet area</dt><dd>'+fmt(u.carpet)+'</dd><dt>Balcony area</dt><dd>'+fmt(u.balcony)+'</dd><dt>Built-up area</dt><dd>'+fmt(u.built)+'</dd></dl>'+
+      '<p class="inspector-note">Illustrative areas and views</p><label class="unit-label" for="choose-unit">Residence</label><select id="choose-unit" class="unit-switch">'+Object.keys(unitData).map(letter=>'<option value="'+letter+'" '+(letter===state.unit?'selected':'')+'>'+unitName(letter)+' · '+unitData[letter].bhk+' BHK</option>').join('')+'</select><button class="primary" data-op="to-plan">'+icon('plan')+'Return to floor plan</button>';
   }
 }
 function controls(zoom) {
-  return '<div class="controls">'+(zoom?'<div class="zoom-group"><button data-op="out" aria-label="Zoom out">'+icon('minus')+'</button><span></span><button data-op="in" aria-label="Zoom in">'+icon('plus')+'</button></div>':'')+'<button data-op="expand" aria-label="Toggle full screen" title="Full screen">'+icon('expand')+'</button></div>';
+  return '<div class="controls glass">'+(zoom?'<button data-op="out" aria-label="Zoom out">'+icon('minus')+'</button><button data-op="in" aria-label="Zoom in">'+icon('plus')+'</button><span class="separator"></span>':'')+'<button data-op="expand" aria-label="Toggle full screen" title="Full screen">'+icon('expand')+'</button></div>';
 }
-function badge(text,symbol){return '<div class="view-label">'+icon(symbol)+text+'</div>'}
-const compass='<div aria-hidden="true" class="north">N<svg viewBox="0 0 20 26"><path d="m10 2 6 20-6-4z" fill="#a9aaa1"/><path d="M10 2 4 22l6-4z" fill="#383f37"/></svg></div>';
+const portrait=window.matchMedia('(max-width: 480px) and (orientation: portrait)');
+function sceneBox() {
+  return portrait.matches ? '0 0 1536 1024' : '130 0 1820.444 1024';
+}
+portrait.addEventListener('change',()=>{const svg=$('.tower-map');if(svg)svg.setAttribute('viewBox',sceneBox())});
 function towerScene(){
   const paths=Array.from({length:20},(_,i)=>{
     const hi=facade.xs.map((x,j)=>x+','+facade.edges[j][i]),lo=facade.xs.map((x,j)=>x+','+facade.edges[j][i+1]).reverse();
     return '<polygon class="tower-hit" points="'+hi.concat(lo).join(' ')+'" data-floor="'+(20-i)+'" tabindex="0" role="button" aria-label="Open floor '+(20-i)+'"/>';
   }).join('');
-  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" viewBox="0 0 '+facade.width+' '+facade.height+'" preserveAspectRatio="xMidYMid slice"><g id="tower-world"><image href="assets/tower.webp" width="'+facade.width+'" height="'+facade.height+'" aria-hidden="true"/>'+paths+'<g class="floor-pointer" aria-hidden="true"><path id="leader" fill="none" stroke="white" stroke-width="2"/><circle id="anchor" r="4" fill="white"/><g id="callout"><rect width="122" height="46" rx="7" fill="#2b302c"/><rect x="12" y="13" width="3" height="20" rx="1.5" fill="#efa476"/><text x="26" y="30" fill="white">Floor 12</text></g></g></g></svg>'+badge('Exterior view','tower')+compass+controls(true);
+  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" viewBox="'+sceneBox()+'" preserveAspectRatio="xMidYMid slice"><g id="tower-world"><image href="assets/tower.webp" width="1536" height="1024" transform="translate(3072 0) scale(-1 1)" aria-hidden="true"/><image href="assets/tower.webp" width="'+facade.width+'" height="'+facade.height+'" aria-hidden="true"/>'+paths+'<g class="floor-pointer" aria-hidden="true"><path id="leader" fill="none" stroke="white" stroke-width="2"/><circle id="anchor" r="4" fill="white"/><g id="callout"><rect width="122" height="46" rx="23" fill="#213334" fill-opacity=".85" stroke="#ffffff" stroke-opacity=".7" stroke-width="1.5"/><text x="61" text-anchor="middle" y="30" fill="white">Floor 12</text></g></g></g></svg>'+controls(true);
 }
 function markFloor() {
   $$('.floor-key').forEach(b=>{const active=Number(b.dataset.level)===state.floor;b.classList.toggle('on',active);b.setAttribute('aria-pressed',active)});
@@ -94,7 +102,11 @@ function setFloor(floor) {
   state.floor=floor;
   const suffix=state.view==='tower'?'':'/'+state.unit+(state.view==='unit'&&state.photo==='balcony'?'/balcony':'');
   history.replaceState(null,'','#'+state.view+'/'+floor+suffix);
-  if(state.view==='tower'){markFloor();renderInspector()}else render();
+  if(state.view==='tower'){
+    markFloor();
+    $('.section-title',inspector).textContent='Floor '+pad(floor);
+    $('#level-slider').value=floor;
+  }else render();
 }
 function updatePlan() {
   if(state.view!=='plan')return;
@@ -108,11 +120,12 @@ function pointUnit(letter) {
   state.unit=letter;updatePlan();
 }
 function render(){
+  document.querySelector('#visual-card').dataset.view=state.view;
   $$('.modes button').forEach(b=>{b.classList.toggle('on',b.dataset.mode===state.view);b.setAttribute('aria-pressed',b.dataset.mode===state.view)});
   const unit=unitData[state.unit], isBalcony=state.photo==='balcony';
   if(state.view==='tower') visual.innerHTML=towerScene();
-  else if(state.view==='plan') visual.innerHTML='<div class="plan-stage">'+$('#plan-template').innerHTML+'</div>'+badge('Floor '+pad(state.floor)+' · Plan view','plan')+controls(true);
-  else visual.innerHTML='<img class="photo" src="assets/'+(isBalcony?'balcony':'interior-'+unit.bhk)+'.webp" alt="'+(isBalcony?'Illustrative planted balcony looking across green hills':unit.bhk+' BHK sample living and dining interior')+'">'+badge('Residence '+unitName(state.unit),'sofa')+'<div class="image-tabs"><button data-photo="interior" class="'+(!isBalcony?'on':'')+'">Interior</button><button data-photo="balcony" class="'+(isBalcony?'on':'')+'">Balcony view</button></div>'+controls(false);
+  else if(state.view==='plan') visual.innerHTML='<div class="plan-stage">'+$('#plan-template').innerHTML+'</div>'+controls(true);
+  else visual.innerHTML='<img class="photo" src="assets/'+(isBalcony?'balcony':'interior-'+unit.bhk)+'.webp" alt="'+(isBalcony?'Illustrative planted balcony looking across green hills':unit.bhk+' BHK sample living and dining interior')+'">'+'<div class="image-tabs"><button data-photo="interior" class="'+(!isBalcony?'on':'')+'">Interior</button><button data-photo="balcony" class="'+(isBalcony?'on':'')+'">Balcony view</button></div>'+controls(false);
   $('#caption').innerHTML=icon(state.view==='unit'?'image':'cursor')+(state.view==='tower'?'Hover over a floor to highlight it. Click to explore.':state.view==='plan'?'Hover over a residence for details. Click to step inside.':isBalcony?'Balcony outlook · Illustrative view':'Living and dining room · '+unit.bhk+' BHK interior');
   renderInspector();markFloor();applyZoom();
 }
@@ -135,10 +148,11 @@ function fullMode(){
   const card=$('#visual-card');
   if(document.fullscreenElement){document.exitFullscreen();return}
   if(card.classList.contains('expanded')){card.classList.remove('expanded');return}
-  if(card.requestFullscreen)card.requestFullscreen().catch(()=>card.classList.add('expanded'));else card.classList.add('expanded');
+  if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>card.classList.add('expanded'));else card.classList.add('expanded');
 }
-document.addEventListener('fullscreenchange',()=>{const map=$('.tower-map');if(map)map.setAttribute('preserveAspectRatio',document.fullscreenElement?'xMidYMid meet':'xMidYMid slice')});
-$('#floor-keys').innerHTML=Array.from({length:20},(_,i)=>'<button class="floor-key" data-level="'+(i+1)+'" aria-label="Select floor '+(i+1)+'">'+pad(i+1)+'</button>').join('');
+function showFloors(){
+  showDialog('Choose a floor','<div class="floor-keys">'+Array.from({length:20},(_,i)=>'<button class="floor-key '+(i+1===state.floor?'on':'')+'" data-level="'+(i+1)+'" aria-pressed="'+(i+1===state.floor)+'" aria-label="Select floor '+(i+1)+'">'+pad(i+1)+'</button>').join('')+'</div>');
+}
 function previewTarget(e){
   const floor=e.target.closest('[data-floor]'),unit=e.target.closest('[data-unit],[data-go-unit]');
   if(floor)setFloor(Number(floor.dataset.floor));
@@ -149,13 +163,13 @@ document.addEventListener('focusin',previewTarget);
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-floor],[data-unit]');if(!b)return;
   if(b.dataset.mode){route(b.dataset.mode);return}
-  if(b.dataset.level){setFloor(Number(b.dataset.level));return}
+  if(b.dataset.level){setFloor(Number(b.dataset.level));modal.close();return}
   if(b.dataset.floor){route('plan',Number(b.dataset.floor));return}
   if(b.dataset.unit||b.dataset.goUnit){route('unit',state.floor,b.dataset.unit||b.dataset.goUnit);return}
   if(b.dataset.photo){route('unit',state.floor,state.unit,b.dataset.photo);return}
   switch(b.dataset.op){
-    case 'higher':setFloor(state.floor+1);break;
-    case 'lower':setFloor(state.floor-1);break;
+    case 'levels':showFloors();break;
+
     case 'to-plan':route('plan');break;
     case 'to-unit':route('unit');break;
     case 'in':case 'out':state.zoom=Math.max(1,Math.min(2,state.zoom+(b.dataset.op==='in'?.25:-.25)));applyZoom();break;
@@ -167,6 +181,7 @@ document.addEventListener('keydown',e=>{
   const target=e.target.closest('[data-unit],[data-floor]');
   if(target&&(e.key==='Enter'||e.key===' ')){e.preventDefault();target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
 });
+document.addEventListener('input',e=>{if(e.target.id==='level-slider')setFloor(Number(e.target.value))});
 document.addEventListener('change',e=>{if(e.target.id==='choose-unit')route('unit',state.floor,e.target.value)});
 const gallery=[['tower','Building exterior'],['interior-5','5 BHK interior'],['interior-3','3 BHK interior'],['interior-2','2 BHK interior'],['balcony','Balcony outlook']];
 function showDialog(title,body){
@@ -177,8 +192,7 @@ function showGallery(){
   showDialog('Image gallery','<div class="gallery-grid">'+gallery.map(([file,title],i)=>'<button data-gallery="'+i+'"><img src="assets/'+file+'.webp" alt="">'+title+'</button>').join('')+'</div>');
 }
 $('#gallery-nav').onclick=showGallery;
-$('#explorer-nav').onclick=()=>route('tower');
-$('#help-button').onclick=()=>showDialog('How to explore','<ol class="help-steps"><li><strong>Choose a floor.</strong> Hover over the tower to highlight a level. Click or tap the level to open its plan. The numbered floor buttons also work with a keyboard.</li><li><strong>Choose a residence.</strong> Point to an apartment on the drawing to preview its type and carpet area. Select the apartment to see inside.</li><li><strong>Explore the apartment.</strong> Switch between the interior and balcony view, or return to the floor plan to compare residences.</li></ol>');
+$('#help-button').onclick=()=>showDialog('How to explore','<ol class="help-steps"><li><strong>Choose a floor.</strong> Hover over the tower to highlight a level. Click or tap the level to open its plan. Use the floor slider with the arrow keys, or open the floor picker.</li><li><strong>Choose a residence.</strong> Point to an apartment on the drawing to preview its type and carpet area. Select the apartment to see inside.</li><li><strong>Explore the apartment.</strong> Switch between the interior and balcony view, or return to the floor plan to compare residences.</li></ol>');
 $('#close-modal').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{
   if(e.target===modal){modal.close();return}
@@ -187,3 +201,6 @@ modal.addEventListener('click',e=>{
 });
 window.addEventListener('hashchange',readRoute);
 readRoute();
+
+
+

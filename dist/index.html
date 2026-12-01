@@ -3,46 +3,38 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f7f7f4">
+  <meta name="theme-color" content="#202c30">
   <meta name="description" content="Explore Canopy Residences, from its exterior to individual floor plans, apartment interiors and balcony views.">
   <title>Canopy Residences · Terrace Atlas</title>
   <link rel="icon" href="assets/atlas.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css">
+  <link rel="stylesheet" href="style.css?v=2">
 </head>
 <body>
-  <header class="masthead">
-    <div class="nav-inner">
-      <a class="brand" href="#tower/12" aria-label="Terrace Atlas home"><img src="assets/atlas.svg" alt=""><span>Terrace Atlas</span></a>
-      <nav aria-label="Main navigation"><button id="explorer-nav" class="nav-link on">Explorer</button><button id="gallery-nav" class="nav-link">Gallery</button></nav>
-      <button id="help-button" class="help subtle"><span data-icon="help"></span><span>How to explore</span></button>
-    </div>
-  </header>
-  <main>
-    <div class="project-bar">
-      <div><div class="eyebrow project-type"><i></i> Residential architecture</div>
-        <h1>Canopy Residences</h1>
-        <div class="project-meta"><span><i data-icon="layers"></i>20 residential floors</span><b></b><span><i data-icon="building"></i>100 residences</span></div>
-      </div>
+  <main id="visual-card" class="stage" data-view="tower" aria-label="Architectural explorer">
+    <div id="visual" class="visual"></div>
+    <header class="stage-header">
+      <a class="brand" href="#tower/12" aria-label="Terrace Atlas home"><span class="brand-symbol" data-icon="layers"></span>Terrace Atlas</a>
+      <nav class="utilities glass" aria-label="Viewer tools">
+        <button id="gallery-nav"><span data-icon="image"></span><span>Gallery</span></button>
+        <span class="separator"></span>
+        <button id="help-button" aria-label="How to explore" title="How to explore"><span data-icon="help"></span></button>
+      </nav>
+    </header>
+    <aside class="console glass" aria-label="Explorer controls">
       <div class="modes" aria-label="Explorer view">
-        <button data-mode="tower"><i data-icon="tower"></i>Building</button>
-        <button data-mode="plan"><i data-icon="plan"></i>Floor plan</button>
-        <button data-mode="unit"><i data-icon="sofa"></i>Residence</button>
+        <button data-mode="tower">Building</button>
+        <button data-mode="plan">Floor plan</button>
+        <button data-mode="unit">Residence</button>
       </div>
+      <div id="inspector" class="inspector"></div>
+    </aside>
+    <div class="project-title">
+      <p class="project-meta"><span>20 floors</span><i></i><span>100 residences</span></p>
+      <h1>Canopy Residences</h1>
     </div>
-    <section class="workspace" aria-label="Architectural explorer">
-      <div class="visual-card" id="visual-card">
-        <div id="visual" class="visual"></div>
-        <div id="caption" class="caption"></div>
-      </div>
-      <aside id="inspector" class="inspector"></aside>
-    </section>
-    <section class="floor-index" aria-label="Floor navigator">
-      <div class="index-header"><h2><i data-icon="layers"></i>Floor navigator</h2><span>20 floors</span></div>
-      <div class="floor-keys" id="floor-keys"></div>
-    </section>
-    <footer><span>Terrace Atlas <i></i> Architectural viewer</span><span>Illustrative project</span></footer>
+    <div id="caption" class="sr-only"></div>
   </main>
-  <dialog id="modal"><div class="dialog-inner"><div class="dialog-top"><h2 id="dialog-title"></h2><button id="close-modal" class="icon-btn" aria-label="Close dialog"><i data-icon="close"></i></button></div><div id="dialog-body"></div></div></dialog>
+  <dialog id="modal" class="glass" aria-labelledby="dialog-title"><div class="dialog-inner"><div class="dialog-top"><h2 id="dialog-title"></h2><button id="close-modal" class="icon-btn" aria-label="Close dialog"><i data-icon="close"></i></button></div><div id="dialog-body"></div></div></dialog>
   <template id="plan-template"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" class="fp-drawing" aria-label="Typical floor plan with five selectable residences">
 <defs>
 <pattern id="fp-planks" width="18" height="38" patternUnits="userSpaceOnUse"><path d="M0 0V38M9 0V38M0 18H9M9 3H18" fill="none" stroke="#aca080" stroke-width=".52" opacity=".34"/></pattern>
@@ -695,7 +687,8 @@
 </g>
 </svg></template>
   <script src="geometry.js"></script>
-  <script src="app.js"></script>
+  <script src="app.js?v=2"></script>
 </body>
 </html>
+
 
