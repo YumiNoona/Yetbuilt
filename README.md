@@ -1,53 +1,90 @@
-# Yetbuilt
+<div align="center">
+  <h1>YetBuilt</h1>
+  <p>Explore architecture, one perspective at a time.</p>
 
-An interactive property explorer and visual authoring studio. Browse residences, commercial spaces and community amenities, then create your own image-based experiences.
+  ![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=222)
+  ![Vercel ready](https://img.shields.io/badge/Vercel-ready-111?logo=vercel)
+  ![Checks](https://github.com/YumiNoona/Yetbuilt/actions/workflows/check.yml/badge.svg)
+  ![Browser storage](https://img.shields.io/badge/Studio-local--first-638775)
+
+  **Made With 💜 By Veil**
+
+  [Explore the demo](https://yetbuilt.yuminoona21.chatgpt.site) · [Open Studio](https://yetbuilt.yuminoona21.chatgpt.site/editor.html)
+
+  [![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FYumiNoona%2FYetbuilt)
+</div>
+
+## A closer look
+
+YetBuilt turns architectural renders into interactive places. Select a building, move closer, explore its floors, inspect a residence, or discover the spaces around it.
+
+<table>
+  <tr>
+    <td width="50%"><img src="docs/screenshots/residential.jpg" alt="Canopy Residences with interactive floors and a glass selection panel"></td>
+    <td width="50%"><img src="docs/screenshots/community.jpg" alt="The Grove community with three wings, pool, sports court and retail"></td>
+  </tr>
+  <tr><td align="center">Canopy Residences</td><td align="center">The Grove</td></tr>
+</table>
+
+## Explore
+
+- **Residential** — twenty selectable floors, furnished plans, apartment details and room views.
+- **Commercial** — residential and office buildings with traced floor bands, smooth camera focus and retail information.
+- **Community** — three nine-floor wings, swimming pool, sports court, play garden, shops and arrival court.
+- **Camera navigation** — select a building to move closer and use the back control to return to the overview.
+- **Balcony camera** — pan, tilt and change the field of view in an image-based preview.
+- **Shortlist** — save residences and compare their areas in square feet or square metres.
+- **Presentation** — Sora typography, glass controls, animated intro and navigation that reveals near the top of the screen. Touch devices keep navigation available.
+
+## Create in Studio
+
+1. Open the circular **+** control and drop a JPG, PNG or WebP onto the canvas.
+2. Drag a **Box**, trace an **Outline**, or use **Edge outline** to follow nearby image contrast.
+3. Refine the shape with draggable corner handles and enter its name, type and details.
+4. Use **Floors** to draw a facade, adjust its corners and generate individual levels.
+5. Preview the result. Studio autosaves to this browser. Use **Open** for saved projects, or export/import a project through the file menu.
+
+Undo, redo, zoom and keyboard shortcuts are included. Edge assistance runs locally and its suggestions remain editable.
 
 ## Run locally
 
-Requires Python 3, or any static web server.
+The application is static and has no package dependencies. Serve the files over HTTP.
 
 ```sh
-python -m http.server 8474 --directory dist
+git clone https://github.com/YumiNoona/Yetbuilt.git
+cd Yetbuilt
+npm start
 ```
 
-Open http://localhost:8474. Open Create in Studio to add an image, draw regions, and preview the result.
+Open **http://localhost:8474**. The start command requires Python 3. Any static server can serve the `dist` directory.
 
-## Studio workflow
+```sh
+npm run check
+```
 
-- Drop a JPG, PNG or WebP into Studio, or choose an image from disk.
-- Drag a Box to create a region. Use Outline for custom shapes or Edge outline to follow nearby contrast edges.
-- Select a shape to name it and add its details. Drag the corner handles to adjust it or drag inside the shape to move it.
-- For repeated floors, choose Floors, drag over the facade, adjust its four corners, and select Create floors.
-- Use Undo and Redo to correct changes. Studio autosaves to this browser.
-- Open saved views with Open. Preview opens the current interactive scene. File options include image upload, project import and export.
+Checks validate the JavaScript entry points and run in GitHub Actions.
 
-The viewer uses Residential, Commercial and Community categories. Sample property names are Canopy Residences, Exchange House and The Grove.
+## Deploy
 
-Images and Studio edits are saved locally in IndexedDB. Exported projects include their images. Edge assistance runs locally and uses image contrast to suggest corners and outline points. Review its suggestions and adjust the handles on low-contrast or complex shapes.
+Import this repository into Vercel or use the button above. The included `vercel.json` selects `dist` as the output directory. The application needs no API keys or build step.
 
-## Project structure
+Studio projects are stored in IndexedDB on each browser and origin. Export them before changing devices or deployment domains, then import them on the destination.
 
-- `dist/index.html` main viewer
-- `dist/app.js` residence, plan, room and shortlist interactions
-- `dist/scenes.js` district, community and custom scenes
-- `dist/editor.html`, `dist/editor.js` Studio
-- `dist/project-store.js` local project persistence
-- `dist/geometry-tools.js` rounded paths and contrast edge assistance
-- `dist/assets` concept renders, floor drawing and licensed fonts
+## Source map
 
-## Data and imagery
+| Path | Purpose |
+| --- | --- |
+| `dist/app.js` | Residential floor, apartment and shortlist interactions |
+| `dist/scenes.js` | Commercial/community camera and floor navigation |
+| `dist/experience.js` | Navigation reveal and balcony camera |
+| `dist/editor.js` | Studio authoring interface |
+| `dist/geometry-tools.js` | Rounded paths and local edge assistance |
+| `dist/assets/` | Concept renders, measured floor boundaries and font licenses |
+| `docs/screenshots/` | Actual application screenshots |
+| `vercel.json` | Static deployment configuration |
 
-Architecture, commercial listings, area figures and community amenities are illustrative. Concept imagery was generated with the built-in image generator. Geist is distributed under its bundled OFL license.
+## About the concept
 
-The Sites manifest binds this checkout to the private deployed site. Publishing uses the Sites source workflow. GitHub contains the same application source.
+Buildings, layouts, areas and listings are illustrative. Community wings and the standalone residential tower have different visible floor counts. Shared sample apartment plans demonstrate the interaction.
 
-### Image generation briefs
-
-Built-in image generation produced the Yetbuilt concepts.
-
-- District — a wide architectural view of a rounded residential tower beside a separate contemporary commercial building with a shopfront promenade.
-- Community — an elevated overview with three residential wings, retail, swimming pool, sports court, playground, landscaped gardens and entrance drive.
-- Bedrooms — separate premium contemporary primary bedrooms for the 2, 3 and 5 BHK concepts.
-- Balcony — a planted curved veranda overlooking a tropical landscape.
-
-These are stored in `dist/assets/district.webp`, `community.webp`, `bedroom-{2,3,5}.webp` and `balcony-v3.webp`.
+Camera motion reframes the architectural images. The balcony camera is a two-dimensional image preview. Concept renders were created with image generation. Sora and Geist are distributed with their bundled font licenses.
