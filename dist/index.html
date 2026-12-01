@@ -4,35 +4,25 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#202c30">
-  <meta name="description" content="Explore Canopy Residences, from its exterior to individual floor plans, apartment interiors and balcony views.">
-  <title>Canopy Residences · Terrace Atlas</title>
-  <link rel="icon" href="assets/atlas.svg" type="image/svg+xml">
-  <link rel="stylesheet" href="style.css?v=2">
+  <meta name="description" content="Explore Yetbuilt Residences, from its exterior to individual floor plans, apartment interiors and balcony views.">
+  <title>Yetbuilt · Explore places</title>
+  <link rel="icon" href="assets/yetbuilt.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css?v=4">
 </head>
 <body>
-  <main id="visual-card" class="stage" data-view="tower" aria-label="Architectural explorer">
+  <div id="boot" aria-label="Loading Yetbuilt"><div class="boot-mark">Y</div><strong>Yetbuilt</strong><span>Places, brought to life.</span><div class="boot-progress"></div></div><main id="visual-card" class="stage" data-view="tower" aria-label="Architectural explorer">
     <div id="visual" class="visual"></div>
     <header class="stage-header">
-      <a class="brand" href="#tower/12" aria-label="Terrace Atlas home"><span class="brand-symbol" data-icon="layers"></span>Terrace Atlas</a>
-      <nav class="utilities glass" aria-label="Viewer tools">
-        <button id="gallery-nav"><span data-icon="image"></span><span>Gallery</span></button>
-        <span class="separator"></span>
-        <button id="help-button" aria-label="How to explore" title="How to explore"><span data-icon="help"></span></button>
-      </nav>
-    </header>
+      <a class="brand" href="#tower/12" aria-label="Yetbuilt home"><span class="brand-symbol" data-icon="layers"></span>Yetbuilt</a>
+    <nav class="view-switch glass" aria-label="Project views"><button data-project="tower" aria-pressed="true">Residence</button><button data-project="district">District</button><button data-project="community">Community</button><button id="custom-views">My views</button><a href="editor.html" title="Add images and hotspots">Studio</a></nav></header>
     <aside class="console glass" aria-label="Explorer controls">
-      <div class="modes" aria-label="Explorer view">
-        <button data-mode="tower">Building</button>
-        <button data-mode="plan">Floor plan</button>
-        <button data-mode="unit">Residence</button>
-      </div>
       <div id="inspector" class="inspector"></div>
     </aside>
     <div class="project-title">
       <p class="project-meta"><span>20 floors</span><i></i><span>100 residences</span></p>
-      <h1>Canopy Residences</h1>
+      <h1>Yetbuilt Residences</h1>
     </div>
-    <div id="caption" class="sr-only"></div>
+    <div class="sr-only" id="notice" role="status"></div><div id="caption" class="sr-only"></div>
   </main>
   <dialog id="modal" class="glass" aria-labelledby="dialog-title"><div class="dialog-inner"><div class="dialog-top"><h2 id="dialog-title"></h2><button id="close-modal" class="icon-btn" aria-label="Close dialog"><i data-icon="close"></i></button></div><div id="dialog-body"></div></div></dialog>
   <template id="plan-template"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" class="fp-drawing" aria-label="Typical floor plan with five selectable residences">
@@ -686,9 +676,7 @@
 <path d="M660 409H920V447H947V536H920V660H660Z" class="fp-hit"/>
 </g>
 </svg></template>
-  <script src="geometry.js"></script>
-  <script src="app.js?v=2"></script>
-</body>
+  <script src="geometry.js?v=4"></script>
+  <script src="app.js?v=4"></script>
+<script src="project-store.js"></script><script src="scenes.js"></script></body>
 </html>
-
-

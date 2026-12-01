@@ -1,0 +1,10 @@
+{
+  "name": "yetbuilt",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive property explorer and visual hotspot studio",
+  "scripts": {
+    "check": "node --check dist/app.js && node --check dist/scenes.js && node --check dist/editor.js && node --check dist/project-store.js",
+    "start": "python -m http.server 8474 --directory dist"
+  }
+}
