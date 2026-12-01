@@ -1,23 +1,43 @@
 'use strict';
 (() => {
   const escape=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const region=(id,title,type,points,description,area='',action='')=>({id,title,type,points:points.split(' ').map(p=>p.split(',').map(n=>Number(n)/100)),description,area,action});
+  const region=(id,title,type,description,area='',action='')=>({id,title,type,points:[],description,area,action});
+  const sceneOutlines={
+  "district": {
+    "residence": [[0.169271,0.149414],[0.171875,0.138672],[0.176432,0.132813],[0.24349,0.080078],[0.253255,0.076172],[0.260417,0.079102],[0.261068,0.064453],[0.325521,0.013672],[0.335938,0.012695],[0.346354,0.018555],[0.354167,0.02832],[0.422526,0.150391],[0.426432,0.160156],[0.427083,0.713867],[0.420573,0.734375],[0.411458,0.739258],[0.406901,0.78418],[0.395182,0.811523],[0.395182,0.830078],[0.171875,0.830078],[0.165365,0.805664],[0.166016,0.706055],[0.159505,0.692383],[0.162109,0.682617],[0.16862,0.675781]],
+    "commerce": [[0.576172,0.568359],[0.580729,0.5625],[0.609375,0.541016],[0.610677,0.535156],[0.777995,0.419922],[0.786458,0.415039],[0.796224,0.412109],[0.80599,0.411133],[0.816406,0.412109],[0.927734,0.460938],[0.935547,0.46582],[0.9375,0.47168],[0.936198,0.477539],[0.928385,0.483398],[0.928385,0.545898],[0.910156,0.564453],[0.903646,0.595703],[0.88737,0.610352],[0.884115,0.638672],[0.885417,0.663086],[0.903646,0.680664],[0.902344,0.707031],[0.603516,0.745117],[0.580729,0.745117],[0.577474,0.731445]],
+    "retail": [[0.602214,0.745117],[0.923177,0.707031],[0.933594,0.707031],[0.999349,0.71582],[0.999349,0.869141],[0.942057,0.870117],[0.824219,0.864258],[0.726563,0.853516],[0.619141,0.836914],[0.617839,0.811523],[0.621094,0.799805],[0.61849,0.78125],[0.610677,0.772461],[0.611328,0.759766],[0.602214,0.758789]]
+  },
+  "community": {
+    "west": [[0.08138,0.113281],[0.108073,0.112793],[0.107747,0.088379],[0.141602,0.088379],[0.142253,0.082031],[0.162435,0.081055],[0.162435,0.060547],[0.212891,0.061035],[0.218424,0.066895],[0.219076,0.083496],[0.280599,0.086914],[0.280924,0.10791],[0.300456,0.10791],[0.303711,0.382813],[0.300456,0.408203],[0.275716,0.424805],[0.270833,0.446289],[0.246094,0.452148],[0.238932,0.459473],[0.224935,0.458496],[0.153971,0.493164],[0.146159,0.491699],[0.139323,0.446777],[0.109701,0.40625],[0.090169,0.35498]],
+    "middle": [[0.394206,0.091309],[0.420247,0.090332],[0.420247,0.082031],[0.474284,0.079102],[0.474284,0.058594],[0.481445,0.058594],[0.481445,0.042969],[0.536458,0.043457],[0.536784,0.058594],[0.543294,0.058594],[0.543294,0.079102],[0.578776,0.082031],[0.579427,0.091309],[0.611328,0.092285],[0.607422,0.345703],[0.60026,0.397949],[0.587565,0.411133],[0.52181,0.420898],[0.515299,0.426758],[0.486328,0.428223],[0.480469,0.418457],[0.455729,0.414063],[0.448242,0.419922],[0.405599,0.40918],[0.394206,0.355469]],
+    "east": [[0.713867,0.128906],[0.720703,0.126465],[0.720378,0.115234],[0.807943,0.105957],[0.807943,0.084473],[0.865885,0.085449],[0.865885,0.104492],[0.895182,0.106445],[0.895508,0.114746],[0.933919,0.119629],[0.933268,0.149902],[0.952474,0.149414],[0.939779,0.393066],[0.931641,0.413574],[0.933268,0.436523],[0.920247,0.480469],[0.931315,0.486816],[0.931966,0.510742],[0.884766,0.527832],[0.871745,0.52002],[0.845378,0.520996],[0.839844,0.537598],[0.827474,0.538574],[0.823242,0.514648],[0.706706,0.431641]],
+    "pool": [[0.164714,0.646484],[0.255859,0.637695],[0.259766,0.782227],[0.160156,0.793945],[0.156901,0.780273]],
+    "court": [[0.33138,0.626953],[0.527995,0.59668],[0.589193,0.728516],[0.357422,0.775391]],
+    "play": [[0.563802,0.626953],[0.584635,0.608398],[0.615234,0.601563],[0.632813,0.597656],[0.648438,0.611328],[0.662109,0.635742],[0.678385,0.65918],[0.69987,0.680664],[0.711589,0.705078],[0.70638,0.720703],[0.67513,0.736328],[0.645182,0.744141],[0.627604,0.732422],[0.614583,0.707031],[0.602865,0.698242],[0.587891,0.679688],[0.576172,0.65332]],
+    "shops": [[0.722656,0.560547],[0.742839,0.548828],[0.74349,0.535156],[0.786458,0.52832],[0.788411,0.536133],[0.797526,0.535156],[0.838542,0.568359],[0.847005,0.566406],[0.883464,0.594727],[0.886068,0.609375],[0.960938,0.666992],[0.957682,0.767578],[0.942708,0.776367],[0.935547,0.757813],[0.924479,0.744141],[0.913411,0.74707],[0.907552,0.773438],[0.889323,0.772461],[0.841146,0.730469],[0.772135,0.666992],[0.731771,0.629883],[0.73112,0.578125]],
+    "garden": [[0.408854,0.474609],[0.432943,0.461914],[0.465495,0.455078],[0.486979,0.454102],[0.497396,0.46582],[0.517578,0.473633],[0.548828,0.480469],[0.554688,0.486328],[0.552083,0.495117],[0.542318,0.504883],[0.540365,0.516602],[0.549479,0.526367],[0.531901,0.53418],[0.51237,0.537109],[0.490234,0.532227],[0.466146,0.525391],[0.444661,0.517578],[0.427734,0.504883],[0.415365,0.488281]],
+    "entry": [[0.441406,0.760742],[0.621745,0.728516],[0.635417,0.75],[0.651693,0.748047],[0.677734,0.787109],[0.681641,0.875977],[0.658203,0.884766],[0.642578,0.891602],[0.634766,0.90625],[0.615885,0.905273],[0.601563,0.893555],[0.582682,0.893555],[0.457682,0.90918],[0.445964,0.90332],[0.444661,0.789063]]
+  }
+};
   const district=[
-    region('residence','Yetbuilt Residences','Residential','16.02,67.87 16.93,14.06 32.16,1.27 34.83,1.46 42.64,15.04 42.77,81.74 16.86,82.91','Explore twenty residential floors and five homes on each typical level.','2, 3 and 5 BHK homes','tower'),
-    region('commerce','Yetbuilt Exchange','Commercial','57.62,56.64 78.58,41.31 81.12,40.92 93.68,46.88 92.9,70.12 99.61,71.19 99.8,86.82 60.81,83.98 57.75,73.93','Flexible offices above a public-facing retail promenade. Select a shop below to inspect the concept listing.','Office and retail'),
-    region('retail','Exchange Promenade','Shops','59.83,75.2 79.04,72.56 93.62,70.31 99.87,71.58 99.93,86.82 60.74,83.5','Three example ground-floor spaces, with separate entries onto the promenade.','Retail concepts')
+    region('residence','Canopy Residences','Residential','Explore twenty residential floors and five homes on each typical level.','2, 3 and 5 BHK homes','tower'),
+    region('commerce','Exchange House','Commercial','Flexible offices above a public-facing retail promenade. Select a shop below to inspect the concept listing.','Office and retail'),
+    region('retail','Exchange Promenade','Shops','Three example ground-floor spaces, with separate entries onto the promenade.','Retail concepts')
   ];
   const community=[
-    region('west','West wing','Residential','8.2,11.43 21.88,4.98 30.08,10.94 30.34,40.72 17.06,49.22 14.65,49.41 9.05,38.87','Homes overlooking the garden and swimming pool.','Sample residence layouts','tower'),
-    region('middle','Garden wing','Residential','39.39,9.38 48.18,4.1 53.58,4.2 61.13,9.28 60.55,40.82 48.63,42.97 40.3,41.31','Central residences connected to the shared landscape.','Sample residence layouts','tower'),
-    region('east','East wing','Residential','71.29,12.89 80.73,10.55 86.33,8.2 95.12,14.65 93.16,50.88 83.66,54.2 70.57,44.43','Residences above the community retail edge.','Sample residence layouts','tower'),
-    region('pool','Swimming pool','Amenity','16.15,64.16 25.65,63.57 26.24,78.42 15.82,79.98','A shared outdoor pool with a planted deck and lounge seating.'),
-    region('court','Sports court','Amenity','32.23,62.79 52.34,59.47 59.7,73.24 35.74,78.22','A multipurpose outdoor court within the landscape.'),
-    region('play','Play garden','Amenity','56.84,62.99 62.76,59.18 67.06,62.21 72.07,72.66 65.1,74.41 59.96,71.09','A dedicated play space next to the garden paths.'),
-    region('shops','Neighbourhood shops','Retail','71.61,55.96 78.97,52.83 96.09,66.5 96.09,76.07 89.45,78.71 72.85,64.26','Convenience retail and café spaces along the public edge.','Explore commercial concepts','district'),
-    region('garden','Central gardens','Amenity','31.51,54.59 39,47.75 47.98,45.7 55.01,47.17 65.63,50.1 65.3,53.81 55.27,57.91 39,59.38','Connected walking paths, shaded seating and planted lawns.'),
-    region('entry','Arrival court','Access','44.34,76.07 63.09,72.75 68.29,87.7 62.57,89.75 44.6,90.92','The main arrival route links the entrance with all three wings.')
+    region('west','West wing','Residential','Homes overlooking the garden and swimming pool.','Sample residence layouts','tower'),
+    region('middle','Garden wing','Residential','Central residences connected to the shared landscape.','Sample residence layouts','tower'),
+    region('east','East wing','Residential','Residences above the community retail edge.','Sample residence layouts','tower'),
+    region('pool','Swimming pool','Amenity','A shared outdoor pool with a planted deck and lounge seating.'),
+    region('court','Sports court','Amenity','A multipurpose outdoor court within the landscape.'),
+    region('play','Play garden','Amenity','A dedicated play space next to the garden paths.'),
+    region('shops','Neighbourhood shops','Retail','Convenience retail and café spaces along the public edge.','Explore commercial concepts','district'),
+    region('garden','Central gardens','Amenity','Connected walking paths, shaded seating and planted lawns.'),
+    region('entry','Arrival court','Access','The main arrival route links the entrance with all three wings.')
   ];
+  district.forEach(r=>r.points=sceneOutlines.district[r.id]||r.points);
+  community.forEach(r=>r.points=sceneOutlines.community[r.id]||r.points);
   const shops=[
     {title:'Shop S01 · Corner café',description:'Corner retail concept with promenade frontage and space for a café counter.',area:'680 ft² carpet · Ground floor'},
     {title:'Shop S02 · Daily essentials',description:'Convenience store concept with direct pedestrian access.',area:'920 ft² carpet · Ground floor'},
@@ -35,18 +55,19 @@
       (r.action?'<button class="primary" data-scene-action="'+r.action+'">Explore '+(r.action==='tower'?'residences':'district')+'</button>':'')+
       (commercial?'<div class="shop-list">'+shops.map((s,i)=>'<button data-shop="'+i+'">'+escape(s.title)+'<small>'+escape(s.area)+'</small></button>').join('')+'</div>':'')+
       '<div class="scene-list">'+active.regions.map((v,i)=>'<button data-scene-index="'+i+'" aria-pressed="'+(v===r)+'">'+escape(v.title)+'</button>').join('')+'</div>'+
-      (active.custom?'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>':'<p class="inspector-note">Yetbuilt concept · Illustrative project details</p>');
+      (active.custom?'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>':'<p class="inspector-note">Illustrative project details</p>');
   }
   function drawScene(project){
     active=project;
     stage.dataset.view='scene';
+    document.querySelector('#caption').textContent='Select a building or amenity to explore its details.';
     consolePanel.hidden=false;
     title.textContent=project.title;
-    meta.innerHTML='<span>Yetbuilt</span><i></i><span>'+escape(project.subtitle||'Interactive view')+'</span>';
+    meta.innerHTML='<span>'+escape(project.subtitle||'Interactive view')+'</span>';
     const svg='<svg viewBox="0 0 '+project.width+' '+project.height+'" preserveAspectRatio="xMidYMid meet" role="group" aria-label="'+escape(project.title)+'"><image href="'+project.image+'" width="'+project.width+'" height="'+project.height+'"/>'+
-      project.regions.map(r=>'<polygon data-scene-region="'+escape(r.id)+'" role="button" tabindex="0" aria-label="'+escape(r.title)+'" points="'+r.points.map(p=>p[0]*project.width+','+p[1]*project.height).join(' ')+'"/>').join('')+'</svg>';
+      project.regions.map(r=>'<path data-scene-region="'+escape(r.id)+'" role="button" tabindex="0" aria-label="'+escape(r.title)+'" d="'+YetbuiltGeometry.roundedPath(r.points,project.width,project.height,4)+'"/>').join('')+'</svg>';
     visual.innerHTML='<div class="scene-map">'+svg+'</div>';
-    if(project.regions.length)activate(project.regions[0]);
+    if(project.regions.length)activate(project.regions.find(r=>r.id==='commerce')||project.regions[0]);
     else inspector.innerHTML='<h2 class="scene-title">'+escape(project.title)+'</h2><p class="scene-copy">Add interactive regions in Studio.</p><a href="editor.html?project='+encodeURIComponent(project.id)+'">Edit in Studio</a>';
   }
   async function sync(){
@@ -54,7 +75,7 @@
     const [view,id]=location.hash.slice(1).split('/');
     document.querySelectorAll('[data-project]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.project===view));
     if(view==='district'||view==='community'){
-      drawScene({title:view==='district'?'Yetbuilt District':'Yetbuilt Community',subtitle:view==='district'?'Residential & commercial':'Three wings, one community',image:'assets/'+view+'.webp',width:1536,height:1024,regions:view==='district'?district:community});return;
+      drawScene({title:view==='district'?'Exchange House':'The Grove',subtitle:view==='district'?'Residential & commercial':'Three wings, one community',image:'assets/'+view+'.webp',width:1536,height:1024,regions:view==='district'?district:community});return;
     }
     if(view==='custom'){
       try{
@@ -66,7 +87,7 @@
       }catch{showDialog('Browser storage unavailable','<p>Use Studio to import your project.</p>','custom')}
     }
     active=null;consolePanel.hidden=false;
-    title.textContent='Yetbuilt Residences';
+    title.textContent='Canopy Residences';
     meta.innerHTML='<span>20 floors</span><i></i><span>100 residences</span>';
     document.querySelector('[data-project="tower"]').setAttribute('aria-pressed','true');
   }
@@ -86,15 +107,8 @@
     }
   });
   document.addEventListener('keydown',e=>{
-    if(e.target.dataset.sceneRegion&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click()}
+    if(e.target.dataset.sceneRegion&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
   });
-  document.querySelector('#custom-views').onclick=async()=>{
-    try{
-      const all=await YetbuiltStore.all();
-      showDialog('My Yetbuilt views',all.length?'<div class="project-list">'+all.map(p=>'<a href="#custom/'+encodeURIComponent(p.id)+'" data-custom-link><img src="'+p.image+'" alt=""><span>'+escape(p.title)+'</span></a>').join('')+'</div>':'<p class="scene-copy">Your saved Studio projects appear here.</p><a class="edit-link" href="editor.html">Create a view in Studio</a>','custom');
-      document.querySelectorAll('[data-custom-link]').forEach(a=>a.onclick=()=>modal.close());
-    }catch{showDialog('My Yetbuilt views','<p>Browser storage is unavailable. Studio can still export projects.</p>','custom')}
-  };
   window.addEventListener('hashchange',sync);
   sync();
   const boot=document.querySelector('#boot');

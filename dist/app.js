@@ -99,10 +99,10 @@ function renderInspector(){
       '<div class="mix-list">'+[5,3,2].map((n,i)=>'<div><strong>'+n+' BHK</strong><span>'+['1 home','2 homes','2 homes'][i]+'</span></div>').join('')+'</div>'+
       '<button class="primary" data-op="to-plan">'+icon('plan')+'Explore floor plan</button>';
   }else if(state.view==='plan'){
-    html+=floorHeading()+'<div class="mix-heading"><h3>Choose a residence</h3>'+measureToggle()+'</div>'+
-      '<div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-go-unit="'+letter+'" aria-label="Open residence '+homeId(letter)+'"><span class="unit-letter">'+letter+'</span><strong>'+v.bhk+' BHK</strong><span>'+area(v.carpet)+'</span></button>').join('')+'</div>'+
-      '<div id="unit-preview"></div>';
-  }else{
+    html+='<div class="floor-panel-heading">'+floorHeading()+'<span>5 residences on this level</span></div>'+
+      '<div class="home-list-label"><span>Residence</span><div class="area-label"><span>Carpet area</span>'+measureToggle()+'</div></div>'+
+      '<div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-select-unit="'+letter+'" aria-pressed="'+(letter===state.unit)+'" aria-label="Select residence '+homeId(letter)+'"><img src="'+photoPath('interior',v.bhk)+'" alt=""><span class="home-name"><strong>'+homeId(letter)+'</strong><small>'+v.bhk+' bedrooms</small></span><span class="home-area">'+area(v.carpet)+'</span></button>').join('')+'</div>'+
+      '<div id="unit-preview"></div>';  }else{
     const id=homeId(),isSaved=saved.includes(id);
     html+='<div class="inspect-head"><h2 class="section-title unit-heading">Residence '+id+'</h2><button class="icon-btn save-btn" data-op="save" aria-label="'+(isSaved?'Remove from shortlist':'Save residence')+'" title="'+(isSaved?'Remove from shortlist':'Save residence')+'" aria-pressed="'+isSaved+'">'+icon('bookmark')+'</button></div>'+
       '<div class="res-config"><span>'+icon('bed')+u.bhk+' BHK</span><label><span class="sr-only">Switch residence</span><select id="choose-unit">'+Object.keys(unitData).map(letter=>'<option '+(letter===state.unit?'selected':'')+' value="'+letter+'">'+homeId(letter)+'</option>').join('')+'</select></label></div>'+
@@ -175,10 +175,9 @@ function setFloor(floor){
 function updatePlan(){
   const u=unitData[state.unit];
   $$('[data-unit]',visual).forEach(el=>{const on=el.dataset.unit===state.unit;el.classList.toggle('is-active',on);el.setAttribute('aria-pressed',on)});
-  $$('.unit-option',inspector).forEach(el=>el.classList.toggle('on',el.dataset.goUnit===state.unit));
-  $('#unit-preview').innerHTML='<img src="'+photoPath('interior',u.bhk)+'" alt=""><button data-go-unit="'+state.unit+'">Explore '+homeId()+'</button>';
-}
-function hoverTarget(e){
+  $$('.unit-option',inspector).forEach(el=>{const on=el.dataset.selectUnit===state.unit;el.classList.toggle('on',on);el.setAttribute('aria-pressed',on)});
+  $('#unit-preview').innerHTML='<div class="selected-home-note"><span>'+u.bhk+' BHK · '+area(u.balcony)+' balcony</span><span>Residence '+homeId()+'</span></div><button class="primary" data-go-unit="'+state.unit+'">View residence '+homeId()+'</button>';
+}function hoverTarget(e){
   const floor=e.target.closest('[data-floor]'),unit=e.target.closest('[data-unit],[data-go-unit]');
   if(floor)setFloor(Number(floor.dataset.floor));
   if(state.view==='plan'&&unit){
@@ -260,6 +259,7 @@ document.addEventListener('focusin',hoverTarget);
 document.addEventListener('click',e=>{
   const b=e.target.closest('button,[data-floor],[data-unit]');if(!b)return;
   const d=b.dataset;
+  if(d.selectUnit){state.unit=d.selectUnit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
   if(d.mode){route(d.mode);return}
   if(d.floor){route('plan',Number(d.floor));return}
   if(d.level){setFloor(Number(d.level));modal.close();return}
@@ -294,5 +294,3 @@ $('#close-modal').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
 window.addEventListener('hashchange',readRoute);
 readRoute();
-
-

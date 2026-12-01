@@ -1,6 +1,43 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Yetbuilt Studio</title><link rel="icon" href="assets/yetbuilt.svg"><link rel="stylesheet" href="style.css?v=4"><link rel="stylesheet" href="studio.css"></head>
-<body class="studio-body"><header class="studio-header"><a href="index.html">Yetbuilt <span>Studio</span></a><div><button id="import">Import project</button><input type="file" id="import-file" accept="application/json" hidden><button id="export">Export</button><button id="save" class="primary">Save &amp; preview</button></div></header>
-<main class="studio"><section class="studio-canvas"><div class="drawing-tools"><label class="upload">Add render<input id="image-file" type="file" accept="image/png,image/jpeg,image/webp" hidden></label><button data-tool="polygon" aria-pressed="true">Trace region</button><button data-tool="floors" aria-pressed="false">Floor grid</button><button id="undo">Undo point</button><button id="finish">Finish shape</button></div><div id="drawing"><div class="empty-canvas"><h1>Start with a place.</h1><p>Add a render, then trace the places people can explore.</p></div></div><p id="draw-hint" role="status">Your image stays in this browser. Export your project to keep a portable backup.</p></section>
-<aside class="studio-panel"><label>Project name<input id="project-title" value="Untitled Yetbuilt project" maxlength="80"></label><label>Floor count<input id="floor-count" type="number" min="1" max="100" value="20"></label><p class="studio-note">Floor grid uses four facade corners, clockwise from the top left. It generates a selectable region for each level.</p><h2>Regions <span id="region-count">0</span></h2><div id="region-list"></div><fieldset id="properties" disabled><legend>Region details</legend><label>Name<input id="region-title" maxlength="80"></label><label>Type<select id="region-type"><option>Building</option><option>Floor</option><option>Residence</option><option>Shop</option><option>Amenity</option></select></label><label>Description<textarea id="region-description" rows="3" maxlength="1000"></textarea></label><label>Area or other detail<input id="region-area" maxlength="100" placeholder="e.g. 1,250 sq ft carpet"></label><button id="delete-region">Delete selected region</button></fieldset><p id="studio-status" role="status"></p></aside></main><script src="project-store.js"></script><script src="editor.js"></script></body></html>
+<html lang="en">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Yetbuilt Studio</title><link rel="icon" href="assets/yetbuilt.svg"><link rel="stylesheet" href="studio.css?v=5"></head>
+<body>
+<header class="studio-header">
+  <a class="back-link" href="index.html" aria-label="Back to explorer">‹ <span>Explorer</span></a>
+  <div class="project-heading"><span>Studio</span><input id="project-title" aria-label="Project name" value="Untitled view" maxlength="80"><span id="save-state" role="status">Start with an image</span></div>
+  <div class="header-actions"><button id="library">Open</button><details id="file-menu"><summary aria-label="File options">•••</summary><div><button id="add-image">Add another image</button><button id="import">Import project</button><button id="export">Export project</button></div></details><button id="save" class="primary" disabled>Preview</button></div>
+  <input type="file" id="image-file" accept="image/png,image/jpeg,image/webp" hidden><input type="file" id="import-file" accept="application/json" hidden>
+</header>
+<main class="studio" id="studio">
+  <section class="canvas-workspace" aria-label="Image workspace">
+    <div class="drawing-tools" id="drawing-tools" hidden>
+      <div class="tool-group" aria-label="Drawing tools"><button data-tool="select" aria-pressed="true" title="Select and move regions (V)">Select</button><button data-tool="box" aria-pressed="false" title="Drag a rectangular region (B)">Box</button><button data-tool="outline" aria-pressed="false" title="Click to trace an outline (P)">Outline</button><button data-tool="smart" aria-pressed="false" title="Drag around an object to follow nearby contrast edges">Edge outline</button><button data-tool="floors" aria-pressed="false" title="Drag a facade, adjust its corners and split into floors">Floors</button></div>
+      <div class="history-tools"><button id="undo" aria-label="Undo" title="Undo (Ctrl+Z)">↶</button><button id="redo" aria-label="Redo" title="Redo (Ctrl+Shift+Z)">↷</button></div>
+    </div>
+    <div id="drawing" tabindex="0" aria-label="Image canvas">
+      <svg id="drawing-svg" aria-label="Region drawing canvas" hidden><image id="render-image"></image><g id="region-layer"></g><g id="draft-layer"></g><g id="handle-layer"></g></svg>
+      <div id="drop-zone"><span class="upload-icon">＋</span><h1>A render. A few shapes.<br>A place to explore.</h1><p>Drop your image here to get started.</p><button id="choose-image" class="primary">Choose an image</button><small>JPG, PNG or WebP · Up to 25 MB</small></div>
+      <div id="drop-overlay" hidden>Drop to add this render</div>
+    </div>
+    <div class="canvas-footer"><p id="draw-hint" role="status">Everything saves in this browser. Export a project to take it with you.</p><div id="zoom-controls" hidden><button id="zoom-out" aria-label="Zoom out">−</button><button id="fit">Fit</button><button id="zoom-in" aria-label="Zoom in">＋</button></div></div>
+    <div id="sketch-actions" hidden><span id="sketch-label">Drawing an outline</span><label id="floor-settings" hidden>Floors <input id="floor-count" type="number" min="1" max="100" value="20"></label><button id="cancel">Cancel</button><button id="finish" class="primary">Finish outline</button></div>
+  </section>
+  <aside id="studio-panel" class="studio-panel" hidden>
+    <div class="panel-heading"><h2>Regions <span id="region-count">0</span></h2><button id="clear-selection" title="Deselect region" aria-label="Deselect region">×</button></div>
+    <p class="panel-help" id="panel-help">Drag a box over a building, shop or amenity.</p>
+    <div id="region-list"></div>
+    <div id="properties" hidden>
+      <div class="property-header"><h3>Selected region</h3><button id="delete-region" title="Delete selected region">Delete</button></div>
+      <label>Name<input id="region-title" maxlength="80"></label>
+      <label>Type<select id="region-type"><option>Building</option><option>Floor</option><option>Residence</option><option>Shop</option><option>Amenity</option></select></label>
+      <label>Description<textarea id="region-description" rows="3" maxlength="1000" placeholder="What should a visitor know?"></textarea></label>
+      <label>Area or detail<input id="region-area" maxlength="100" placeholder="Optional"></label>
+      <label class="checkbox"><input id="edge-assist" type="checkbox" checked>Snap corners to image edges</label>
+      <p class="property-tip">Drag the corner handles to refine the outline. Drag inside the shape to move it.</p>
+    </div>
+  </aside>
+</main>
+<dialog id="library-dialog"><div class="dialog-heading"><h2>Saved views</h2><button id="close-library" aria-label="Close saved views">×</button></div><div id="saved-views"></div></dialog>
 
+<script src="project-store.js"></script><script src="geometry-tools.js"></script><script src="editor.js?v=5"></script>
+</body></html>
