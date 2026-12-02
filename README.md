@@ -20,6 +20,8 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 </div>
 
+[Download the three-slide client pitch](docs/pitch/Yetbuilt-client-pitch.pptx).
+
 ## Explore YetBuilt
 
 - **Residential Exploration** — Explore twenty selectable floors across six furnished layouts, including joined 4 BHK residences, with 24 distinct interior renders spanning 2–5 BHK homes. Switch the tower between matching morning and blue-hour views.
