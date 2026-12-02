@@ -233,7 +233,8 @@ function showFloors(){
   showDialog('Choose a floor','<div class="floor-keys">'+buttons.join('')+'</div>','floors');
 }
 function showAngles(){
-  const angles=Array.from({length:20},(_,i)=>({i,room:['interior','bedroom','balcony','interior','bedroom'][i%5],title:['Wide living view','Lounge corner','Garden outlook','Dining detail','Window seat','Primary suite','Dressing nook','Quiet reading corner','Suite outlook','Material detail','Terrace panorama','Outdoor lounge','Breakfast setting','Green edge','Sunset seating'][i%15]}));
+  const titles=['Open plan panorama','Garden lounge corner','Sofa and window view','Dining table composition','Kitchen and island','Primary suite wide view','Bedroom window corner','Wardrobe and dressing','Reading nook','Suite material detail','Wraparound terrace','Outdoor lounge setting','Balcony breakfast table','Green balcony edge','Sunset terrace seating','Formal living perspective','Dining to garden view','Quiet bedroom retreat','Terrace seating detail','Penthouse lounge view'];
+  const angles=Array.from({length:20},(_,i)=>({i,room:['interior','bedroom','balcony','interior','bedroom'][i%5],title:titles[i]}));
   showDialog('Interior viewpoints','<p class="angle-intro">Choose a camera framing to explore each residence from a different perspective.</p><div class="angle-grid">'+angles.map(({i,room,title})=>'<button data-camera-angle="'+(i+1)+'" data-camera-photo="'+room+'" class="angle-card" style="--focus:'+(['20% 30%','50% 24%','80% 34%','28% 70%','74% 72%'][i%5])+';--crop:'+([1.12,1.2,1.28,1.36,1.44][i%5])+'"><img src="'+photoPath(room,unitData[state.unit].bhk)+'" alt=""><span>'+title+'</span><small>View '+String(i+1).padStart(2,'0')+'</small></button>').join('')+'</div>','angles');
 }
 function toggleSaved(id){
@@ -270,7 +271,7 @@ document.addEventListener('click',e=>{
   if(d.level){setFloor(Number(d.level));modal.close();return}
   if(d.goUnit||d.unit){route('unit',state.floor,d.goUnit||d.unit);return}
   if(d.photo){route('unit',state.floor,state.unit,d.photo);return}
-  if(d.cameraAngle!==undefined){route('unit',state.floor,state.unit,d.cameraPhoto||'interior',Number(d.cameraAngle));return}
+  if(d.cameraAngle!==undefined){modal.close();route('unit',state.floor,state.unit,d.cameraPhoto||'interior',Number(d.cameraAngle));return}
   if(d.measure){metric=d.measure==='m';persist('yetbuilt.metric',metric);renderInspector();if(modal.open)showComparison();return}
   if(d.openHome && validHome(d.openHome)){modal.close();route('unit',Number(d.openHome.slice(0,2)),d.openHome[2]);return}
   if(d.remove && validHome(d.remove)){toggleSaved(d.remove);return}
