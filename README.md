@@ -100,3 +100,9 @@ New 1536 × 1024 WebP renders were generated with the built-in image generator u
 Commercial and community views include an immersive space viewer with angle selection, keyboard navigation, glass zoom controls and drag-to-look interaction. An amenity tour connects the pool, sports court, play garden, landscaped paths and café. Floors link directly to individual homes or office spaces.
 
 Six additional 1536 × 1024 renders were created using the built-in image generator. The briefs were a premium meeting room, landscaped commercial terrace, contemporary retail boutique, tropical garden walk, outdoor sports court and premium play garden. Files are stored in `dist/assets/{meeting-room,office-terrace,boutique,garden-walk,sports-court,play-garden}.webp`.
+
+### Discovery and saved angles
+
+Use the search icon, **Ctrl/Cmd+K**, or **/** to find rooms and amenities. Save an angle in the immersive viewer, then filter search to saved views. **Copy link** creates a URL that reopens that exact space and angle. Saved views stay in the current browser.
+
+View switching decodes the next image before replacing the current render and ignores superseded requests during rapid navigation. Community-floor return navigation restores its context without an artificial delay. Image dragging uses direct transform updates.

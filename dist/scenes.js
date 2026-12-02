@@ -43,7 +43,7 @@
     {title:'Shop S02 · Daily essentials',description:'Convenience store concept with direct pedestrian access.',area:'920 ft² carpet · Ground floor'},
     {title:'Shop S03 · Boutique',description:'Retail concept with a flexible open sales area and display frontage.',area:'540 ft² carpet · Ground floor'}
   ];
-  let active=null,selected=null,loadSequence=0,focused=null,sceneFloor=null,cameraFrame;
+  let active=null,selected=null,loadSequence=0,focused=null,sceneFloor=null,cameraFrame,pendingReturn=null;
   let floorData={};const floorsReady=fetch('assets/building-floors.json').then(r=>r.json()).then(data=>floorData=data).catch(()=>{});
   const title=document.querySelector('.project-title h1');
   const meta=document.querySelector('.project-meta');
@@ -79,7 +79,8 @@
     document.querySelectorAll('[data-project]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.project===view));
     if(view==='district'||view==='community'){
       await floorsReady;if(sequence!==loadSequence)return;
-      drawScene({key:view,title:view==='district'?'Exchange House':'The Grove',subtitle:view==='district'?'Residential & commercial':'Three wings, one community',image:'assets/'+view+'.webp',width:1536,height:1024,regions:view==='district'?district:community});return;
+      drawScene({key:view,title:view==='district'?'Exchange House':'The Grove',subtitle:view==='district'?'Residential & commercial':'Three wings, one community',image:'assets/'+view+'.webp',width:1536,height:1024,regions:view==='district'?district:community});
+      if(pendingReturn){const context=pendingReturn;pendingReturn=null;const r=active.regions.find(r=>r.id===context.id);if(r){activate(r);sceneFloor=context.floor;renderBuilding(r)}}return;
     }
     if(view==='custom'){
       try{
@@ -174,7 +175,7 @@
     activate(r,false);
   }
   document.addEventListener('click',e=>{
-    if(e.target.closest('[data-return-scene]')){const context=window.YetbuiltReturn;if(context){location.hash=context.key;const restore=async()=>{await floorsReady;const r=active?.regions.find(r=>r.id===context.id);if(r){activate(r);sceneFloor=context.floor;renderBuilding(r)}};setTimeout(restore,100)}return}
+    if(e.target.closest('[data-return-scene]')){const context=window.YetbuiltReturn;if(context){pendingReturn=context;location.hash=context.key}return}
     const floor=e.target.closest('[data-scene-floor]');
     if(floor&&active&&focused){sceneFloor=Number(floor.dataset.sceneFloor);renderBuilding(selected);return}
     if(e.target.closest('[data-overview]')&&active){showOverview(selected);return}

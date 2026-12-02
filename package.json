@@ -4,7 +4,7 @@
   "private": true,
   "description": "Interactive property explorer and visual hotspot studio",
   "scripts": {
-    "check": "node --check dist/app.js && node --check dist/scenes.js && node --check dist/editor.js && node --check dist/project-store.js && node --check dist/geometry-tools.js && node --check dist/experience.js && node --check dist/spaces.js",
+    "check": "node --check dist/app.js && node --check dist/scenes.js && node --check dist/editor.js && node --check dist/project-store.js && node --check dist/geometry-tools.js && node --check dist/experience.js && node --check dist/spaces.js && node --check dist/discovery.js",
     "start": "python -m http.server 8474 --directory dist"
   }
 }
