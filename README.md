@@ -26,7 +26,7 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 - **Commercial Buildings** — Navigate residential and office buildings with interactive floor indicators, smooth camera transitions, and retail information.
 - **Community Spaces** — Discover three nine-floor wings, swimming pools, sports courts, play gardens, shops, and arrival areas.
 - **Camera Navigation** — Move closer to buildings, explore architectural details, and return to the overall project view.
-- **Balcony Camera** — Pan, tilt, and adjust the field of view through an image-based camera preview.
+- **Balcony Camera** — Pan, tilt, and adjust the field of view from a balcony render.
 - **Shortlist & Compare** — Save residences and compare apartment areas in square feet or square metres.
 - **Immersive Presentation** — Enjoy elegant Sora typography, glass-style controls, animated introductions, and responsive navigation.
 
@@ -34,7 +34,7 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 YetBuilt includes a built-in Studio that lets you create interactive architectural projects directly in your browser.
 
-1. Open the circular **+** control and import a JPG, PNG, or WebP image.
+1. Open `/editor.html` and import a JPG, PNG, or WebP image.
 2. Add a **Box**, trace an **Outline**, or use **Edge Outline** to detect shapes from image contrast.
 3. Refine shapes using draggable corner handles and add names, types, and project details.
 4. Use **Floors** to trace building facades, adjust their corners, and generate individual levels.
