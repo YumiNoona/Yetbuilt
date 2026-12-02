@@ -19,7 +19,7 @@
     if(document.querySelector('.balcony-camera')){applyBalconyCamera?.();return}
     const panel=document.createElement('div');
     panel.className='balcony-camera glass';
-    panel.innerHTML='<div><strong>Balcony camera</strong><button id="camera-reset">Reset</button></div><div class="balcony-moods"><button data-photo="balcony">Daylight</button><button data-photo="balconySunset">Sunset</button></div><label>Look left / right<input id="camera-pan" type="range" min="-18" max="18" value="0"></label><label>Look up / down<input id="camera-tilt" type="range" min="-10" max="10" value="0"></label><label>Field of view<input id="camera-zoom" type="range" min="115" max="160" value="125"></label><small>Image-based camera preview</small>';
+    panel.innerHTML='<div><strong>Balcony camera</strong><button id="camera-reset">Reset</button></div><div class="balcony-moods"><button data-photo="balcony">Daylight</button><button data-photo="balconySunset">Sunset</button></div><label>Look left / right<input id="camera-pan" type="range" min="-18" max="18" value="0"></label><label>Look up / down<input id="camera-tilt" type="range" min="-10" max="10" value="0"></label><label>Field of view<input id="camera-zoom" type="range" min="115" max="160" value="125"></label>';
     stage.append(panel);
     function update(){
       panel.querySelectorAll('[data-photo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.photo===state.photo)));
