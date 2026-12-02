@@ -48,6 +48,7 @@
   const title=document.querySelector('.project-title h1');
   const meta=document.querySelector('.project-meta');
   const consolePanel=document.querySelector('.console');
+  const outlinePath=(points,width,height)=>points.length<3?'':'M'+points.map(p=>(p[0]*width).toFixed(1)+' '+(p[1]*height).toFixed(1)).join('L')+'Z';
   function activate(r,enter=true){
     selected=r;
     document.querySelectorAll('[data-scene-region]').forEach(el=>el.classList.toggle('active',el.dataset.sceneRegion===r.id));
@@ -55,9 +56,10 @@
     if(enter&&!active.custom&&floorData[active.key]?.[r.id]){focusBuilding(r);return}
     if(enter&&focused){focused=null;sceneFloor=null;visual.querySelector('#focused-floors')?.remove();camera([0,0,active.width,active.height])}
     inspector.innerHTML='<div class="context">'+escape(r.type)+'</div><h2 class="scene-title">'+escape(r.title)+'</h2><p class="scene-copy">'+escape(r.description||'Add details in Yetbuilt Studio.')+'</p>'+(r.area?'<p class="scene-area">'+escape(r.area)+'</p>':'')+
-      (boundaries(r).length?'<button class="primary" data-enter-building>Explore building</button>':'')+
-      (commercial?'<div class="shop-list">'+shops.map((s,i)=>'<button data-shop="'+i+'">'+escape(s.title)+'<small>'+escape(s.area)+'</small></button>').join('')+'</div>':'')+
-      sceneRender(r)+'<div class="scene-list">'+active.regions.map((v,i)=>'<button data-scene-index="'+i+'" aria-pressed="'+(v===r)+'">'+escape(v.title)+'</button>').join('')+'</div>'+
+      (boundaries(r).length?'<button class="primary" data-enter-building>Explore floors</button>':'')+
+      sceneRender(r)+
+      (commercial?'<details class="scene-disclosure"><summary>Retail spaces <span>03</span></summary><div class="shop-list">'+shops.map((s,i)=>'<button data-shop="'+i+'">'+escape(s.title)+'<small>'+escape(s.area)+'</small></button>').join('')+'</div></details>':'')+
+      '<div class="scene-list" aria-label="Explore places">'+active.regions.map((v,i)=>'<button data-scene-index="'+i+'" aria-pressed="'+(v===r)+'">'+escape(v.title)+'</button>').join('')+'</div>'+
       (active.custom?'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>':'');
   }
   function drawScene(project){
@@ -68,7 +70,7 @@
     title.textContent=project.title;
     meta.innerHTML='<span>'+escape(project.subtitle||'Interactive view')+'</span>';
     const svg='<svg viewBox="0 0 '+project.width+' '+project.height+'" preserveAspectRatio="xMidYMin slice" role="group" aria-label="'+escape(project.title)+'"><image href="'+project.image+'" width="'+project.width+'" height="'+project.height+'"/>'+
-      project.regions.map(r=>'<path data-scene-region="'+escape(r.id)+'" role="button" tabindex="0" aria-label="'+escape(r.title)+'" d="'+YetbuiltGeometry.roundedPath(r.points,project.width,project.height,4)+'"/>').join('')+'</svg>';
+      project.regions.map(r=>'<path data-scene-region="'+escape(r.id)+'" role="button" tabindex="0" aria-label="'+escape(r.title)+'" d="'+outlinePath(r.points,project.width,project.height)+'" fill="transparent" stroke="transparent" pointer-events="all"/>').join('')+'</svg>';
     visual.innerHTML='<div class="scene-map">'+svg+'</div>';
     if(project.regions.length){const first=project.regions.find(r=>r.id==='commerce')||project.regions[0];showOverview(first)}
     else inspector.innerHTML='<h2 class="scene-title">'+escape(project.title)+'</h2><p class="scene-copy">Add interactive regions in Studio.</p><a href="editor.html?project='+encodeURIComponent(project.id)+'">Edit in Studio</a>';
@@ -132,7 +134,7 @@
     const svg=visual.querySelector('.scene-map svg');
     svg.insertAdjacentHTML('beforeend','<g id="focused-floors">'+edges.slice(0,-1).map((line,i)=>{
       const polygon=[...line,...edges[i+1].slice().reverse()];
-      return '<path role="button" tabindex="0" aria-label="'+escape(r.title)+' floor '+(count-i)+'" data-scene-floor="'+(count-i)+'" class="scene-floor-hit" d="'+YetbuiltGeometry.roundedPath(polygon,active.width,active.height,2)+'"/>';
+      return '<path role="button" tabindex="0" aria-label="'+escape(r.title)+' floor '+(count-i)+'" data-scene-floor="'+(count-i)+'" class="scene-floor-hit" d="'+outlinePath(polygon,active.width,active.height)+'" fill="transparent" stroke="transparent" pointer-events="all"/>';
     }).join('')+'</g>');
   }
   function focusBuilding(r){

@@ -5,8 +5,8 @@
   trigger.className='home-entry glass';
   trigger.setAttribute('aria-label','Home');
   trigger.title='Home · Residential overview';
-  trigger.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>';
-  document.querySelector('.stage-header').append(trigger);
+  trigger.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-5.5v-6h-4v6H4.5a1 1 0 0 1-1-1z"/><path d="M8.5 10.5h1.5"/></svg>';
+  document.querySelector('.stage-header').prepend(trigger);
   let savedOnly=false;
   function results(){
     const query=document.querySelector('#space-search').value.trim().toLowerCase();

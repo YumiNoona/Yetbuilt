@@ -354,3 +354,72 @@ dialog[data-kind="render"] .dialog-top{margin-bottom:12px}
   .render-arrow:last-child{right:6px}
   .console:has(.floor-heading-row) .panel-toggle{right:18px}
 }
+
+/* Final presentation controls */
+.stage-header .home-entry{left:var(--gutter);right:auto;top:24px;width:44px;height:44px;display:grid;place-items:center;padding:0;border-radius:50%}
+.stage-header .home-entry svg{display:block;width:22px;height:22px;margin:auto}
+.console.is-collapsed{width:52px!important;height:52px!important;min-height:52px!important;padding:0!important;overflow:hidden;border-radius:50%}
+.console.is-collapsed .panel-toggle{position:absolute;inset:0!important;width:100%!important;height:100%!important;display:grid;place-items:center;padding:0;border:0;background:transparent}
+.console.is-collapsed .panel-toggle svg{display:block;width:23px;height:23px;margin:auto}
+.console:has(.floor-heading-row):not(.is-collapsed) .panel-toggle{top:24px;right:24px;width:44px;height:44px;display:grid;place-items:center}
+.console:has(.floor-heading-row):not(.is-collapsed) .floor-heading-row{margin-top:0;min-height:44px}
+html:fullscreen .controls.is-fullscreen,.stage.immersive .controls.is-fullscreen,.controls.is-fullscreen{position:fixed;top:auto;bottom:22px;right:22px;left:auto;transform:none;display:flex;flex-direction:column;align-items:center;gap:4px;width:56px;padding:6px;border-radius:30px}
+.controls.is-fullscreen .tool[data-op=in],.controls.is-fullscreen .tool[data-op=out]{display:grid}
+
+/* Three visible thumbnails; the rest scroll vertically without chrome. */
+.room-strip{display:grid;grid-template-columns:1fr;gap:6px;max-height:222px;overflow-x:hidden;overflow-y:auto;scroll-snap-type:y proximity;scrollbar-width:none;touch-action:pan-y;padding:0 2px}
+.room-strip::-webkit-scrollbar{display:none}
+.room-strip button{display:grid;grid-template-columns:96px minmax(0,1fr);align-items:center;gap:12px;flex:none;width:100%;min-height:70px;scroll-snap-align:start;padding:3px;border-radius:13px}
+.room-strip button[aria-pressed=true]{background:#ffffff18}
+.room-strip img{width:96px;height:62px;max-height:62px;aspect-ratio:auto;margin:0;border-radius:10px}
+.room-strip button span{font-size:13px;font-weight:500}
+
+/* The enlarged render is only the image. Tap it or the backdrop to close. */
+dialog.glass[data-kind=render]{width:max-content;max-width:96vw;max-height:92dvh;overflow:visible;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;backdrop-filter:none;-webkit-backdrop-filter:none}
+dialog[data-kind=render] .dialog-inner{padding:0}
+dialog[data-kind=render] .dialog-top,dialog[data-kind=render] .render-footer,dialog[data-kind=render] .render-arrow{display:none}
+dialog[data-kind=render] .render-lightbox{display:block;min-height:0;overflow:visible;background:transparent;border-radius:0}
+dialog[data-kind=render] .render-lightbox img{display:block;width:auto;height:auto;max-width:96vw;max-height:90dvh;object-fit:contain;border-radius:13px;box-shadow:0 22px 80px #071216a8;cursor:zoom-out;touch-action:pan-y}
+dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14px)}
+
+/* Scene panels show the current place first and keep navigation compact. */
+.stage[data-view=scene] .console:not(.is-collapsed){padding:24px;max-height:calc(100% - 92px)}
+.stage[data-view=scene] .console:not(.is-collapsed) .panel-toggle{top:24px;right:24px;width:42px;height:42px}
+.stage[data-view=scene] .context{display:flex;align-items:center;min-height:42px;padding-right:48px;font-size:12px;letter-spacing:.04em;text-transform:uppercase}
+.stage[data-view=scene] .scene-title{font-size:clamp(26px,2.2vw,35px);margin:3px 0 9px;line-height:1.1}
+.stage[data-view=scene] .scene-copy{font-size:13px;line-height:1.5;color:#dcebe2}
+.stage[data-view=scene] .scene-area{font-size:12px;padding:10px 0 14px;color:#cce1d4}
+.stage[data-view=scene] .primary{margin-top:14px;min-height:44px}
+.stage[data-view=scene] .scene-render{margin-top:14px;border-radius:14px}
+.stage[data-view=scene] .scene-render img{height:116px}
+.stage[data-view=scene] .scene-list{display:flex;grid-template-columns:none;gap:7px;margin-top:16px;padding-top:13px;max-height:none;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x}
+.stage[data-view=scene] .scene-list::-webkit-scrollbar{display:none}
+.stage[data-view=scene] .scene-list button{flex:none;min-height:42px;padding:9px 13px;border-radius:24px;white-space:nowrap;font-size:12px}
+.scene-disclosure{margin-top:14px;border-top:1px solid #ffffff2b}
+.scene-disclosure summary{display:flex;align-items:center;justify-content:space-between;min-height:44px;cursor:pointer;font-size:13px;color:#e8f6ee;list-style:none}
+.scene-disclosure summary::-webkit-details-marker{display:none}
+.scene-disclosure summary span{color:#c5dbcf}
+.scene-disclosure .shop-list{margin:0 0 7px}
+.scene-disclosure .shop-list button{min-height:47px;border-radius:11px}
+.stage[data-view=scene] .scene-back{min-height:42px;margin:0 45px 7px 0;display:flex;align-items:center}
+.stage[data-view=scene] .scene-levels{display:flex;gap:6px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;touch-action:pan-x;margin:12px 0}
+.stage[data-view=scene] .scene-levels::-webkit-scrollbar{display:none}
+.stage[data-view=scene] .scene-levels button{flex:0 0 46px;min-height:44px;border-radius:12px}
+
+/* Crisp building and amenity silhouettes follow the source image. */
+.scene-map [data-scene-region]{fill:transparent;stroke:transparent;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;pointer-events:all;vector-effect:non-scaling-stroke;transition:fill .18s,stroke .18s}
+.scene-map [data-scene-region]:is(:hover,:focus-visible,.active){fill:#d8fff018;stroke:#effff5;stroke-width:2.2;filter:drop-shadow(0 0 4px #203c3880)}
+.scene-map .scene-floor-hit:is(:hover,:focus-visible,.active){fill:#d8fff024;stroke:#effff5;stroke-width:2.2;vector-effect:non-scaling-stroke}
+
+/* Balcony framing keeps the labels quiet and the sliders easy to use. */
+.balcony-camera label{grid-template-columns:1fr;gap:4px}
+.balcony-camera label output{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+.balcony-camera{gap:7px}
+.balcony-camera .balcony-presets{gap:5px}
+.balcony-camera .balcony-presets button{border-radius:20px}
+@media(max-width:650px){
+  .stage-header .home-entry{left:14px;right:auto;top:66px}
+  .stage[data-view=scene] .console:not(.is-collapsed){max-height:none;padding:20px}
+  .room-strip img{height:62px;max-height:62px}
+  dialog[data-kind=render] .render-lightbox img{max-height:88dvh}
+}

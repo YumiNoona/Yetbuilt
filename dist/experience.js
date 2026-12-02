@@ -28,8 +28,8 @@
       panel.querySelectorAll('[data-camera-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cameraPreset===preset)));
       const img=visual.querySelector('.photo');if(!img)return;
       const pan=Number(panel.querySelector('#camera-pan').value),tilt=Number(panel.querySelector('#camera-tilt').value),z=Number(panel.querySelector('#camera-zoom').value)/100;
-      panel.querySelector('#camera-pan-value').textContent=pan<0?'Left '+Math.abs(pan)+'°':pan>0?'Right '+pan+'°':'Center';
-      panel.querySelector('#camera-tilt-value').textContent=tilt<0?'Down '+Math.abs(tilt)+'°':tilt>0?'Up '+tilt+'°':'Level';
+      panel.querySelector('#camera-pan-value').textContent=pan<0?'Left':pan>0?'Right':'Center';
+      panel.querySelector('#camera-tilt-value').textContent=tilt<0?'Lower':tilt>0?'Higher':'Level';
       panel.querySelector('#camera-zoom-value').textContent=z.toFixed(2)+'×';
       img.style.transform='scale('+(z*state.zoom)+')';
       img.style.transformOrigin=(50+pan)+'% '+(50+tilt)+'%';
@@ -56,8 +56,8 @@
   const toggle=document.createElement('button');
   toggle.className='panel-toggle';
   toggle.setAttribute('aria-controls','inspector');
-  const closeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16m-4-11 3 3-3 3"/></svg>';
-  const openIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16m-6-11-3 3 3 3"/></svg>';
+  const closeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="4.5" width="18.4" height="15" rx="3"/><path d="M15.8 4.5v15m-3.8-10-3 2.5 3 2.5"/></svg>';
+  const openIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="2.8" y="4.5" width="18.4" height="15" rx="3"/><path d="M8.2 4.5v15m3.8-10 3 2.5-3 2.5"/></svg>';
   let collapsed=false;
   try{collapsed=sessionStorage.getItem('yetbuilt.panelCollapsed')==='true'}catch{}
   function update(){

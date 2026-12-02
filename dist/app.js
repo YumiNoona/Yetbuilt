@@ -123,7 +123,7 @@ function renderInspector(){
   }
   inspector.innerHTML=html;
   if(state.view==='plan')updatePlan();
-  if(state.view==='unit')requestAnimationFrame(()=>{const strip=$('.room-strip',inspector),active=$('.room-strip [aria-pressed="true"]',inspector);if(strip&&active)strip.scrollLeft=active.offsetLeft-strip.offsetLeft-strip.clientWidth/2+active.clientWidth/2});
+  if(state.view==='unit')requestAnimationFrame(()=>{const strip=$('.room-strip',inspector),active=$('.room-strip [aria-pressed="true"]',inspector);if(strip&&active)strip.scrollTop=active.offsetTop-strip.offsetTop-strip.clientHeight/2+active.clientHeight/2});
 }
 function controls(zoom){
   const fullscreen=!!document.fullscreenElement||stage.classList.contains('immersive');
@@ -253,7 +253,7 @@ function showGallery(index){
   galleryIndex=(index+items.length)%items.length;
   const item=items[galleryIndex];
   route('unit',state.floor,state.unit,item.room,item.angle);
-  showDialog(item.title,'<div class="render-lightbox"><button class="render-arrow" data-render-step="-1" aria-label="Previous view">'+icon('back')+'</button><img src="'+item.src+'" alt="'+item.title+' of residence '+homeId()+'" draggable="false"><button class="render-arrow" data-render-step="1" aria-label="Next view">'+icon('back')+'</button></div><div class="render-footer"><span>Residence '+homeId()+'</span><span>'+(galleryIndex+1)+' / '+items.length+'</span></div>','render');
+  showDialog(item.title,'<div class="render-lightbox"><img src="'+item.src+'" alt="'+item.title+' of residence '+homeId()+'" draggable="false"></div>','render');
 }
 function toggleSaved(id){
   const removing=saved.includes(id);
@@ -320,10 +320,10 @@ window.addEventListener('storage',e=>{
   }
 });
 $('#close-modal').onclick=()=>modal.close();
-modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
-let renderSwipe=null;
+modal.addEventListener('click',e=>{if(e.target===modal||modal.dataset.kind==='render'&&e.target.closest('.render-lightbox img')&&!renderSwipeMoved)modal.close()});
+let renderSwipe=null,renderSwipeMoved=false;
 modal.addEventListener('pointerdown',e=>{if(modal.dataset.kind==='render'&&e.target.closest('.render-lightbox img'))renderSwipe={id:e.pointerId,x:e.clientX,y:e.clientY}});
-modal.addEventListener('pointerup',e=>{if(!renderSwipe||e.pointerId!==renderSwipe.id)return;const dx=e.clientX-renderSwipe.x,dy=e.clientY-renderSwipe.y;renderSwipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))showGallery(galleryIndex+(dx<0?1:-1))});
+modal.addEventListener('pointerup',e=>{if(!renderSwipe||e.pointerId!==renderSwipe.id)return;const dx=e.clientX-renderSwipe.x,dy=e.clientY-renderSwipe.y;renderSwipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy)){renderSwipeMoved=true;showGallery(galleryIndex+(dx<0?1:-1));setTimeout(()=>{renderSwipeMoved=false},0)}else if(dy>100){renderSwipeMoved=true;modal.close();setTimeout(()=>{renderSwipeMoved=false},0)}});
 modal.addEventListener('pointercancel',()=>{renderSwipe=null});
 window.addEventListener('hashchange',readRoute);
 document.addEventListener('fullscreenchange',refreshControls);

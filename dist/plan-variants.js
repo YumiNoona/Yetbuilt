@@ -35,7 +35,7 @@
     let rooms='';
     for(let i=0;i<count;i++){
       const rw=(w-20)/count,rx=x+10+i*rw;
-      rooms+=rect(rx,bedY,rw-4,roomDepth,'url(#plan-tile)','stroke="#8d9488" stroke-width="1.4"');
+      rooms+=rect(rx,bedY,rw-4,roomDepth,'#f1eee3','stroke="#8d9488" stroke-width="1.4"');
       rooms+=rect(rx+rw*.22,bedY+14,rw*.52,37,'#cfbfa6','rx="3" stroke="#928777" stroke-width="1"');
       rooms+=rect(rx+rw*.25,bedY+17,rw*.20,9,'#f9f5e9','rx="2"');
       rooms+=rect(rx+rw*.52,bedY+17,rw*.20,9,'#f9f5e9','rx="2"');
@@ -44,7 +44,7 @@
     const livingY=top?y+roomDepth+22:y+16;
     const livingH=h-roomDepth-37;
     const labelY=top?livingY+32:livingY+livingH-17;
-    const balcony=rect(bx,by,bw,22,'#d5dcc8','rx="5" stroke="#7c9a83" stroke-width="2"');
+    const balcony=rect(bx,by,bw,22,'#d5dcc8','rx="5" stroke="#7c9a83" stroke-width="2"')+text(x+w*.5,by+15,'BALCONY','plan-room');
     const furniture=rect(x+24,livingY+livingH*.34,Math.min(82,w*.25),31,'#b5c5ae','rx="9" stroke="#849c86"')+
       rect(x+34,livingY+livingH*.34+6,Math.min(62,w*.19),13,'#e5e9d8','rx="5"')+
       '<ellipse cx="'+(x+Math.min(144,w*.45))+'" cy="'+(livingY+livingH*.51)+'" rx="21" ry="13" fill="#d1bea2" stroke="#9c8d78"/>'+
@@ -53,9 +53,9 @@
     const hit='M'+x+' '+y+'H'+(x+w)+'V'+(y+h)+'H'+x+'Z';
     return '<g class="plan-apartment" data-unit="'+letter+'" role="button" tabindex="0" aria-label="Residence '+letter+', '+u.bhk+' BHK" aria-pressed="false">'+
       rect(x,y,w,h,color[u.bhk],'stroke="#48524a" stroke-width="4"')+balcony+rooms+
-      rect(x+10,livingY,w-20,livingH,'url(#plan-planks)')+furniture+
+      rect(x+10,livingY,w-20,livingH,'#eee8da','stroke="#c6bfae" stroke-width="1"')+furniture+
       text(x+w*.5,labelY,letter+'  ·  '+u.bhk+' BHK','plan-label')+
-      '<path class="plan-hit" d="'+hit+'"/><path class="plan-balcony-hit" d="M'+bx+' '+by+'H'+(bx+bw)+'V'+(by+22)+'H'+bx+'Z"/></g>';
+      '<path class="plan-hit" d="'+hit+'" fill="transparent" stroke="transparent" pointer-events="all"/><path class="plan-balcony-hit" d="M'+bx+' '+by+'H'+(bx+bw)+'V'+(by+22)+'H'+bx+'Z" fill="transparent" stroke="transparent" pointer-events="all"/></g>';
   }
   function drawing(floor){
     const l=layout(floor),parts=[];
@@ -68,8 +68,6 @@
       }
     }
     return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1000 760" class="fp-drawing plan-variant" aria-label="Floor '+floor+' plan, '+Object.keys(l.units).length+' residences">'+
-      '<defs><pattern id="plan-planks" width="14" height="28" patternUnits="userSpaceOnUse">'+rect(0,0,14,28,'#eee8d8')+'<path d="M0 0V28M7 0V28M0 14H7M7 21H14" stroke="#c9bea8" stroke-width=".55" fill="none"/></pattern>'+
-      '<pattern id="plan-tile" width="13" height="13" patternUnits="userSpaceOnUse">'+rect(0,0,13,13,'#e4e1d5')+'<path d="M0 0H13M0 0V13" stroke="#c1c4b6" stroke-width=".7"/></pattern></defs>'+
       '<rect x="55" y="77" width="890" height="610" rx="7" fill="#f4f2e8" stroke="#acb9ad" stroke-width="3"/>'+
       parts.join('')+rect(65,346,870,71,'#dfe5da','stroke="#56645b" stroke-width="4"')+
       rect(384,355,70,52,'#c5cbbd','stroke="#758679" stroke-width="2"')+rect(470,355,70,52,'#c5cbbd','stroke="#758679" stroke-width="2"')+
