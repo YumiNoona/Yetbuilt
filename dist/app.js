@@ -34,7 +34,7 @@ const unitData = {
 const pad = n => String(n).padStart(2,'0');
 const visual = $('#visual'), inspector = $('#inspector'), modal = $('#modal');
 const stage = $('#visual-card');
-const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1};
+const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, cameraAngle:0};
 const rooms = {interior:'Living room', bedroom:'Bedroom', balcony:'Balcony'};
 const roomLabels={...rooms,balconySunset:'Sunset balcony'};
 const validHome = id => typeof id==='string' && /^(?:0[1-9]|1[0-9]|20)[A-E]$/.test(id);
@@ -52,22 +52,24 @@ const area = sqft => metric ? (sqft*.09290304).toLocaleString('en-IN',{maximumFr
 function photoPath(room,bhk) {
   return 'assets/'+(room==='balcony'?'balcony-'+bhk:room==='balconySunset'?'balcony-sunset':room+'-'+bhk)+'.webp';
 }
-function address(view,floor,unit,room) {
+function address(view,floor,unit,room,angle=0) {
   let hash='#'+view+'/'+floor;
   if(view!=='tower')hash+='/'+unit;
-  if(view==='unit' && room!=='interior')hash+='/'+room;
+  if(view==='unit' && (room!=='interior'||angle))hash+='/'+room;
+  if(view==='unit'&&angle)hash+='/'+angle;
   return hash;
 }
-function route(view,floor=state.floor,unit=state.unit,room='interior') {
-  const hash=address(view,floor,unit,room);
+function route(view,floor=state.floor,unit=state.unit,room='interior',angle=0) {
+  const hash=address(view,floor,unit,room,angle);
   if(location.hash===hash) readRoute(); else location.hash=hash;
 }
 function readRoute(){
-  const [view,level,unit,room]=location.hash.slice(1).split('/');
+  const [view,level,unit,room,angle]=location.hash.slice(1).split('/');
   state.view=['tower','plan','unit'].includes(view)?view:'tower';
   state.floor=/^(?:[1-9]|1[0-9]|20)$/.test(level)?Number(level):12;
   state.unit=Object.hasOwn(unitData,unit)?unit:'A';
   state.photo=Object.hasOwn(roomLabels,room)?room:'interior';
+  state.cameraAngle=/^\d+$/.test(angle||'')?Math.min(19,Number(angle)):0;
   state.zoom=1;
   render();
 }
@@ -104,7 +106,7 @@ function renderInspector(){
       '<div class="res-config"><span>'+icon('bed')+u.bhk+' BHK</span><label><span class="sr-only">Switch residence</span><select id="choose-unit">'+Object.keys(unitData).map(letter=>'<option '+(letter===state.unit?'selected':'')+' value="'+letter+'">'+homeId(letter)+'</option>').join('')+'</select></label></div>'+
       '<div class="mix-heading"><h3>Areas</h3>'+measureToggle()+'</div>'+
       '<dl class="residence-facts"><dt>RERA carpet</dt><dd>'+area(u.carpet)+'</dd><dt>Balcony</dt><dd>'+area(u.balcony)+'</dd><dt>Built-up</dt><dd>'+area(u.built)+'</dd></dl>'+
-      '<div class="mix-heading room-head"><h3>Room views</h3></div><div class="room-strip">'+Object.entries(rooms).map(([key,label])=>'<button data-photo="'+key+'" aria-pressed="'+(state.photo===key||(key==='balcony'&&state.photo==='balconySunset'))+'"><img src="'+photoPath(key,u.bhk)+'" alt=""><span>'+label+'</span></button>').join('')+'</div>'+
+      '<div class="mix-heading room-head"><h3>Room views</h3></div><div class="room-strip">'+Object.entries(rooms).map(([key,label])=>'<button data-photo="'+key+'" aria-pressed="'+(state.photo===key||(key==='balcony'&&state.photo==='balconySunset'))+'"><img src="'+photoPath(key,u.bhk)+'" alt=""><span>'+label+'</span></button>').join('')+'</div><button class="angle-library" data-op="angles">'+icon('camera')+'Explore 20 interior viewpoints</button>'+
       '';
   }
   inspector.innerHTML=html;
@@ -192,6 +194,8 @@ function render(){
     next.alt=roomLabels[state.photo]+' view for '+unitData[state.unit].bhk+' BHK';
     next.className='photo';
     next.src=src;
+    next.style.transform='scale('+([1.12,1.2,1.28,1.36,1.44][state.cameraAngle%5])+')';
+    next.style.transformOrigin=([['25% 30%','50% 25%','75% 30%','25% 65%','75% 65%'],['20% 40%','40% 25%','60% 25%','80% 40%','50% 75%'],['20% 30%','40% 25%','60% 30%','80% 45%','50% 80%'],['30% 25%','70% 25%','30% 75%','70% 75%','50% 50%']][state.cameraAngle%4])[state.cameraAngle%5];
     if(previous!=='unit'||!$('.photo',visual)){
       visual.replaceChildren(next);visual.insertAdjacentHTML('beforeend',controls(false));
     }else {
@@ -228,6 +232,10 @@ function showFloors(){
   const buttons=Array.from({length:20},(_,i)=>'<button class="floor-key" data-level="'+(i+1)+'" aria-pressed="'+(i+1===state.floor)+'" aria-label="Select floor '+(i+1)+'">'+pad(i+1)+'</button>');
   showDialog('Choose a floor','<div class="floor-keys">'+buttons.join('')+'</div>','floors');
 }
+function showAngles(){
+  const angles=Array.from({length:20},(_,i)=>({i,room:['interior','bedroom','balcony','interior','bedroom'][i%5],title:['Wide living view','Lounge corner','Garden outlook','Dining detail','Window seat','Primary suite','Dressing nook','Quiet reading corner','Suite outlook','Material detail','Terrace panorama','Outdoor lounge','Breakfast setting','Green edge','Sunset seating'][i%15]}));
+  showDialog('Interior viewpoints','<p class="angle-intro">Choose a camera framing to explore each residence from a different perspective.</p><div class="angle-grid">'+angles.map(({i,room,title})=>'<button data-camera-angle="'+(i+1)+'" data-camera-photo="'+room+'" class="angle-card" style="--focus:'+(['20% 30%','50% 24%','80% 34%','28% 70%','74% 72%'][i%5])+';--crop:'+([1.12,1.2,1.28,1.36,1.44][i%5])+'"><img src="'+photoPath(room,unitData[state.unit].bhk)+'" alt=""><span>'+title+'</span><small>View '+String(i+1).padStart(2,'0')+'</small></button>').join('')+'</div>','angles');
+}
 function toggleSaved(id){
   const removing=saved.includes(id);
   saved=removing?saved.filter(x=>x!==id):saved.concat(id);
@@ -256,16 +264,19 @@ document.addEventListener('click',e=>{
   const d=b.dataset;
   if(d.selectUnit){state.unit=d.selectUnit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
   if(d.unit&&state.view==='plan'){state.unit=d.unit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
+  if(d.unit&&state.view==='plan'){state.unit=d.unit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
   if(d.mode){route(d.mode);return}
   if(d.floor){route('plan',Number(d.floor));return}
   if(d.level){setFloor(Number(d.level));modal.close();return}
   if(d.goUnit||d.unit){route('unit',state.floor,d.goUnit||d.unit);return}
   if(d.photo){route('unit',state.floor,state.unit,d.photo);return}
+  if(d.cameraAngle!==undefined){route('unit',state.floor,state.unit,d.cameraPhoto||'interior',Number(d.cameraAngle));return}
   if(d.measure){metric=d.measure==='m';persist('yetbuilt.metric',metric);renderInspector();if(modal.open)showComparison();return}
   if(d.openHome && validHome(d.openHome)){modal.close();route('unit',Number(d.openHome.slice(0,2)),d.openHome[2]);return}
   if(d.remove && validHome(d.remove)){toggleSaved(d.remove);return}
   switch(d.op){
     case 'levels':showFloors();break;
+    case 'angles':showAngles();break;
     case 'to-plan':route('plan');break;
     case 'compare':showComparison();break;
     case 'save':toggleSaved(homeId());break;
