@@ -277,8 +277,9 @@ async function fullMode(){
 }
 function refreshControls(){const controlsEl=$('.controls',visual);if(controlsEl)controlsEl.outerHTML=controls(true);applyZoom()}
 document.addEventListener('focusin',hoverTarget);
-document.addEventListener('pointerover',e=>{const hit=e.target.closest('.tower-hit');if(hit&&state.view==='tower')markFloor(Number(hit.dataset.floor))});
-document.addEventListener('pointerout',e=>{if(e.target.closest('.tower-hit')&&state.view==='tower'&&!e.relatedTarget?.closest?.('.tower-hit'))markFloor()});
+visual.addEventListener('pointerover',e=>{if(state.view!=='tower')return;const hit=e.target.closest('.tower-hit');markFloor(hit?Number(hit.dataset.floor):state.floor)});
+visual.addEventListener('pointerout',e=>{if(state.view!=='tower')return;const next=e.relatedTarget?.closest?.('.tower-hit');markFloor(next?Number(next.dataset.floor):state.floor)});
+visual.addEventListener('pointerleave',()=>{if(state.view==='tower')markFloor(state.floor)});
 document.addEventListener('click',e=>{
   const floorHit=e.target.closest('.tower-hit');if(floorHit){route('plan',Number(floorHit.dataset.floor));return}
   const b=e.target.closest('button,[data-floor],[data-unit]');if(!b)return;
