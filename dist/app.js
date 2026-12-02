@@ -34,6 +34,7 @@ const renderCollection={
 };
 const collectionFor=bhk=>renderCollection[bhk]||renderCollection[3];
 let renderTicket=0;
+const floorPreviewCache=new Map();
 
 const pad = n => String(n).padStart(2,'0');
 const visual = $('#visual'), inspector = $('#inspector'), modal = $('#modal');
@@ -106,6 +107,7 @@ function renderInspector(){
   let html='';
   if(state.view==='tower'){
     html+=floorHeading()+'<label class="floor-range"><span>01</span><input id="level-slider" aria-label="Selected floor" type="range" min="1" max="20" value="'+state.floor+'"><span>20</span></label>'+
+      '<div class="floor-preview" id="floor-preview" role="img" aria-label="Floor '+pad(state.floor)+' plan preview"></div>'+
       '<button class="primary" data-op="to-plan">'+icon('plan')+'Explore floor plan</button>'+
       (saved.length?'<div class="inspect-bar saved-panel-link">'+savedLink()+'</div>':'');
   }else if(state.view==='plan'){
@@ -165,10 +167,23 @@ function frameTower(){
 }
 new ResizeObserver(frameTower).observe(visual);
 function markFloor(displayFloor=state.floor){
-  if(state.view!=='tower')return;
+  const leader=$('#leader',visual);
+  if(state.view!=='tower'||!leader)return;
   $$('.tower-hit',visual).forEach(n=>n.classList.toggle('selected',Number(n.dataset.floor)===displayFloor));
+  const preview=$('#floor-preview',inspector);
+  if(preview&&preview.dataset.floor!==String(displayFloor)){
+    if(!floorPreviewCache.has(displayFloor))floorPreviewCache.set(displayFloor,YetbuiltPlans.drawing(displayFloor));
+    preview.innerHTML=floorPreviewCache.get(displayFloor);
+    preview.dataset.floor=String(displayFloor);
+    preview.setAttribute('aria-label','Floor '+pad(displayFloor)+' plan preview');
+    const plan=preview.querySelector('svg');
+    plan?.setAttribute('aria-hidden','true');
+    plan?.querySelectorAll('[tabindex]').forEach(node=>node.removeAttribute('tabindex'));
+  }
+  const floorLabel=$('.floor-select span',inspector);
+  if(floorLabel)floorLabel.textContent='Floor '+pad(displayFloor);
   const i=20-displayFloor,x=1103,y=(rightEdges[i]+rightEdges[i+1])/2;
-  $('#leader').setAttribute('d','M'+x+' '+y+'h37');
+  leader.setAttribute('d','M'+x+' '+y+'h37');
   $('#anchor').setAttribute('cx',x);$('#anchor').setAttribute('cy',y);
   $('#callout').setAttribute('transform','translate('+(x+37)+' '+(y-17.5)+')');
   $('#callout text').textContent=pad(displayFloor);

@@ -5,9 +5,9 @@
   function reveal(){
     header.classList.add('nav-visible');
     clearTimeout(hideTimer);
-    hideTimer=setTimeout(()=>{if(!header.matches(':hover,:focus-within'))header.classList.remove('nav-visible')},2100);
+    hideTimer=setTimeout(()=>{if(!header.matches(':hover')&&!header.querySelector(':focus-visible'))header.classList.remove('nav-visible')},2100);
   }
-  document.addEventListener('pointermove',e=>{if(e.clientY<90||e.pointerType==='touch')reveal();else if(!header.matches(':hover,:focus-within'))header.classList.remove('nav-visible')});
+  document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(e.clientY<90)reveal();else if(!header.querySelector(':focus-visible')){clearTimeout(hideTimer);header.classList.remove('nav-visible')}});
   document.addEventListener('focusin',e=>{if(header.contains(e.target))reveal()});
   document.addEventListener('keydown',e=>{if(e.key==='Tab')reveal()});
   document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')reveal()});
