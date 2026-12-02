@@ -21,7 +21,7 @@
   }
 };
   const district=[
-    region('residence','Canopy Residences','Residential','Explore twenty residential floors and five homes on each typical level.','2, 3 and 5 BHK homes','tower'),
+    region('residence','Canopy Residences','Residential','Explore twenty floors with distinct apartment layouts.','2, 3, 4 and 5 BHK homes','tower'),
     region('commerce','Exchange House','Commercial','Flexible offices above a public-facing retail promenade. Select a shop below to inspect the concept listing.','Office and retail'),
     region('retail','Exchange Promenade','Shops','Independent spaces along the promenade.','Retail')
   ];
@@ -93,7 +93,7 @@
     }
     active=null;consolePanel.hidden=false;
     title.textContent=window.YetbuiltReturn?.title||'Canopy Residences';
-    meta.innerHTML=window.YetbuiltReturn?'<span>'+escape(window.YetbuiltReturn.title)+'</span><i></i><span>Floor '+state.floor+'</span>':'<span>20 floors</span><i></i><span>100 residences</span>';
+    meta.innerHTML=window.YetbuiltReturn?'<span>'+escape(window.YetbuiltReturn.title)+'</span><i></i><span>Floor '+state.floor+'</span>':'<span>20 floors</span><i></i><span>97 residences</span>';
     document.querySelector('[data-project="tower"]').setAttribute('aria-pressed','true');
   }
   document.addEventListener('click',e=>{
@@ -164,7 +164,7 @@
       ].map(([key,label,area])=>'<button data-space="'+key+'" class="floor-space"><img src="assets/office.webp" alt=""><span>'+label+'<small>'+area+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
         '<div class="space-deck">'+YetbuiltSpaces.card('office','Workspace & terrace')+'</div>';
     }
-    return '<div class="floor-spaces">'+Object.entries(unitData).map(([letter,u])=>'<button data-scene-home="'+letter+'" class="floor-space"><img src="assets/interior-'+u.bhk+'.webp" alt=""><span>Residence '+String(sceneFloor).padStart(2,'0')+letter+'<small>'+u.bhk+' BHK · '+area(u.carpet)+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
+    return '<div class="floor-spaces">'+Object.entries(YetbuiltPlans.layout(sceneFloor).units).map(([letter,u])=>'<button data-scene-home="'+letter+'" class="floor-space"><img src="'+photoPath('interior',u.bhk)+'" alt=""><span>Residence '+String(sceneFloor).padStart(2,'0')+letter+'<small>'+u.bhk+' BHK · '+area(u.carpet)+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
       '<button class="glass-action" data-sample-plan>View floor plan</button>';
   }
   function showOverview(r){

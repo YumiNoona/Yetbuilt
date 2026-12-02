@@ -22,7 +22,7 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 ## Explore YetBuilt
 
-- **Residential Exploration** — Explore twenty selectable floors, furnished floor plans, apartment details, and individual room views.
+- **Residential Exploration** — Explore twenty selectable floors across six furnished layouts, including joined 4 BHK residences, with 24 distinct interior renders spanning 2–5 BHK homes.
 - **Commercial Buildings** — Navigate residential and office buildings with interactive floor indicators, smooth camera transitions, and retail information.
 - **Community Spaces** — Discover three nine-floor wings, swimming pools, sports courts, play gardens, shops, and arrival areas.
 - **Camera Navigation** — Move closer to buildings, explore architectural details, and return to the overall project view.
