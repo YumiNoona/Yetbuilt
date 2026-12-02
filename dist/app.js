@@ -71,7 +71,17 @@ function syncLight(){
   lightToggle.setAttribute('title',state.light==='night'?'Morning view':'Night view');
   lightToggle.setAttribute('aria-pressed',String(state.light==='night'));
 }
-lightToggle.onclick=()=>{state.light=state.light==='night'?'morning':'night';persist('yetbuilt.light',state.light);syncLight()};
+let lightShiftTimer;
+lightToggle.onclick=()=>{
+  state.light=state.light==='night'?'morning':'night';
+  persist('yetbuilt.light',state.light);
+  syncLight();
+  stage.classList.remove('light-shifting');
+  void stage.offsetWidth;
+  stage.classList.add('light-shifting');
+  clearTimeout(lightShiftTimer);
+  lightShiftTimer=setTimeout(()=>stage.classList.remove('light-shifting'),1450);
+};
 $('.stage-header').append(lightToggle);
 syncLight();
 const initialSaved = stored('yetbuilt.saved',stored('atlas.saved',[]));
@@ -182,7 +192,7 @@ function towerScene(){
   const strip=(id,offset,origin,src)=>'<pattern id="'+id+'" x="'+origin+'" y="0" width="560" height="1024" patternUnits="userSpaceOnUse" viewBox="0 0 560 1024"><svg id="'+id+'-tile" x="280" width="280" height="1024" viewBox="'+offset+' 0 280 1024"><image href="assets/tower-'+src+'.webp" width="1536" height="1024"/></svg><use href="#'+id+'-tile" transform="translate(560 0) scale(-1 1)"/></pattern>';
   return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice"><defs>'+strip('land-right-morning',1256,1536,'morning')+strip('land-left-morning',0,-280,'morning')+strip('land-right-night',1256,1536,'night')+strip('land-left-night',0,-280,'night')+'<linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><rect x="-5000" width="5001" height="1024" fill="url(#land-left-morning)"/><rect x="1535" width="6500" height="1024" fill="url(#land-right-morning)"/><rect class="tower-night-photo" x="-5000" width="5001" height="1024" fill="url(#land-left-night)"/><rect class="tower-night-photo" x="1535" width="6500" height="1024" fill="url(#land-right-night)"/>'+
     '<image href="assets/tower-morning.webp" width="1536" height="1024" aria-hidden="true"/><image class="tower-night-photo" href="assets/tower-night.webp" width="1536" height="1024" aria-hidden="true"/>'+paths+
-    '<g class="floor-pointer" aria-hidden="true"><path id="leader" fill="none" stroke="#f2fffa" stroke-width="1.4"/><circle id="anchor" r="3" fill="#fff"/><g id="callout"><rect width="61" height="35" rx="17.5" fill="#233a3d" fill-opacity=".86" stroke="#f6fff9" stroke-opacity=".6"/><text x="30.5" y="24" text-anchor="middle" fill="white"></text></g></g></g></svg>'+controls(true);
+    '<g class="floor-pointer" aria-hidden="true"><path id="leader" fill="none" stroke="#f2fffa" stroke-width="1.4"/><circle id="anchor" r="3" fill="#fff"/><g id="callout"><rect width="61" height="35" rx="17.5" fill="#233a3d" fill-opacity=".86" stroke="#f6fff9" stroke-opacity=".6"/><text x="30.5" y="24" text-anchor="middle" fill="white"></text></g></g></g></svg><div class="light-wash" aria-hidden="true"></div>'+controls(true);
 }
 function frameTower(){
   const svg=$('.tower-map');

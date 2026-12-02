@@ -439,8 +439,16 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 @media(hover:hover){.stage-header:not(.nav-visible):not(:has(:focus-visible)) .view-switch,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .home-entry,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .light-toggle{pointer-events:none}}
 
 /* Morning and blue-hour views share one calibrated facade map. */
-.tower-night-photo{opacity:0;transition:opacity .65s ease;pointer-events:none}
+.tower-night-photo{opacity:0;transition:opacity 1.35s cubic-bezier(.4,0,.18,1);pointer-events:none}
 .stage[data-light=night] .tower-night-photo{opacity:1}
+.light-wash{position:absolute;inset:-10%;z-index:1;pointer-events:none;opacity:0;transform:translateX(-95%) skewX(-13deg);background:linear-gradient(90deg,transparent 15%,#b9d7ed24 40%,#e6b98d70 52%,#d5e7e52c 64%,transparent 85%);mix-blend-mode:screen}
+.stage[data-light=morning] .light-wash{background:linear-gradient(90deg,transparent 15%,#a5c6eb24 40%,#d9edff70 52%,#f8ddb83d 64%,transparent 85%)}
+.stage.light-shifting .light-wash{animation:light-sweep 1.4s ease-in-out both}
+@keyframes light-sweep{0%{opacity:0;transform:translateX(-95%) skewX(-13deg)}28%{opacity:.75}68%{opacity:.55}100%{opacity:0;transform:translateX(95%) skewX(-13deg)}}
+.stage.light-shifting .light-toggle svg{animation:light-icon-in .65s cubic-bezier(.2,.8,.2,1) both}
+@keyframes light-icon-in{from{opacity:.45;transform:rotate(-35deg) scale(.72)}to{opacity:1;transform:rotate(0) scale(1)}}
+.stage[data-light=night] .light-toggle{background:linear-gradient(145deg,#7795af63,#1b3347cf)}
+.stage[data-light=morning] .light-toggle{background:linear-gradient(145deg,#c1dece70,#2c5461bd)}
 .stage-header .light-toggle{position:absolute;right:var(--gutter);top:24px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;pointer-events:auto;color:#f4fff9}
 .stage-header .light-toggle svg{width:21px;height:21px}
 .stage:not([data-view=tower]) .light-toggle{display:none}
@@ -469,6 +477,7 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
   .stage:has(.stage-header.nav-visible) .nav-handle{opacity:0;pointer-events:none}
 }
 @media(max-width:650px){.stage-header .light-toggle{right:14px;top:66px}}
+@media(prefers-reduced-motion:reduce){.tower-night-photo{transition:none}.stage.light-shifting .light-wash,.stage.light-shifting .light-toggle svg{animation:none}}
 
 /* Balcony views stay still in the gallery; the separate control opens their camera. */
 .room-strip img,.stage[data-view=unit] .room-strip img{transition:none}
