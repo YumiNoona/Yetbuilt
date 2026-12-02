@@ -469,3 +469,32 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
   .stage:has(.stage-header.nav-visible) .nav-handle{opacity:0;pointer-events:none}
 }
 @media(max-width:650px){.stage-header .light-toggle{right:14px;top:66px}}
+
+/* Balcony views stay still in the gallery; the separate control opens their camera. */
+.room-strip img,.stage[data-view=unit] .room-strip img{transition:none}
+.room-strip button:hover img{transform:none}
+.balcony-trigger{display:none}
+.stage[data-view=unit] .console:not(.is-collapsed) .balcony-trigger{position:absolute;top:24px;right:77px;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #ffffff4a;border-radius:50%;background:#ffffff15;color:#effff6}
+.stage[data-view=unit] .console:not(.is-collapsed) .balcony-trigger:hover,.stage[data-view=unit] .console:not(.is-collapsed) .balcony-trigger[aria-pressed=true]{background:#ffffff30;border-color:#ffffff85}
+.balcony-trigger[hidden]{display:none!important}
+.balcony-trigger svg{width:22px;height:22px}
+.stage[data-view=unit] .console:not(.is-collapsed) .floor-heading-row{margin-right:98px}
+.balcony-camera{position:absolute;left:var(--gutter);top:clamp(92px,12vh,125px);z-index:12;width:min(344px,calc(100vw - 32px));max-height:calc(100dvh - 145px);overflow-y:auto;overflow-x:hidden;scrollbar-width:none;display:grid;grid-template-columns:1fr;gap:12px;padding:18px;border:1px solid #ffffff70;border-radius:24px;background:linear-gradient(135deg,#57747dbb,#193539df);box-shadow:0 22px 70px #0b222a55,inset 0 1px 1px #ffffff5c}
+.balcony-camera::-webkit-scrollbar,.balcony-scene-strip::-webkit-scrollbar{display:none}
+.balcony-camera .balcony-top{display:flex;align-items:center;justify-content:space-between;margin:0;grid-column:1/-1}
+.balcony-actions{display:flex;align-items:center;gap:6px}
+.balcony-camera .balcony-actions button{min-width:38px;min-height:38px;padding:0 10px;border-radius:20px}
+.balcony-camera .balcony-actions #camera-close{width:38px;padding:0;display:grid;place-items:center}
+.balcony-camera #camera-close svg{width:17px;height:17px}
+.balcony-camera .balcony-moods{grid-column:1/-1;margin:0}
+.balcony-scene-strip{display:flex;grid-column:1/-1;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;touch-action:pan-x;scrollbar-width:none;padding:2px 0 5px}
+.balcony-scene-strip button{flex:0 0 calc((100% - 16px)/3);min-width:0;text-align:left;scroll-snap-align:start;color:#e9f8ed}
+.balcony-scene-strip img{display:block;width:100%;height:68px;object-fit:cover;border:2px solid transparent;border-radius:10px;margin-bottom:4px}
+.balcony-scene-strip button[aria-pressed=true] img{border-color:#f4fff5}
+.balcony-scene-strip span{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-size:11px}
+.balcony-camera label{grid-column:1/-1}
+@media(max-width:720px){
+  .stage[data-view=unit] .console:not(.is-collapsed) .balcony-trigger{right:70px}
+  .stage[data-view=unit] .console:not(.is-collapsed) .floor-heading-row{margin-right:94px}
+  .balcony-camera{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;max-height:min(72dvh,550px);margin:0;z-index:20}
+}

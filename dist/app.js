@@ -41,9 +41,18 @@ const floorPreviewCache=new Map();
 const pad = n => String(n).padStart(2,'0');
 const visual = $('#visual'), inspector = $('#inspector'), modal = $('#modal');
 const stage = $('#visual-card');
-const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, cameraAngle:0,light:stored('yetbuilt.light','morning')==='night'?'night':'morning'};
+const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, cameraAngle:0,balconyScene:0,balconyHome:'',light:stored('yetbuilt.light','morning')==='night'?'night':'morning'};
 const rooms = {interior:'Living room', bedroom:'Bedroom', balcony:'Balcony'};
 const roomLabels={...rooms,balconySunset:'Sunset balcony'};
+const balconyScenes=[
+  {name:'Breakfast',day:'balcony-2.webp',golden:'balcony-2-golden.webp'},
+  {name:'Garden',day:'balcony-3.webp',golden:'balcony-3-golden.webp'},
+  {name:'Terrace',day:'balcony-5.webp',golden:'balcony-5-golden.webp'},
+  {name:'Hills',day:'balcony-v3.webp',golden:'balcony-v3-golden.webp'},
+  {name:'Pool',day:'balcony-pool.webp',golden:'balcony-pool-golden.webp'},
+  {name:'Skyline',day:'balcony-skyline.webp',golden:'balcony-skyline-golden.webp'},
+  {name:'Play garden',day:'balcony-playgarden.webp',golden:'balcony-playgarden-golden.webp'}
+];
 const validHome = id => typeof id==='string' && /^(?:0[1-9]|1[0-9]|20)[A-F]$/.test(id) && Object.hasOwn(YetbuiltPlans.layout(Number(id.slice(0,2))).units,id[2]);
 function stored(key, fallback) {
   try {return JSON.parse(localStorage.getItem(key)) ?? fallback} catch {return fallback}
@@ -70,11 +79,13 @@ let metric = stored('yetbuilt.metric',stored('atlas.metric',false))===true;
 const homeId = (unit=state.unit) => pad(state.floor)+unit;
 const area = sqft => metric ? (sqft*.09290304).toLocaleString('en-IN',{maximumFractionDigits:1})+' m²' : sqft.toLocaleString('en-IN')+' ft²';
 function photoPath(room,bhk) {
-  if(bhk===4){if(room==='interior')return 'assets/view-4-living.webp';if(room==='bedroom')return 'assets/view-4-suite.webp';if(room==='balcony')return 'assets/balcony-5.webp'}
-  return 'assets/'+(room==='balcony'?'balcony-'+bhk:room==='balconySunset'?'balcony-sunset':room+'-'+bhk)+'.webp';
+  if(room==='balcony'||room==='balconySunset')return 'assets/'+balconyScenes[state.balconyScene][room==='balcony'?'day':'golden'];
+  if(bhk===4){if(room==='interior')return 'assets/view-4-living.webp';if(room==='bedroom')return 'assets/view-4-suite.webp'}
+  return 'assets/'+room+'-'+bhk+'.webp';
 }
 function galleryFor(bhk){
-  return collectionFor(bhk).map(([file,title],i)=>({src:'assets/view-'+bhk+'-'+file+'.webp',title,room:'interior',angle:i+1})).concat({src:photoPath('balcony',bhk),title:'Balcony',room:'balcony',angle:0});
+  const balconyRoom=state.photo==='balconySunset'?'balconySunset':'balcony';
+  return collectionFor(bhk).map(([file,title],i)=>({src:'assets/view-'+bhk+'-'+file+'.webp',title,room:'interior',angle:i+1})).concat({src:photoPath(balconyRoom,bhk),title:'Balcony',room:balconyRoom,angle:0});
 }
 function selectedGalleryIndex(bhk){
   if(state.photo.startsWith('balcony'))return galleryFor(bhk).length-1;
@@ -99,6 +110,8 @@ function readRoute(){
   state.floor=/^(?:[1-9]|1[0-9]|20)$/.test(level)?Number(level):12;
   unitData=YetbuiltPlans.layout(state.floor).units;
   state.unit=Object.hasOwn(unitData,unit)?unit:'A';
+  const balconyHome=pad(state.floor)+state.unit;
+  if(state.balconyHome!==balconyHome){state.balconyHome=balconyHome;state.balconyScene=(state.floor*3+state.unit.charCodeAt(0))%balconyScenes.length}
   state.photo=Object.hasOwn(roomLabels,room)?room:'interior';
   state.cameraAngle=/^\d+$/.test(angle||'')?Math.min(collectionFor(unitData[state.unit].bhk).length,Number(angle)):0;
   state.zoom=1;

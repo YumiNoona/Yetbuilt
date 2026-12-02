@@ -29,7 +29,7 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 - **Community Spaces** — Discover three nine-floor wings, swimming pools, sports courts, play gardens, shops, and arrival areas.
 - **Camera Navigation** — Move closer to buildings, explore architectural details, and return to the overall project view.
 - **Room Gallery** — Swipe horizontally through three visible thumbnails and tap to open a clean full-image view. Swipe or use arrow keys to change views.
-- **Balcony Camera** — Switch between daylight and golden hour, choose view presets, drag the image, or fine-tune pan, elevation, and zoom.
+- **Balcony Camera** — Open seven balcony outlooks from a dedicated control, switch each between matched daylight and golden-hour renders, then adjust pan, elevation, and zoom.
 - **Shortlist & Compare** — Save residences and compare apartment areas in square feet or square metres.
 - **Immersive Presentation** — Enjoy elegant Sora typography, glass-style controls, animated introductions, and responsive navigation.
 
