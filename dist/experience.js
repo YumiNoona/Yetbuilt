@@ -14,25 +14,37 @@
   reveal();
   const visual=document.querySelector('#visual');
   let applyBalconyCamera=null;
+  let drag=null;
   function simulator(){
-    if(state.view!=='unit'||!state.photo.startsWith('balcony')){document.querySelector('.balcony-camera')?.remove();applyBalconyCamera=null;return}
+    if(state.view!=='unit'||!state.photo.startsWith('balcony')){document.querySelector('.balcony-camera')?.remove();applyBalconyCamera=null;window.YetbuiltBalconyUpdate=null;return}
     if(document.querySelector('.balcony-camera')){applyBalconyCamera?.();return}
     const panel=document.createElement('div');
     panel.className='balcony-camera glass';
-    panel.innerHTML='<div><strong>Balcony camera</strong><button id="camera-reset">Reset</button></div><div class="balcony-moods"><button data-photo="balcony">Daylight</button><button data-photo="balconySunset">Sunset</button></div><label>Look left / right<input id="camera-pan" type="range" min="-18" max="18" value="0"></label><label>Look up / down<input id="camera-tilt" type="range" min="-10" max="10" value="0"></label><label>Field of view<input id="camera-zoom" type="range" min="115" max="160" value="125"></label>';
+    panel.innerHTML='<div class="balcony-top"><strong>Balcony view</strong><button id="camera-reset" type="button">Reset</button></div><div class="balcony-moods" aria-label="Time of day"><button data-photo="balcony" type="button">Daylight</button><button data-photo="balconySunset" type="button">Golden hour</button></div><div class="balcony-presets" aria-label="View presets"><button data-camera-preset="garden" type="button">Garden</button><button data-camera-preset="skyline" type="button">Skyline</button><button data-camera-preset="terrace" type="button">Terrace</button></div><label><span>Pan</span><output id="camera-pan-value">Center</output><input id="camera-pan" type="range" min="-28" max="28" value="0" aria-label="Pan balcony view"></label><label><span>Elevation</span><output id="camera-tilt-value">Level</output><input id="camera-tilt" type="range" min="-16" max="16" value="0" aria-label="Tilt balcony view"></label><label><span>Zoom</span><output id="camera-zoom-value">1.25×</output><input id="camera-zoom" type="range" min="115" max="175" value="125" aria-label="Zoom balcony view"></label>';
     stage.append(panel);
+    let preset='';
     function update(){
       panel.querySelectorAll('[data-photo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.photo===state.photo)));
+      panel.querySelectorAll('[data-camera-preset]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.cameraPreset===preset)));
       const img=visual.querySelector('.photo');if(!img)return;
       const pan=Number(panel.querySelector('#camera-pan').value),tilt=Number(panel.querySelector('#camera-tilt').value),z=Number(panel.querySelector('#camera-zoom').value)/100;
-      img.style.transform='scale('+z+')';
+      panel.querySelector('#camera-pan-value').textContent=pan<0?'Left '+Math.abs(pan)+'°':pan>0?'Right '+pan+'°':'Center';
+      panel.querySelector('#camera-tilt-value').textContent=tilt<0?'Down '+Math.abs(tilt)+'°':tilt>0?'Up '+tilt+'°':'Level';
+      panel.querySelector('#camera-zoom-value').textContent=z.toFixed(2)+'×';
+      img.style.transform='scale('+(z*state.zoom)+')';
       img.style.transformOrigin=(50+pan)+'% '+(50+tilt)+'%';
     }
     applyBalconyCamera=update;
-    panel.addEventListener('input',update);
-    panel.querySelector('#camera-reset').onclick=()=>{panel.querySelector('#camera-pan').value=0;panel.querySelector('#camera-tilt').value=0;panel.querySelector('#camera-zoom').value=125;update()};
+    window.YetbuiltBalconyUpdate=update;
+    panel.addEventListener('input',()=>{preset='';update()});
+    panel.addEventListener('click',e=>{const button=e.target.closest('[data-camera-preset]');if(!button)return;preset=button.dataset.cameraPreset;const values={garden:[-18,-7,145],skyline:[14,10,155],terrace:[0,0,125]}[preset];panel.querySelector('#camera-pan').value=values[0];panel.querySelector('#camera-tilt').value=values[1];panel.querySelector('#camera-zoom').value=values[2];update()});
+    panel.querySelector('#camera-reset').onclick=()=>{preset='';panel.querySelector('#camera-pan').value=0;panel.querySelector('#camera-tilt').value=0;panel.querySelector('#camera-zoom').value=125;update()};
     update();
   }
+  visual.addEventListener('pointerdown',e=>{if(state.view!=='unit'||!state.photo.startsWith('balcony')||!e.target.closest('.photo'))return;const panel=document.querySelector('.balcony-camera');if(!panel)return;drag={id:e.pointerId,x:e.clientX,y:e.clientY,pan:Number(panel.querySelector('#camera-pan').value),tilt:Number(panel.querySelector('#camera-tilt').value)};visual.setPointerCapture(e.pointerId)});
+  visual.addEventListener('pointermove',e=>{if(!drag||e.pointerId!==drag.id)return;const panel=document.querySelector('.balcony-camera');if(!panel)return;panel.querySelector('#camera-pan').value=Math.max(-28,Math.min(28,drag.pan+(e.clientX-drag.x)*.12));panel.querySelector('#camera-tilt').value=Math.max(-16,Math.min(16,drag.tilt+(drag.y-e.clientY)*.10));panel.querySelector('#camera-pan').dispatchEvent(new Event('input',{bubbles:true}))});
+  visual.addEventListener('pointerup',()=>{drag=null});
+  visual.addEventListener('pointercancel',()=>{drag=null});
   new MutationObserver(simulator).observe(visual,{childList:true});
   simulator();
 })();

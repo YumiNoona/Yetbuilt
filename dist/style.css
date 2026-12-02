@@ -281,3 +281,76 @@ input[type=range]::-moz-range-thumb{width:18px;height:18px;border-radius:50%;bac
 .stage-header{justify-content:center;padding-top:25px}.stage-header .home-entry{position:absolute;right:var(--gutter);top:25px;pointer-events:auto;width:42px;height:42px;display:grid;place-items:center;border-radius:50%;color:#f4fff9}.home-entry svg{width:20px;height:20px}.stage-header .studio-entry{display:none!important}.controls{gap:0}.controls .tool{width:38px;height:38px;min-width:38px}.controls .tool[data-op=expand]{display:grid}.controls .tool[data-op=in],.controls .tool[data-op=out]{display:none}.controls i{display:none}html:fullscreen .controls{position:fixed;top:50%;right:25px;bottom:auto;left:auto;transform:translateY(-50%);display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:24px}html:fullscreen .controls .tool[data-op=in],html:fullscreen .controls .tool[data-op=out]{display:grid}html:fullscreen .controls .tool[data-op=expand]{order:3;margin-top:3px}html:fullscreen .console:has(.floor-heading-row) .panel-toggle{top:24px;right:25px}.floor-heading-row{margin-right:45px}.console:has(.floor-heading-row) .panel-toggle{top:25px;right:25px;width:38px;height:38px}@media(max-width:800px){.stage-header .home-entry{right:14px;top:12px;width:36px;height:36px}}@media(max-aspect-ratio:6/5){.stage-header{justify-content:center}.stage-header .home-entry{top:12px}}
 .plan-variant{filter:drop-shadow(0 15px 24px #122c2555)}.plan-variant text{font-family:var(--font);text-anchor:middle;pointer-events:none}.plan-variant .plan-room{font-size:8px;letter-spacing:.12em;fill:#69766b;font-weight:600}.plan-variant .plan-label{font-size:15px;letter-spacing:.05em;fill:#394b3f;font-weight:700;paint-order:stroke;stroke:#f6f0dd;stroke-width:4px}.plan-variant .plan-core{font-size:11px;letter-spacing:.16em;fill:#52665a;font-weight:650}.plan-variant .plan-apartment{cursor:pointer;outline:none}.plan-variant .plan-hit,.plan-variant .plan-balcony-hit{fill:transparent;stroke:transparent;stroke-width:5;transition:fill .2s,stroke .2s;pointer-events:all}.plan-variant .plan-apartment:is(:hover,:focus-visible,.is-active) .plan-hit,.plan-variant .plan-apartment[aria-pressed=true] .plan-hit{fill:#d5af6d2b;stroke:#bf7650;stroke-width:5;stroke-linejoin:round}.plan-variant .plan-apartment:is(:hover,:focus-visible,.is-active) .plan-balcony-hit,.plan-variant .plan-apartment[aria-pressed=true] .plan-balcony-hit{fill:#d5af6d2b;stroke:#bf7650;stroke-width:4}.angle-card img{transform:none;object-position:center}.angle-card:hover img{transform:scale(1.04)}.angle-card:after{content:"";position:absolute;inset:40% 0 0;background:linear-gradient(transparent,#102721bc);pointer-events:none}.angle-card span,.angle-card small{z-index:1}.angle-card{aspect-ratio:1.25}.stage[data-view=tower] .inspect-bar:empty{display:none}.floor-heading-row{margin-top:0}.console:has(.floor-heading-row){padding-top:23px}.console:has(.floor-heading-row) .panel-toggle{top:25px;right:25px}.floor-heading-row{margin-right:42px}
 .stage.immersive{position:fixed;inset:0;z-index:80;width:100vw;height:100dvh}.stage.immersive .controls{position:fixed;top:50%;right:25px;bottom:auto;left:auto;transform:translateY(-50%);display:flex;flex-direction:column;gap:5px;padding:6px;border-radius:24px;z-index:81}.stage.immersive .controls .tool[data-op=in],.stage.immersive .controls .tool[data-op=out]{display:grid}.stage.immersive .controls .tool[data-op=expand]{order:3;margin-top:3px}@media(max-aspect-ratio:6/5){.stage.immersive{display:block}.stage.immersive .visual{position:absolute;height:100%}.stage.immersive .console,.stage.immersive .project-title{display:none}.stage.immersive .controls{right:12px}}
+
+/* Floor outlines follow the rendered facade on hover, focus, and selection. */
+.tower-hit{pointer-events:all;touch-action:manipulation;transition:fill .16s ease,stroke .16s ease}
+.tower-hit:is(:hover,:focus-visible,.selected){fill:url(#level-glass);stroke:#effff7;stroke-opacity:.95;stroke-width:2.3;filter:drop-shadow(0 0 4px #effff767)}
+
+/* Keep back, floor selector, and panel toggle on one baseline. */
+.stage[data-view="tower"] .console:has(.floor-heading-row),
+.stage[data-view="plan"] .console:has(.floor-heading-row),
+.stage[data-view="unit"] .console:has(.floor-heading-row){padding-top:24px}
+.console:has(.floor-heading-row) .floor-heading-row{min-height:44px;margin:0 54px 14px 0;align-items:center}
+.console:has(.floor-heading-row) .floor-back,
+.console:has(.floor-heading-row) .floor-select{height:44px;min-height:44px}
+.console:has(.floor-heading-row) .panel-toggle{top:24px;right:24px;width:44px;height:44px}
+.saved-panel-link{min-height:0;justify-content:center;margin:13px 0 0}
+
+/* All room views live in one native, touch-scrollable strip. */
+.room-count{font-size:12px;color:#c6dbd0}
+.room-strip{display:flex;gap:10px;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-inline:contain;padding:2px 2px 7px;touch-action:pan-x pan-y}
+.room-strip::-webkit-scrollbar{display:none}
+.room-strip button{flex:0 0 clamp(116px,35%,142px);min-width:0;scroll-snap-align:start;text-align:left;font-size:12px;line-height:1.3;color:#d9e8df}
+.room-strip img{width:100%;height:86px;max-height:none;aspect-ratio:auto;object-fit:cover;border:2px solid transparent;border-radius:11px;margin-bottom:6px;transition:transform .22s,border-color .22s}
+.room-strip button:hover img{transform:scale(.97)}
+.room-strip button[aria-pressed="true"] img{border-color:#f4fff8}
+.room-strip button span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+dialog.glass[data-kind="render"]{width:min(1120px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog[data-kind="render"] .dialog-top{margin-bottom:12px}
+.render-lightbox{position:relative;display:grid;place-items:center;min-height:240px;border-radius:15px;overflow:hidden;background:#102329}
+.render-lightbox img{display:block;width:100%;max-height:68dvh;object-fit:contain;user-select:none;touch-action:pan-y}
+.render-arrow{position:absolute;left:12px;top:50%;transform:translateY(-50%);z-index:1;display:grid;place-items:center;width:48px;height:48px;border:1px solid #ffffff75;border-radius:50%;background:#203a40c9;backdrop-filter:blur(12px)}
+.render-arrow:last-child{left:auto;right:12px}
+.render-arrow:last-child svg{transform:rotate(180deg)}
+.render-arrow:hover{background:#52706dc9}
+.render-arrow svg{width:22px;height:22px}
+.render-footer{display:flex;justify-content:space-between;gap:12px;padding-top:12px;font-size:13px;color:#e4f2ea}
+#close-modal{min-width:44px;height:44px}
+
+/* Balcony framing supports presets, sliders, and direct dragging on the image. */
+.stage[data-view="unit"]:has(.balcony-camera) .photo{touch-action:none;cursor:grab}
+.stage[data-view="unit"]:has(.balcony-camera) .photo:active{cursor:grabbing}
+.balcony-camera{width:min(300px,calc(100vw - 32px));padding:17px;display:grid;grid-template-columns:1fr;gap:10px;border-radius:22px}
+.balcony-camera .balcony-top{display:flex;align-items:center;justify-content:space-between;grid-column:1/-1;margin:0;font-size:14px}
+.balcony-top strong{font-size:15px;font-weight:570}
+.balcony-top button{min-width:54px;min-height:36px;padding:0 10px;border:1px solid #ffffff3f;border-radius:18px}
+.balcony-camera .balcony-moods{grid-column:1/-1;margin:0;border-radius:24px}
+.balcony-moods button{min-height:42px;font-size:12px}
+.balcony-camera .balcony-presets{grid-column:1/-1;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin:0}
+.balcony-presets button{min-height:42px;padding:7px 5px;border:1px solid #ffffff38;border-radius:14px;background:#ffffff0d;font-size:12px}
+.balcony-presets button[aria-pressed="true"]{background:#e6fff22b;border-color:#e7fff6a1}
+.balcony-camera label{display:grid;grid-template-columns:1fr auto;align-items:center;gap:5px 8px;margin:0;font-size:12px}
+.balcony-camera label output{color:#effff5;font-size:12px}
+.balcony-camera label input{grid-column:1/-1;height:38px}
+.balcony-camera input[type=range]::-webkit-slider-thumb{width:22px;height:22px}
+.balcony-camera input[type=range]::-moz-range-thumb{width:22px;height:22px}
+
+/* Comfortable tap targets for secondary navigation. */
+.view-switch button,.floor-key,.scene-levels button,.scene-list button{min-height:44px}
+.floor-range input{height:44px}
+.unit-option{min-height:48px}
+.res-config select{min-height:42px}
+.controls .tool{width:44px;height:44px;min-width:44px}
+@media(max-aspect-ratio:6/5){
+  .balcony-camera{grid-area:3/1;width:auto;margin:0 10px 10px;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .balcony-camera label:last-child{grid-column:1/-1}
+  .room-strip img{height:94px;max-height:none}
+}
+@media(max-width:560px){
+  .balcony-camera{grid-template-columns:1fr}
+  .render-lightbox img{max-height:60dvh}
+  .render-arrow{width:44px;height:44px;left:6px}
+  .render-arrow:last-child{right:6px}
+  .console:has(.floor-heading-row) .panel-toggle{right:18px}
+}

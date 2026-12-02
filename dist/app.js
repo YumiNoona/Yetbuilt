@@ -28,9 +28,9 @@ let unitData=YetbuiltPlans.layout(12).units;
 const dataForHome=id=>YetbuiltPlans.layout(Number(id.slice(0,2))).units[id[2]];
 const renderCollection={
   5:[['living','Grand living'],['grand-dining','Formal dining'],['kitchen','Chef kitchen'],['library','Private library'],['suite','Principal suite'],['entertainment','Entertainment lounge'],['terrace-room','Terrace room']],
-  4:[['living','Family living'],['dining','Dining room'],['suite','Principal suite'],['kitchen','Island kitchen'],['family','Family lounge']],
-  3:[['living','Living room'],['dining','Dining room'],['suite','Principal bedroom'],['study','Study and guest room'],['lounge','Garden lounge'],['kitchen','Kitchen']],
-  2:[['living','Living room'],['dining','Dining nook'],['bedroom','Principal bedroom'],['flex','Flexible room'],['nook','Window lounge'],['kitchen','Kitchen']]
+  4:[['living','Family living'],['dining','Dining room'],['kitchen','Island kitchen'],['family','Family lounge'],['suite','Principal suite']],
+  3:[['living','Living room'],['dining','Dining room'],['kitchen','Kitchen'],['lounge','Garden lounge'],['study','Study and guest room'],['suite','Principal bedroom']],
+  2:[['living','Living room'],['dining','Dining nook'],['kitchen','Kitchen'],['nook','Window lounge'],['flex','Flexible room'],['bedroom','Principal bedroom']]
 };
 const collectionFor=bhk=>renderCollection[bhk]||renderCollection[3];
 let renderTicket=0;
@@ -57,6 +57,15 @@ function photoPath(room,bhk) {
   if(bhk===4){if(room==='interior')return 'assets/view-4-living.webp';if(room==='bedroom')return 'assets/view-4-suite.webp';if(room==='balcony')return 'assets/balcony-5.webp'}
   return 'assets/'+(room==='balcony'?'balcony-'+bhk:room==='balconySunset'?'balcony-sunset':room+'-'+bhk)+'.webp';
 }
+function galleryFor(bhk){
+  return collectionFor(bhk).map(([file,title],i)=>({src:'assets/view-'+bhk+'-'+file+'.webp',title,room:'interior',angle:i+1})).concat({src:photoPath('balcony',bhk),title:'Balcony',room:'balcony',angle:0});
+}
+function selectedGalleryIndex(bhk){
+  if(state.photo.startsWith('balcony'))return galleryFor(bhk).length-1;
+  if(state.photo==='bedroom')return Math.max(0,galleryFor(bhk).findIndex(item=>/bedroom|suite/i.test(item.title)));
+  return Math.max(0,state.cameraAngle-1);
+}
+let galleryIndex=0;
 function address(view,floor,unit,room,angle=0) {
   let hash='#'+view+'/'+floor;
   if(view!=='tower')hash+='/'+unit;
@@ -85,10 +94,6 @@ function button(op,label,symbol,style='icon-btn'){
 function savedLink(){
   return saved.length?'<button class="saved-link" data-op="compare">'+icon('bookmark')+'Shortlist <span>'+saved.length+'</span></button>':'';
 }
-function inspectBar(){
-  if(state.view==='plan'||state.view==='unit')return '';
-  return '<div class="inspect-bar">'+savedLink()+'</div>';
-}
 function floorHeading(){
   const back=state.view==='unit'?'plan':'tower';
   return '<div class="floor-heading-row"><button class="floor-back" data-mode="'+back+'" aria-label="Back to '+(back==='plan'?'floor plan':'building')+'">'+icon('back')+'</button><button class="floor-select" data-op="levels" aria-label="Choose floor"><span>Floor '+pad(state.floor)+'</span>'+icon('down')+'</button><span class="heading-spacer"></span></div>';
@@ -98,10 +103,11 @@ function measureToggle(){
 }
 function renderInspector(){
   const u=unitData[state.unit];
-  let html=inspectBar();
+  let html='';
   if(state.view==='tower'){
     html+=floorHeading()+'<label class="floor-range"><span>01</span><input id="level-slider" aria-label="Selected floor" type="range" min="1" max="20" value="'+state.floor+'"><span>20</span></label>'+
-      '<button class="primary" data-op="to-plan">'+icon('plan')+'Explore floor plan</button>';
+      '<button class="primary" data-op="to-plan">'+icon('plan')+'Explore floor plan</button>'+
+      (saved.length?'<div class="inspect-bar saved-panel-link">'+savedLink()+'</div>':'');
   }else if(state.view==='plan'){
     html+='<div class="floor-panel-heading">'+floorHeading()+'<span>'+Object.keys(unitData).length+' residences on this level</span></div>'+
       '<div class="home-list-label"><span>Residence</span><div class="area-label"><span>Carpet area</span>'+measureToggle()+'</div></div>'+
@@ -112,11 +118,12 @@ function renderInspector(){
       '<div class="res-config"><span>'+icon('bed')+u.bhk+' BHK</span><label><span class="sr-only">Switch residence</span><select id="choose-unit">'+Object.keys(unitData).map(letter=>'<option '+(letter===state.unit?'selected':'')+' value="'+letter+'">'+homeId(letter)+'</option>').join('')+'</select></label></div>'+
       '<div class="mix-heading"><h3>Areas</h3>'+measureToggle()+'</div>'+
       '<dl class="residence-facts"><dt>RERA carpet</dt><dd>'+area(u.carpet)+'</dd><dt>Balcony</dt><dd>'+area(u.balcony)+'</dd><dt>Built-up</dt><dd>'+area(u.built)+'</dd></dl>'+
-      '<div class="mix-heading room-head"><h3>Room views</h3></div><div class="room-strip">'+Object.entries(rooms).map(([key,label])=>'<button data-photo="'+key+'" aria-pressed="'+(state.photo===key||(key==='balcony'&&state.photo==='balconySunset'))+'"><img src="'+photoPath(key,u.bhk)+'" alt=""><span>'+label+'</span></button>').join('')+'</div><button class="angle-library" data-op="angles">'+icon('camera')+'Explore '+collectionFor(u.bhk).length+' room renders</button>'+
+      '<div class="mix-heading room-head"><h3>Room views</h3><span class="room-count">'+galleryFor(u.bhk).length+' views</span></div><div class="room-strip" aria-label="Swipe through room views">'+galleryFor(u.bhk).map((item,i)=>'<button data-gallery-index="'+i+'" aria-label="Enlarge '+item.title+'" aria-pressed="'+(selectedGalleryIndex(u.bhk)===i)+'"><img src="'+item.src+'" loading="lazy" alt=""><span>'+item.title+'</span></button>').join('')+'</div>'+
       '';
   }
   inspector.innerHTML=html;
   if(state.view==='plan')updatePlan();
+  if(state.view==='unit')requestAnimationFrame(()=>{const strip=$('.room-strip',inspector),active=$('.room-strip [aria-pressed="true"]',inspector);if(strip&&active)strip.scrollLeft=active.offsetLeft-strip.offsetLeft-strip.clientWidth/2+active.clientWidth/2});
 }
 function controls(zoom){
   const fullscreen=!!document.fullscreenElement||stage.classList.contains('immersive');
@@ -157,14 +164,14 @@ function frameTower(){
   svg.setAttribute('viewBox',[772-centre*w,0,w,1024].join(' '));
 }
 new ResizeObserver(frameTower).observe(visual);
-function markFloor(){
+function markFloor(displayFloor=state.floor){
   if(state.view!=='tower')return;
-  $$('.tower-hit',visual).forEach(n=>n.classList.toggle('selected',Number(n.dataset.floor)===state.floor));
-  const i=20-state.floor,x=1103,y=(rightEdges[i]+rightEdges[i+1])/2;
+  $$('.tower-hit',visual).forEach(n=>n.classList.toggle('selected',Number(n.dataset.floor)===displayFloor));
+  const i=20-displayFloor,x=1103,y=(rightEdges[i]+rightEdges[i+1])/2;
   $('#leader').setAttribute('d','M'+x+' '+y+'h37');
   $('#anchor').setAttribute('cx',x);$('#anchor').setAttribute('cy',y);
   $('#callout').setAttribute('transform','translate('+(x+37)+' '+(y-17.5)+')');
-  $('#callout text').textContent=pad(state.floor);
+  $('#callout text').textContent=pad(displayFloor);
   $('#level-slider').style.setProperty('--fill',((state.floor-1)/19*100)+'%');
 }
 function setFloor(floor){
@@ -198,7 +205,7 @@ function render(){
   else {
     const bhk=unitData[state.unit].bhk;
     const chosen=state.cameraAngle?collectionFor(bhk)[state.cameraAngle-1]:null;
-    const src=chosen?'assets/view-'+bhk+'-'+chosen[0]+'.webp':photoPath(state.photo,bhk);
+    const src=chosen?'assets/view-'+bhk+'-'+chosen[0]+'.webp':state.photo==='interior'?galleryFor(bhk)[0].src:photoPath(state.photo,bhk);
     // Keep the current photograph visible while the requested room decodes.
     const next=new Image();
     next.alt=roomLabels[state.photo]+' view for '+unitData[state.unit].bhk+' BHK';
@@ -221,7 +228,7 @@ function applyZoom(){
   if(!plus)return;
   const z=state.zoom;
   plus.disabled=z>=2;minus.disabled=z<=1;
-  if(state.view==='unit'){$('.photo',visual).style.transform='scale('+z+')';return}
+  if(state.view==='unit'){if(state.photo.startsWith('balcony')&&window.YetbuiltBalconyUpdate)window.YetbuiltBalconyUpdate();else $('.photo',visual).style.transform='scale('+z+')';return}
   if(state.view==='tower'){
     const i=20-state.floor,cy=(cornerEdges[i]+cornerEdges[i+1])/2;
     $('#tower-world').setAttribute('transform','translate('+(772*(1-z))+' '+(cy*(1-z))+') scale('+z+')');
@@ -241,9 +248,12 @@ function showFloors(){
   const buttons=Array.from({length:20},(_,i)=>'<button class="floor-key" data-level="'+(i+1)+'" aria-pressed="'+(i+1===state.floor)+'" aria-label="Select floor '+(i+1)+'">'+pad(i+1)+'</button>');
   showDialog('Choose a floor','<div class="floor-keys">'+buttons.join('')+'</div>','floors');
 }
-function showAngles(){
-  const bhk=unitData[state.unit].bhk;
-  showDialog('Residence '+homeId()+' · Renders','<div class="angle-grid">'+collectionFor(bhk).map(([file,title],i)=>'<button data-camera-angle="'+(i+1)+'" data-camera-photo="interior" class="angle-card"><img src="assets/view-'+bhk+'-'+file+'.webp" loading="lazy" alt=""><span>'+title+'</span><small>'+bhk+' BHK</small></button>').join('')+'</div>','angles');
+function showGallery(index){
+  const items=galleryFor(unitData[state.unit].bhk);
+  galleryIndex=(index+items.length)%items.length;
+  const item=items[galleryIndex];
+  route('unit',state.floor,state.unit,item.room,item.angle);
+  showDialog(item.title,'<div class="render-lightbox"><button class="render-arrow" data-render-step="-1" aria-label="Previous view">'+icon('back')+'</button><img src="'+item.src+'" alt="'+item.title+' of residence '+homeId()+'" draggable="false"><button class="render-arrow" data-render-step="1" aria-label="Next view">'+icon('back')+'</button></div><div class="render-footer"><span>Residence '+homeId()+'</span><span>'+(galleryIndex+1)+' / '+items.length+'</span></div>','render');
 }
 function toggleSaved(id){
   const removing=saved.includes(id);
@@ -267,24 +277,27 @@ async function fullMode(){
 }
 function refreshControls(){const controlsEl=$('.controls',visual);if(controlsEl)controlsEl.outerHTML=controls(true);applyZoom()}
 document.addEventListener('focusin',hoverTarget);
+document.addEventListener('pointerover',e=>{const hit=e.target.closest('.tower-hit');if(hit&&state.view==='tower')markFloor(Number(hit.dataset.floor))});
+document.addEventListener('pointerout',e=>{if(e.target.closest('.tower-hit')&&state.view==='tower'&&!e.relatedTarget?.closest?.('.tower-hit'))markFloor()});
 document.addEventListener('click',e=>{
   const floorHit=e.target.closest('.tower-hit');if(floorHit){route('plan',Number(floorHit.dataset.floor));return}
   const b=e.target.closest('button,[data-floor],[data-unit]');if(!b)return;
   const d=b.dataset;
   if(d.selectUnit){state.unit=d.selectUnit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
-  if(d.unit&&state.view==='plan'){state.unit=d.unit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
+  if(d.unit&&state.view==='plan'){route('unit',state.floor,d.unit);return}
   if(d.mode){route(d.mode);return}
   if(d.floor){route('plan',Number(d.floor));return}
   if(d.level){setFloor(Number(d.level));modal.close();return}
   if(d.goUnit||d.unit){route('unit',state.floor,d.goUnit||d.unit);return}
   if(d.photo){route('unit',state.floor,state.unit,d.photo);return}
+  if(d.galleryIndex!==undefined){showGallery(Number(d.galleryIndex));return}
+  if(d.renderStep){showGallery(galleryIndex+Number(d.renderStep));return}
   if(d.cameraAngle!==undefined){modal.close();route('unit',state.floor,state.unit,d.cameraPhoto||'interior',Number(d.cameraAngle));return}
   if(d.measure){metric=d.measure==='m';persist('yetbuilt.metric',metric);renderInspector();if(modal.open)showComparison();return}
   if(d.openHome && validHome(d.openHome)){modal.close();route('unit',Number(d.openHome.slice(0,2)),d.openHome[2]);return}
   if(d.remove && validHome(d.remove)){toggleSaved(d.remove);return}
   switch(d.op){
     case 'levels':showFloors();break;
-    case 'angles':showAngles();break;
     case 'to-plan':route('plan');break;
     case 'compare':showComparison();break;
     case 'save':toggleSaved(homeId());break;
@@ -293,6 +306,7 @@ document.addEventListener('click',e=>{
   }
 });
 document.addEventListener('keydown',e=>{
+  if(modal.open&&modal.dataset.kind==='render'&&(e.key==='ArrowLeft'||e.key==='ArrowRight')){e.preventDefault();showGallery(galleryIndex+(e.key==='ArrowRight'?1:-1));return}
   const target=e.target.closest('[data-floor],[data-unit]');
   if(target&&(e.key==='Enter'||e.key===' ')){e.preventDefault();target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
 });
@@ -307,6 +321,10 @@ window.addEventListener('storage',e=>{
 });
 $('#close-modal').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
+let renderSwipe=null;
+modal.addEventListener('pointerdown',e=>{if(modal.dataset.kind==='render'&&e.target.closest('.render-lightbox img'))renderSwipe={id:e.pointerId,x:e.clientX,y:e.clientY}});
+modal.addEventListener('pointerup',e=>{if(!renderSwipe||e.pointerId!==renderSwipe.id)return;const dx=e.clientX-renderSwipe.x,dy=e.clientY-renderSwipe.y;renderSwipe=null;if(Math.abs(dx)>45&&Math.abs(dx)>Math.abs(dy))showGallery(galleryIndex+(dx<0?1:-1))});
+modal.addEventListener('pointercancel',()=>{renderSwipe=null});
 window.addEventListener('hashchange',readRoute);
 document.addEventListener('fullscreenchange',refreshControls);
 readRoute();
