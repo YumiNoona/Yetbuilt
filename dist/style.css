@@ -472,6 +472,7 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 
 /* Balcony views stay still in the gallery; the separate control opens their camera. */
 .room-strip img,.stage[data-view=unit] .room-strip img{transition:none}
+.brochure-link{display:flex;align-items:center;justify-content:center;gap:9px;min-height:42px;margin-top:14px;color:#e7f8f0;text-decoration:none;font-size:13px;font-weight:600;border:1px solid #ffffff4a;border-radius:24px;background:#ffffff12;transition:background-color .16s,border-color .16s}.brochure-link:hover,.brochure-link:focus-visible{background:#ffffff27;border-color:#ffffff8a}.brochure-link svg{width:16px;height:16px}
 .room-strip button:hover img{transform:none}
 .balcony-trigger{display:none}
 .stage[data-view=unit] .console:not(.is-collapsed) .balcony-trigger{position:absolute;top:24px;right:77px;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #ffffff4a;border-radius:50%;background:#ffffff15;color:#effff6}

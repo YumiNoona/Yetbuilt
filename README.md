@@ -31,6 +31,7 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 - **Room Gallery** — Swipe horizontally through three visible thumbnails and tap to open a clean full-image view. Swipe or use arrow keys to change views.
 - **Balcony Camera** — Open seven balcony outlooks from a dedicated control, switch each between matched daylight and golden-hour renders, then adjust pan, elevation, and zoom.
 - **Shortlist & Compare** — Save residences and compare apartment areas in square feet or square metres.
+- **Project Brochure** — Download a two-page PDF from the floor plan panel for sharing.
 - **Immersive Presentation** — Enjoy elegant Sora typography, glass-style controls, animated introductions, and responsive navigation.
 
 ## Create with Studio

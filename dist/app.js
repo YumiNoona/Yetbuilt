@@ -14,6 +14,7 @@ const icons = {
   help:'<circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 4.1 2c-1 .8-1.6 1.3-1.6 2.8m0 2.7h.01"/>',
   cursor:'<path d="m5 3 13 10-7 1-3 6z"/>',
   camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.2"/>',
+  download:'<path d="M12 3v12m-4-4 4 4 4-4M4 17v3h16v-3"/>',
   plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',
   sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
   moon:'<path d="M20.5 14.1A8.7 8.7 0 0 1 9.9 3.5 8.8 8.8 0 1 0 20.5 14.1Z"/>',
@@ -142,7 +143,7 @@ function renderInspector(){
     html+='<div class="floor-panel-heading">'+floorHeading()+'<span>'+Object.keys(unitData).length+' residences on this level</span></div>'+
       '<div class="home-list-label"><span>Residence</span><div class="area-label"><span>Carpet area</span>'+measureToggle()+'</div></div>'+
       '<div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-select-unit="'+letter+'" aria-pressed="'+(letter===state.unit)+'" aria-label="Select residence '+homeId(letter)+'"><img src="'+photoPath('interior',v.bhk)+'" alt=""><span class="home-name"><strong>'+homeId(letter)+'</strong><small>'+v.bhk+(v.bhk===4?' bedrooms · combined':' bedrooms')+'</small></span><span class="home-area">'+area(v.carpet)+'</span></button>').join('')+'</div>'+
-      '<div id="unit-preview"></div>';  }else{
+      '<div id="unit-preview"></div><a class="brochure-link" href="assets/Canopy-Residences-brochure.pdf" download="Canopy-Residences-brochure.pdf" aria-label="Download Canopy Residences brochure">'+icon('download')+'Download brochure</a>';  }else{
     const id=homeId(),isSaved=saved.includes(id);
     html+=floorHeading()+'<div class="inspect-head"><h2 class="section-title unit-heading">Residence '+id+'</h2><button class="icon-btn save-btn" data-op="save" aria-label="'+(isSaved?'Remove from shortlist':'Save residence')+'" title="'+(isSaved?'Remove from shortlist':'Save residence')+'" aria-pressed="'+isSaved+'">'+icon('bookmark')+'</button></div>'+
       '<div class="res-config"><span>'+icon('bed')+u.bhk+' BHK</span><label><span class="sr-only">Switch residence</span><select id="choose-unit">'+Object.keys(unitData).map(letter=>'<option '+(letter===state.unit?'selected':'')+' value="'+letter+'">'+homeId(letter)+'</option>').join('')+'</select></label></div>'+
