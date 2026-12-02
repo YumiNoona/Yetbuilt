@@ -94,3 +94,9 @@ Camera motion reframes the architectural images. The balcony camera is a two-dim
 The details panel can collapse to an icon-only button and remembers its state during the session. Commercial listings and community amenities include office, café and pool-deck previews. Community floor plans retain their original wing and floor when returning to the overview.
 
 New 1536 × 1024 WebP renders were generated with the built-in image generator using three briefs — a premium tropical office interior, a contemporary boutique café, and a landscaped pool deck matching the development. Final assets are `dist/assets/office.webp`, `cafe.webp` and `pool-deck.webp`.
+
+### Immersive spaces
+
+Commercial and community views include an immersive space viewer with angle selection, keyboard navigation, glass zoom controls and drag-to-look interaction. An amenity tour connects the pool, sports court, play garden, landscaped paths and café. Floors link directly to individual homes or office spaces.
+
+Six additional 1536 × 1024 renders were created using the built-in image generator. The briefs were a premium meeting room, landscaped commercial terrace, contemporary retail boutique, tropical garden walk, outdoor sports court and premium play garden. Files are stored in `dist/assets/{meeting-room,office-terrace,boutique,garden-walk,sports-court,play-garden}.webp`.

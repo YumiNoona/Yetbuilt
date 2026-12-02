@@ -23,16 +23,16 @@
   const district=[
     region('residence','Canopy Residences','Residential','Explore twenty residential floors and five homes on each typical level.','2, 3 and 5 BHK homes','tower'),
     region('commerce','Exchange House','Commercial','Flexible offices above a public-facing retail promenade. Select a shop below to inspect the concept listing.','Office and retail'),
-    region('retail','Exchange Promenade','Shops','Three example ground-floor spaces, with separate entries onto the promenade.','Retail concepts')
+    region('retail','Exchange Promenade','Shops','Independent spaces along the promenade.','Retail')
   ];
   const community=[
-    region('west','West wing','Residential','Homes overlooking the garden and swimming pool.','Sample residence layouts','tower'),
-    region('middle','Garden wing','Residential','Central residences connected to the shared landscape.','Sample residence layouts','tower'),
-    region('east','East wing','Residential','Residences above the community retail edge.','Sample residence layouts','tower'),
+    region('west','West wing','Residential','Homes overlooking the garden and swimming pool.','','tower'),
+    region('middle','Garden wing','Residential','Central residences connected to the shared landscape.','','tower'),
+    region('east','East wing','Residential','Residences above the community retail edge.','','tower'),
     region('pool','Swimming pool','Amenity','A shared outdoor pool with a planted deck and lounge seating.'),
     region('court','Sports court','Amenity','A multipurpose outdoor court within the landscape.'),
     region('play','Play garden','Amenity','A dedicated play space next to the garden paths.'),
-    region('shops','Neighbourhood shops','Retail','Convenience retail and café spaces along the public edge.','Explore commercial concepts','district'),
+    region('shops','Neighbourhood shops','Retail','Convenience retail and café spaces along the public edge.','Retail & café','district'),
     region('garden','Central gardens','Amenity','Connected walking paths, shaded seating and planted lawns.'),
     region('entry','Arrival court','Access','The main arrival route links the entrance with all three wings.')
   ];
@@ -55,7 +55,7 @@
     if(enter&&!active.custom&&floorData[active.key]?.[r.id]){focusBuilding(r);return}
     if(enter&&focused){focused=null;sceneFloor=null;visual.querySelector('#focused-floors')?.remove();camera([0,0,active.width,active.height])}
     inspector.innerHTML='<div class="context">'+escape(r.type)+'</div><h2 class="scene-title">'+escape(r.title)+'</h2><p class="scene-copy">'+escape(r.description||'Add details in Yetbuilt Studio.')+'</p>'+(r.area?'<p class="scene-area">'+escape(r.area)+'</p>':'')+
-      (r.action?'<button class="primary" data-scene-action="'+r.action+'">Explore '+(r.action==='tower'?'residences':'district')+'</button>':'')+
+      (boundaries(r).length?'<button class="primary" data-enter-building>Explore building</button>':'')+
       (commercial?'<div class="shop-list">'+shops.map((s,i)=>'<button data-shop="'+i+'">'+escape(s.title)+'<small>'+escape(s.area)+'</small></button>').join('')+'</div>':'')+
       sceneRender(r)+'<div class="scene-list">'+active.regions.map((v,i)=>'<button data-scene-index="'+i+'" aria-pressed="'+(v===r)+'">'+escape(v.title)+'</button>').join('')+'</div>'+
       (active.custom?'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>':'');
@@ -106,8 +106,7 @@
     if(action){location.hash=action.dataset.sceneAction==='tower'?'tower/12':action.dataset.sceneAction;return}
     const shop=e.target.closest('[data-shop]');
     if(shop){
-      const s=shops[Number(shop.dataset.shop)];
-      showDialog(s.title,'<img class="space-preview" src="assets/cafe.webp" alt="Café and retail interior"><p class="scene-copy">'+escape(s.description)+'</p><p class="scene-area">'+escape(s.area)+'</p>','shop');
+      YetbuiltSpaces.open(Number(shop.dataset.shop)===2?'boutique':'cafe');return;
     }
   });
   document.addEventListener('keydown',e=>{
@@ -154,10 +153,18 @@
     inspector.innerHTML='<button class="scene-back" data-overview>‹ Back to '+(active.key==='community'?'community':'district')+'</button><span class="context">'+escape(r.type)+'</span><h2 class="scene-title">'+escape(r.title)+'</h2>'+
       '<p class="scene-copy">'+(sceneFloor?'Floor '+sceneFloor+' · '+(commercial?'Office suites':'Residential homes'):count+' floors · Select a level on the building')+'</p>'+
       '<div class="scene-levels">'+Array.from({length:count},(_,i)=>'<button data-scene-floor="'+(i+1)+'" aria-pressed="'+(sceneFloor===i+1)+'">'+String(i+1).padStart(2,'0')+'</button>').join('')+'</div>'+
-      (sceneFloor?'<div class="scene-floor-summary">'+(commercial?'Three flexible office suites on this floor. Shared lift lobby and service access.':'Five example homes on this floor. One 5 BHK, two 3 BHK and two 2 BHK residences.')+'</div>'+
-        (commercial?'<div class="shop-list">'+['Office A · 1,200 ft²','Office B · 960 ft²','Office C · 1,450 ft²'].map(s=>'<button data-office="'+escape(s)+'">'+escape(s)+'</button>').join('')+'</div>':'<button class="primary" data-sample-plan>Explore sample floor plan</button>'):'')+
-      '';
+      (sceneFloor?floorSpaces(r):sceneRender(r));
     visual.querySelectorAll('[data-scene-floor]').forEach(el=>el.classList.toggle('active',Number(el.dataset.sceneFloor)===sceneFloor));
+  }
+  function floorSpaces(r){
+    if(r.id==='commerce'){
+      return '<div class="floor-spaces">'+[
+        ['office','Suite A','1,200 ft²'],['office','Suite B','960 ft²'],['office','Suite C','1,450 ft²']
+      ].map(([key,label,area])=>'<button data-space="'+key+'" class="floor-space"><img src="assets/office.webp" alt=""><span>'+label+'<small>'+area+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
+        '<div class="space-deck">'+YetbuiltSpaces.card('office','Workspace & terrace')+'</div>';
+    }
+    return '<div class="floor-spaces">'+Object.entries(unitData).map(([letter,u])=>'<button data-scene-home="'+letter+'" class="floor-space"><img src="assets/interior-'+u.bhk+'.webp" alt=""><span>Residence '+String(sceneFloor).padStart(2,'0')+letter+'<small>'+u.bhk+' BHK · '+area(u.carpet)+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
+      '<button class="glass-action" data-sample-plan>View floor plan</button>';
   }
   function showOverview(r){
     focused=null;sceneFloor=null;
@@ -172,20 +179,17 @@
     if(floor&&active&&focused){sceneFloor=Number(floor.dataset.sceneFloor);renderBuilding(selected);return}
     if(e.target.closest('[data-overview]')&&active){showOverview(selected);return}
     if(e.target.closest('[data-sample-plan]')){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,floor:sceneFloor};route('plan',sceneFloor);return}
-    const office=e.target.closest('[data-office]');
-    if(office)showDialog(office.dataset.office,'<img class="space-preview" src="assets/office.webp" alt="Office interior"><p class="scene-copy">Open office suite with shared lift lobby, flexible workspace and service access.</p>','office');
+    const home=e.target.closest('[data-scene-home]');if(home){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,floor:sceneFloor};route('unit',sceneFloor,home.dataset.sceneHome);return}
+    if(e.target.closest('[data-enter-building]')&&selected){activate(selected);return}
   });
   document.addEventListener('keydown',e=>{
     if(e.target.matches('.scene-floor-hit')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
   });
   function sceneRender(r){
-    const file=r.id==='pool'?'pool-deck':r.id==='retail'||r.id==='shops'?'cafe':r.id==='commerce'?'office':null;
-    return file?'<button class="scene-render" data-render="'+file+'" aria-label="View '+escape(r.title)+' render"><img src="assets/'+file+'.webp" alt="'+escape(r.title)+'"><span>View space</span></button>':'';
+    const key={pool:'pool',court:'court',play:'play',garden:'garden',entry:'entry',retail:'cafe',shops:'cafe',commerce:'office',residence:'home',west:'home',middle:'home',east:'home'}[r.id];
+    const tour=active.key==='community'?'<button class="glass-action" data-amenity-tour>Take an amenity tour</button>':'';
+    return key?'<div class="space-deck">'+YetbuiltSpaces.card(key)+'</div>'+tour:'';
   }
-  document.addEventListener('click',e=>{
-    const render=e.target.closest('[data-render]');
-    if(render)showDialog('Space preview','<img class="space-preview" src="assets/'+render.dataset.render+'.webp" alt="Architectural space render">','render');
-  });
   window.addEventListener('hashchange',sync);
   sync();
   const boot=document.querySelector('#boot');
