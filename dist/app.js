@@ -81,7 +81,7 @@ function savedLink(){
 }
 function inspectBar(){
   if(state.view==='plan'||state.view==='unit')return '';
-  return '<div class="inspect-bar"><span class="context">'+icon('tower')+'Building overview</span>'+savedLink()+'</div>';
+  return '<div class="inspect-bar">'+savedLink()+'</div>';
 }
 function floorHeading(){
   const back=state.view==='unit'?'plan':'tower';
@@ -113,7 +113,8 @@ function renderInspector(){
   if(state.view==='plan')updatePlan();
 }
 function controls(zoom){
-  return '<div class="controls glass">'+(zoom?button('out','Zoom out','minus','tool')+button('in','Zoom in','plus','tool')+'<i></i>':'')+button('expand','Full screen','expand','tool')+'</div>';
+  const fullscreen=!!document.fullscreenElement;
+  return '<div class="controls glass '+(fullscreen?'is-fullscreen':'')+'">'+(zoom&&fullscreen?button('in','Zoom in','plus','tool')+button('out','Zoom out','minus','tool'):'')+button('expand',fullscreen?'Exit full screen':'Full screen','expand','tool')+'</div>';
 }
 function floorPath(i){
   // Round both ends and trace a tangent through the façade’s curved front corner.
@@ -265,7 +266,6 @@ document.addEventListener('click',e=>{
   const d=b.dataset;
   if(d.selectUnit){state.unit=d.selectUnit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
   if(d.unit&&state.view==='plan'){state.unit=d.unit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
-  if(d.unit&&state.view==='plan'){state.unit=d.unit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
   if(d.mode){route(d.mode);return}
   if(d.floor){route('plan',Number(d.floor));return}
   if(d.level){setFloor(Number(d.level));modal.close();return}
@@ -301,4 +301,5 @@ window.addEventListener('storage',e=>{
 $('#close-modal').onclick=()=>modal.close();
 modal.addEventListener('click',e=>{if(e.target===modal)modal.close()});
 window.addEventListener('hashchange',readRoute);
+document.addEventListener('fullscreenchange',()=>{const controlsEl=$('.controls',visual);if(controlsEl)controlsEl.outerHTML=controls(state.view!=='unit')});
 readRoute();

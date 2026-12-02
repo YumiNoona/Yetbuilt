@@ -2,10 +2,10 @@
 (() => {
   const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   const trigger=document.createElement('button');
-  trigger.className='discovery-entry glass';
-  trigger.setAttribute('aria-label','Find a space');
-  trigger.title='Find a space (Ctrl+K)';
-  trigger.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 5 5"/></svg>';
+  trigger.className='home-entry glass';
+  trigger.setAttribute('aria-label','Home');
+  trigger.title='Home · Residential overview';
+  trigger.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="m3 10 9-7 9 7v10a1 1 0 0 1-1 1h-5v-7H9v7H4a1 1 0 0 1-1-1z"/></svg>';
   document.querySelector('.stage-header').append(trigger);
   let savedOnly=false;
   function results(){
@@ -22,7 +22,7 @@
     document.querySelector('#saved-filter').onclick=e=>{savedOnly=!savedOnly;e.currentTarget.setAttribute('aria-pressed',String(savedOnly));results()};
     results();document.querySelector('#space-search').focus();
   }
-  trigger.onclick=open;
+  trigger.onclick=()=>document.querySelector('[data-project="tower"]').click();
   document.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open()}
     if(e.key==='/'&&!e.target.closest('input,textarea,select')&&!modal.open){e.preventDefault();open()}
