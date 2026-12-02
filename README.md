@@ -88,3 +88,9 @@ Studio projects are stored in IndexedDB on each browser and origin. Export them 
 Buildings, layouts, areas and listings are illustrative. Community wings and the standalone residential tower have different visible floor counts. Shared sample apartment plans demonstrate the interaction.
 
 Camera motion reframes the architectural images. The balcony camera is a two-dimensional image preview. Concept renders were created with image generation. Sora and Geist are distributed with their bundled font licenses.
+
+### Space previews and focus mode
+
+The details panel can collapse to an icon-only button and remembers its state during the session. Commercial listings and community amenities include office, café and pool-deck previews. Community floor plans retain their original wing and floor when returning to the overview.
+
+New 1536 × 1024 WebP renders were generated with the built-in image generator using three briefs — a premium tropical office interior, a contemporary boutique café, and a landscaped pool deck matching the development. Final assets are `dist/assets/office.webp`, `cafe.webp` and `pool-deck.webp`.

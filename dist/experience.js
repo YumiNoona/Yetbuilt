@@ -33,3 +33,29 @@
   new MutationObserver(simulator).observe(visual,{childList:true});
   simulator();
 })();
+
+/* The details panel stays collapsed across view changes until reopened. */
+(() => {
+  const panel=document.querySelector('.console');
+  const details=document.querySelector('#inspector');
+  const toggle=document.createElement('button');
+  toggle.className='panel-toggle';
+  toggle.setAttribute('aria-controls','inspector');
+  const closeIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16m-4-11 3 3-3 3"/></svg>';
+  const openIcon='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M15 4v16m-6-11-3 3 3 3"/></svg>';
+  let collapsed=false;
+  try{collapsed=sessionStorage.getItem('yetbuilt.panelCollapsed')==='true'}catch{}
+  function update(){
+    panel.classList.toggle('is-collapsed',collapsed);
+    stage.classList.toggle('panel-collapsed',collapsed);
+    details.hidden=collapsed;
+    details.inert=collapsed;
+    toggle.innerHTML=collapsed?openIcon:closeIcon;
+    toggle.setAttribute('aria-label',collapsed?'Show details':'Minimize details');
+    toggle.setAttribute('title',collapsed?'Show details':'Minimize details');
+    toggle.setAttribute('aria-expanded',String(!collapsed));
+    try{sessionStorage.setItem('yetbuilt.panelCollapsed',String(collapsed))}catch{}
+  }
+  toggle.onclick=()=>{collapsed=!collapsed;update()};
+  panel.prepend(toggle);update();
+})();

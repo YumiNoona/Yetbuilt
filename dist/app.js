@@ -79,7 +79,7 @@ function savedLink(){
 function inspectBar(){
   const back=state.view==='unit'?'plan':'tower';
   const parent=state.view==='unit'?'Floor '+pad(state.floor):'Building';
-  const crumb=state.view==='tower'?'<span class="context">'+icon('tower')+'Building overview</span>':
+  const crumb=state.view==='plan'&&window.YetbuiltReturn?'<button class="crumb" data-return-scene>'+icon('back')+'Back to '+window.YetbuiltReturn.title+'</button>':state.view==='tower'?'<span class="context">'+icon('tower')+'Building overview</span>':
     '<button class="crumb" data-mode="'+back+'">'+icon('back')+parent+'</button>';
   return '<div class="inspect-bar">'+crumb+savedLink()+'</div>';
 }
@@ -109,7 +109,7 @@ function renderInspector(){
       '<div class="mix-heading"><h3>Areas</h3>'+measureToggle()+'</div>'+
       '<dl class="residence-facts"><dt>RERA carpet</dt><dd>'+area(u.carpet)+'</dd><dt>Balcony</dt><dd>'+area(u.balcony)+'</dd><dt>Built-up</dt><dd>'+area(u.built)+'</dd></dl>'+
       '<div class="mix-heading room-head"><h3>Room views</h3></div><div class="room-strip">'+Object.entries(rooms).map(([key,label])=>'<button data-photo="'+key+'" aria-pressed="'+(state.photo===key)+'"><img src="'+photoPath(key,u.bhk)+'" alt=""><span>'+label+'</span></button>').join('')+'</div>'+
-      '<p class="inspector-note">Illustrative views and areas</p>';
+      '';
   }
   inspector.innerHTML=html;
   if(state.view==='plan')updatePlan();

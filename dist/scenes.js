@@ -44,20 +44,21 @@
     {title:'Shop S03 · Boutique',description:'Retail concept with a flexible open sales area and display frontage.',area:'540 ft² carpet · Ground floor'}
   ];
   let active=null,selected=null,loadSequence=0,focused=null,sceneFloor=null,cameraFrame;
-  let floorData={};fetch('assets/building-floors.json').then(r=>r.json()).then(data=>floorData=data).catch(()=>{});
+  let floorData={};const floorsReady=fetch('assets/building-floors.json').then(r=>r.json()).then(data=>floorData=data).catch(()=>{});
   const title=document.querySelector('.project-title h1');
   const meta=document.querySelector('.project-meta');
   const consolePanel=document.querySelector('.console');
-  function activate(r){
+  function activate(r,enter=true){
     selected=r;
     document.querySelectorAll('[data-scene-region]').forEach(el=>el.classList.toggle('active',el.dataset.sceneRegion===r.id));
     const commercial=r.id==='commerce'||r.id==='retail';
-    if(!active.custom&&floorData[active.key]?.[r.id]){focusBuilding(r);return}
+    if(enter&&!active.custom&&floorData[active.key]?.[r.id]){focusBuilding(r);return}
+    if(enter&&focused){focused=null;sceneFloor=null;visual.querySelector('#focused-floors')?.remove();camera([0,0,active.width,active.height])}
     inspector.innerHTML='<div class="context">'+escape(r.type)+'</div><h2 class="scene-title">'+escape(r.title)+'</h2><p class="scene-copy">'+escape(r.description||'Add details in Yetbuilt Studio.')+'</p>'+(r.area?'<p class="scene-area">'+escape(r.area)+'</p>':'')+
       (r.action?'<button class="primary" data-scene-action="'+r.action+'">Explore '+(r.action==='tower'?'residences':'district')+'</button>':'')+
       (commercial?'<div class="shop-list">'+shops.map((s,i)=>'<button data-shop="'+i+'">'+escape(s.title)+'<small>'+escape(s.area)+'</small></button>').join('')+'</div>':'')+
-      '<div class="scene-list">'+active.regions.map((v,i)=>'<button data-scene-index="'+i+'" aria-pressed="'+(v===r)+'">'+escape(v.title)+'</button>').join('')+'</div>'+
-      (active.custom?'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>':'<p class="inspector-note">Illustrative project details</p>');
+      sceneRender(r)+'<div class="scene-list">'+active.regions.map((v,i)=>'<button data-scene-index="'+i+'" aria-pressed="'+(v===r)+'">'+escape(v.title)+'</button>').join('')+'</div>'+
+      (active.custom?'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>':'');
   }
   function drawScene(project){
     active=project;focused=null;sceneFloor=null;
@@ -77,6 +78,7 @@
     const [view,id]=location.hash.slice(1).split('/');
     document.querySelectorAll('[data-project]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.project===view));
     if(view==='district'||view==='community'){
+      await floorsReady;if(sequence!==loadSequence)return;
       drawScene({key:view,title:view==='district'?'Exchange House':'The Grove',subtitle:view==='district'?'Residential & commercial':'Three wings, one community',image:'assets/'+view+'.webp',width:1536,height:1024,regions:view==='district'?district:community});return;
     }
     if(view==='custom'){
@@ -89,13 +91,13 @@
       }catch{showDialog('Browser storage unavailable','<p>Use Studio to import your project.</p>','custom')}
     }
     active=null;consolePanel.hidden=false;
-    title.textContent='Canopy Residences';
-    meta.innerHTML='<span>20 floors</span><i></i><span>100 residences</span>';
+    title.textContent=window.YetbuiltReturn?.title||'Canopy Residences';
+    meta.innerHTML=window.YetbuiltReturn?'<span>'+escape(window.YetbuiltReturn.title)+'</span><i></i><span>Floor '+state.floor+'</span>':'<span>20 floors</span><i></i><span>100 residences</span>';
     document.querySelector('[data-project="tower"]').setAttribute('aria-pressed','true');
   }
   document.addEventListener('click',e=>{
     const project=e.target.closest('[data-project]');
-    if(project){location.hash=project.dataset.project==='tower'?'tower/12':project.dataset.project;return}
+    if(project){window.YetbuiltReturn=null;location.hash=project.dataset.project==='tower'?'tower/12':project.dataset.project;return}
     const r=e.target.closest('[data-scene-region]');
     if(r&&active){activate(active.regions.find(v=>v.id===r.dataset.sceneRegion));return}
     const index=e.target.closest('[data-scene-index]');
@@ -105,7 +107,7 @@
     const shop=e.target.closest('[data-shop]');
     if(shop){
       const s=shops[Number(shop.dataset.shop)];
-      showDialog(s.title,'<p class="scene-copy">'+escape(s.description)+'</p><p class="scene-area">'+escape(s.area)+'</p><p class="inspector-note">Illustrative commercial listing</p>','shop');
+      showDialog(s.title,'<img class="space-preview" src="assets/cafe.webp" alt="Café and retail interior"><p class="scene-copy">'+escape(s.description)+'</p><p class="scene-area">'+escape(s.area)+'</p>','shop');
     }
   });
   document.addEventListener('keydown',e=>{
@@ -154,7 +156,7 @@
       '<div class="scene-levels">'+Array.from({length:count},(_,i)=>'<button data-scene-floor="'+(i+1)+'" aria-pressed="'+(sceneFloor===i+1)+'">'+String(i+1).padStart(2,'0')+'</button>').join('')+'</div>'+
       (sceneFloor?'<div class="scene-floor-summary">'+(commercial?'Three flexible office suites on this floor. Shared lift lobby and service access.':'Five example homes on this floor. One 5 BHK, two 3 BHK and two 2 BHK residences.')+'</div>'+
         (commercial?'<div class="shop-list">'+['Office A · 1,200 ft²','Office B · 960 ft²','Office C · 1,450 ft²'].map(s=>'<button data-office="'+escape(s)+'">'+escape(s)+'</button>').join('')+'</div>':'<button class="primary" data-sample-plan>Explore sample floor plan</button>'):'')+
-      '<p class="inspector-note">Concept layouts and areas · Illustrative</p>';
+      '';
     visual.querySelectorAll('[data-scene-floor]').forEach(el=>el.classList.toggle('active',Number(el.dataset.sceneFloor)===sceneFloor));
   }
   function showOverview(r){
@@ -162,18 +164,27 @@
     visual.querySelector('#focused-floors')?.remove();
     camera([0,0,active.width,active.height]);
     // Present details without entering the building camera.
-    const savedKey=active.key;active.key=null;activate(r);active.key=savedKey;
+    activate(r,false);
   }
   document.addEventListener('click',e=>{
+    if(e.target.closest('[data-return-scene]')){const context=window.YetbuiltReturn;if(context){location.hash=context.key;const restore=async()=>{await floorsReady;const r=active?.regions.find(r=>r.id===context.id);if(r){activate(r);sceneFloor=context.floor;renderBuilding(r)}};setTimeout(restore,100)}return}
     const floor=e.target.closest('[data-scene-floor]');
     if(floor&&active&&focused){sceneFloor=Number(floor.dataset.sceneFloor);renderBuilding(selected);return}
     if(e.target.closest('[data-overview]')&&active){showOverview(selected);return}
-    if(e.target.closest('[data-sample-plan]')){route('plan',sceneFloor);return}
+    if(e.target.closest('[data-sample-plan]')){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,floor:sceneFloor};route('plan',sceneFloor);return}
     const office=e.target.closest('[data-office]');
-    if(office)showDialog(office.dataset.office,'<p class="scene-copy">Illustrative open office suite with shared lift lobby, flexible workspace and service access.</p>','office');
+    if(office)showDialog(office.dataset.office,'<img class="space-preview" src="assets/office.webp" alt="Office interior"><p class="scene-copy">Open office suite with shared lift lobby, flexible workspace and service access.</p>','office');
   });
   document.addEventListener('keydown',e=>{
     if(e.target.matches('.scene-floor-hit')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+  });
+  function sceneRender(r){
+    const file=r.id==='pool'?'pool-deck':r.id==='retail'||r.id==='shops'?'cafe':r.id==='commerce'?'office':null;
+    return file?'<button class="scene-render" data-render="'+file+'" aria-label="View '+escape(r.title)+' render"><img src="assets/'+file+'.webp" alt="'+escape(r.title)+'"><span>View space</span></button>':'';
+  }
+  document.addEventListener('click',e=>{
+    const render=e.target.closest('[data-render]');
+    if(render)showDialog('Space preview','<img class="space-preview" src="assets/'+render.dataset.render+'.webp" alt="Architectural space render">','render');
   });
   window.addEventListener('hashchange',sync);
   sync();
