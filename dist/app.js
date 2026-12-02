@@ -15,6 +15,8 @@ const icons = {
   cursor:'<path d="m5 3 13 10-7 1-3 6z"/>',
   camera:'<path d="M3 7h4l2-3h6l2 3h4v13H3z"/><circle cx="12" cy="13" r="3.2"/>',
   plus:'<path d="M5 12h14M12 5v14"/>',minus:'<path d="M5 12h14"/>',
+  sun:'<circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42M2 12h2m16 0h2M4.93 19.07l1.42-1.42m11.3-11.3 1.42-1.42"/>',
+  moon:'<path d="M20.5 14.1A8.7 8.7 0 0 1 9.9 3.5 8.8 8.8 0 1 0 20.5 14.1Z"/>',
   expand:'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>',
   shrink:'<path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/>',
   down:'<path d="m6 9 6 6 6-6"/>',up:'<path d="m6 15 6-6 6 6"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',
@@ -39,7 +41,7 @@ const floorPreviewCache=new Map();
 const pad = n => String(n).padStart(2,'0');
 const visual = $('#visual'), inspector = $('#inspector'), modal = $('#modal');
 const stage = $('#visual-card');
-const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, cameraAngle:0};
+const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, cameraAngle:0,light:stored('yetbuilt.light','morning')==='night'?'night':'morning'};
 const rooms = {interior:'Living room', bedroom:'Bedroom', balcony:'Balcony'};
 const roomLabels={...rooms,balconySunset:'Sunset balcony'};
 const validHome = id => typeof id==='string' && /^(?:0[1-9]|1[0-9]|20)[A-F]$/.test(id) && Object.hasOwn(YetbuiltPlans.layout(Number(id.slice(0,2))).units,id[2]);
@@ -49,6 +51,19 @@ function stored(key, fallback) {
 function persist(key,value) {
   try {localStorage.setItem(key,JSON.stringify(value))} catch {}
 }
+const lightToggle=document.createElement('button');
+lightToggle.className='light-toggle glass';
+lightToggle.type='button';
+function syncLight(){
+  stage.dataset.light=state.light;
+  lightToggle.innerHTML=icon(state.light==='night'?'sun':'moon');
+  lightToggle.setAttribute('aria-label',state.light==='night'?'Switch to morning view':'Switch to night view');
+  lightToggle.setAttribute('title',state.light==='night'?'Morning view':'Night view');
+  lightToggle.setAttribute('aria-pressed',String(state.light==='night'));
+}
+lightToggle.onclick=()=>{state.light=state.light==='night'?'morning':'night';persist('yetbuilt.light',state.light);syncLight()};
+$('.stage-header').append(lightToggle);
+syncLight();
 const initialSaved = stored('yetbuilt.saved',stored('atlas.saved',[]));
 let saved = Array.isArray(initialSaved) ? [...new Set(initialSaved.filter(validHome))] : [];
 let metric = stored('yetbuilt.metric',stored('atlas.metric',false))===true;
@@ -125,7 +140,7 @@ function renderInspector(){
   }
   inspector.innerHTML=html;
   if(state.view==='plan')updatePlan();
-  if(state.view==='unit')requestAnimationFrame(()=>{const strip=$('.room-strip',inspector),active=$('.room-strip [aria-pressed="true"]',inspector);if(strip&&active)strip.scrollTop=active.offsetTop-strip.offsetTop-strip.clientHeight/2+active.clientHeight/2});
+  if(state.view==='unit')requestAnimationFrame(()=>{const strip=$('.room-strip',inspector),active=$('.room-strip [aria-pressed="true"]',inspector);if(strip&&active)strip.scrollLeft=active.offsetLeft-strip.offsetLeft-strip.clientWidth/2+active.clientWidth/2});
 }
 function controls(zoom){
   const fullscreen=!!document.fullscreenElement||stage.classList.contains('immersive');
@@ -150,9 +165,9 @@ function floorPath(i){
 function towerScene(){
   const paths=Array.from({length:20},(_,i)=>'<path class="tower-hit" d="'+floorPath(i)+'" data-floor="'+(20-i)+'" tabindex="0" role="button" aria-label="Open floor '+(20-i)+'"/>').join('');
   // Mirror landscape strips at the image boundaries to fill ultrawide windows.
-  const strip=(id,offset,origin)=>'<pattern id="'+id+'" x="'+origin+'" y="0" width="560" height="1024" patternUnits="userSpaceOnUse" viewBox="0 0 560 1024"><svg id="'+id+'-tile" x="280" width="280" height="1024" viewBox="'+offset+' 0 280 1024"><image href="assets/tower.webp" width="1536" height="1024"/></svg><use href="#'+id+'-tile" transform="translate(560 0) scale(-1 1)"/></pattern>';
-  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice"><defs>'+strip('land-right',1256,1536)+strip('land-left',0,-280)+'<linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><rect x="-5000" width="5001" height="1024" fill="url(#land-left)"/><rect x="1535" width="6500" height="1024" fill="url(#land-right)"/>'+
-    '<image href="assets/tower.webp" width="1536" height="1024" aria-hidden="true"/>'+paths+
+  const strip=(id,offset,origin,src)=>'<pattern id="'+id+'" x="'+origin+'" y="0" width="560" height="1024" patternUnits="userSpaceOnUse" viewBox="0 0 560 1024"><svg id="'+id+'-tile" x="280" width="280" height="1024" viewBox="'+offset+' 0 280 1024"><image href="assets/tower-'+src+'.webp" width="1536" height="1024"/></svg><use href="#'+id+'-tile" transform="translate(560 0) scale(-1 1)"/></pattern>';
+  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice"><defs>'+strip('land-right-morning',1256,1536,'morning')+strip('land-left-morning',0,-280,'morning')+strip('land-right-night',1256,1536,'night')+strip('land-left-night',0,-280,'night')+'<linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><rect x="-5000" width="5001" height="1024" fill="url(#land-left-morning)"/><rect x="1535" width="6500" height="1024" fill="url(#land-right-morning)"/><rect class="tower-night-photo" x="-5000" width="5001" height="1024" fill="url(#land-left-night)"/><rect class="tower-night-photo" x="1535" width="6500" height="1024" fill="url(#land-right-night)"/>'+
+    '<image href="assets/tower-morning.webp" width="1536" height="1024" aria-hidden="true"/><image class="tower-night-photo" href="assets/tower-night.webp" width="1536" height="1024" aria-hidden="true"/>'+paths+
     '<g class="floor-pointer" aria-hidden="true"><path id="leader" fill="none" stroke="#f2fffa" stroke-width="1.4"/><circle id="anchor" r="3" fill="#fff"/><g id="callout"><rect width="61" height="35" rx="17.5" fill="#233a3d" fill-opacity=".86" stroke="#f6fff9" stroke-opacity=".6"/><text x="30.5" y="24" text-anchor="middle" fill="white"></text></g></g></g></svg>'+controls(true);
 }
 function frameTower(){
@@ -292,9 +307,7 @@ async function fullMode(){
 }
 function refreshControls(){const controlsEl=$('.controls',visual);if(controlsEl)controlsEl.outerHTML=controls(true);applyZoom()}
 document.addEventListener('focusin',hoverTarget);
-visual.addEventListener('pointerover',e=>{if(state.view!=='tower')return;const hit=e.target.closest('.tower-hit');markFloor(hit?Number(hit.dataset.floor):state.floor)});
-visual.addEventListener('pointerout',e=>{if(state.view!=='tower')return;const next=e.relatedTarget?.closest?.('.tower-hit');markFloor(next?Number(next.dataset.floor):state.floor)});
-visual.addEventListener('pointerleave',()=>{if(state.view==='tower')markFloor(state.floor)});
+visual.addEventListener('pointerover',e=>{if(state.view!=='tower')return;const hit=e.target.closest('.tower-hit');if(hit)setFloor(Number(hit.dataset.floor))});
 document.addEventListener('click',e=>{
   const floorHit=e.target.closest('.tower-hit');if(floorHit){route('plan',Number(floorHit.dataset.floor));return}
   const b=e.target.closest('button,[data-floor],[data-unit]');if(!b)return;

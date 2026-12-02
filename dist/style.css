@@ -83,7 +83,7 @@ button { transition: background-color .16s, border-color .16s, box-shadow .16s }
 .floor-pointer { pointer-events: none }
 .floor-pointer text { font: 550 19px var(--font) }
 #tower-world { transition: transform .22s ease-out }
-.stage[data-view="plan"] .visual { background: linear-gradient(120deg,#405953bd,#273f42d4),url(assets/tower.webp) center/cover }
+.stage[data-view="plan"] .visual { background: linear-gradient(120deg,#405953bd,#273f42d4),url(assets/tower-morning.webp) center/cover }
 .stage[data-view="plan"] .visual::before { content: ""; position: absolute; inset: 0; backdrop-filter: blur(17px) }
 .plan-stage { position: absolute; left: var(--gutter); top: 12%; width: 62%; height: 69%; display: grid; place-items: center; z-index: 1; animation: reveal .2s ease }
 .plan-stage svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 18px #20332b50) }
@@ -436,4 +436,36 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 .floor-preview svg{display:block;width:100%;height:100%;max-width:100%;filter:none;pointer-events:none}
 .floor-preview .plan-hit,.floor-preview .plan-balcony-hit{display:none}
 @media(max-aspect-ratio:6/5){.floor-preview{height:clamp(160px,28vh,230px)}}
-@media(hover:hover){.stage-header:not(.nav-visible):not(:has(:focus-visible)) .view-switch,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .home-entry{pointer-events:none}}
+@media(hover:hover){.stage-header:not(.nav-visible):not(:has(:focus-visible)) .view-switch,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .home-entry,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .light-toggle{pointer-events:none}}
+
+/* Morning and blue-hour views share one calibrated facade map. */
+.tower-night-photo{opacity:0;transition:opacity .65s ease;pointer-events:none}
+.stage[data-light=night] .tower-night-photo{opacity:1}
+.stage-header .light-toggle{position:absolute;right:var(--gutter);top:24px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;pointer-events:auto;color:#f4fff9}
+.stage-header .light-toggle svg{width:21px;height:21px}
+.stage:not([data-view=tower]) .light-toggle{display:none}
+.light-toggle:hover{background:#ffffff3a}
+
+/* A single circular fullscreen control at rest; a vertical stack in full screen. */
+.controls:not(.is-fullscreen){width:52px;height:52px;min-width:52px;min-height:52px;padding:0;display:grid;place-items:center;border-radius:50%}
+.controls:not(.is-fullscreen) .tool[data-op=expand]{width:50px;height:50px;min-width:50px;display:grid;place-items:center;border-radius:50%;margin:0}
+.controls:not(.is-fullscreen) .tool[data-op=expand] svg{width:20px;height:20px}
+
+/* Exactly three room views fit in the panel; additional views swipe sideways. */
+.room-strip{display:flex;grid-template-columns:none;gap:8px;width:100%;max-height:none;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y;padding:2px 1px 7px}
+.room-strip button{display:block;flex:0 0 calc((100% - 16px)/3);width:auto;min-width:0;min-height:0;padding:0;text-align:left;scroll-snap-align:start;border-radius:10px}
+.room-strip img,.stage[data-view=unit] .room-strip img{display:block;width:100%;height:76px;max-height:76px;aspect-ratio:auto;margin:0 0 5px;object-fit:cover;border-radius:9px}
+.room-strip button span{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
+.room-strip button[aria-pressed=true]{background:transparent}
+
+/* Touch screens can reveal the hidden navigation from a small top handle. */
+.nav-handle{display:none}
+@media(hover:none){
+  .stage-header,.stage-header:hover{opacity:0;transform:translateY(-18px)}
+  .stage-header.nav-visible,.stage-header:has(:focus-visible){opacity:1;transform:none}
+  .stage-header:not(.nav-visible):not(:has(:focus-visible)) .view-switch,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .home-entry,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .light-toggle{pointer-events:none}
+  .nav-handle{position:absolute;z-index:11;top:5px;left:50%;transform:translateX(-50%);width:52px;height:24px;display:grid;place-items:center;border-radius:0 0 16px 16px;color:#fff;transition:opacity .25s}
+  .nav-handle svg{width:15px;height:15px}
+  .stage:has(.stage-header.nav-visible) .nav-handle{opacity:0;pointer-events:none}
+}
+@media(max-width:650px){.stage-header .light-toggle{right:14px;top:66px}}

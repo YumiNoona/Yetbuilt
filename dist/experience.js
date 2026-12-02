@@ -1,16 +1,23 @@
 'use strict';
 (() => {
   const header=document.querySelector('.stage-header');
+  const navHandle=document.createElement('button');
+  navHandle.className='nav-handle glass';
+  navHandle.type='button';
+  navHandle.setAttribute('aria-label','Show project navigation');
+  navHandle.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="m7 10 5 5 5-5"/></svg>';
+  header.parentElement.append(navHandle);
   let hideTimer;
-  function reveal(){
+  function reveal(duration=2100){
     header.classList.add('nav-visible');
     clearTimeout(hideTimer);
-    hideTimer=setTimeout(()=>{if(!header.matches(':hover')&&!header.querySelector(':focus-visible'))header.classList.remove('nav-visible')},2100);
+    hideTimer=setTimeout(()=>{if(!header.querySelector(':focus-visible')&&(matchMedia('(hover:none)').matches||!header.matches(':hover')))header.classList.remove('nav-visible')},duration);
   }
   document.addEventListener('pointermove',e=>{if(e.pointerType==='touch')return;if(e.clientY<90)reveal();else if(!header.querySelector(':focus-visible')){clearTimeout(hideTimer);header.classList.remove('nav-visible')}});
   document.addEventListener('focusin',e=>{if(header.contains(e.target))reveal()});
   document.addEventListener('keydown',e=>{if(e.key==='Tab')reveal()});
-  document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')reveal()});
+  document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch'&&e.clientY<90&&!e.target.closest('.nav-handle'))reveal(4000)});
+  navHandle.onclick=()=>reveal(4000);
   reveal();
   const visual=document.querySelector('#visual');
   let applyBalconyCamera=null;

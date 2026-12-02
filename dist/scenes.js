@@ -196,6 +196,6 @@
   window.addEventListener('hashchange',sync);
   sync();
   const boot=document.querySelector('#boot');
-  const hero=new Image();hero.src='assets/tower.webp';
+  const hero=new Image();hero.src='assets/tower-morning.webp';
   Promise.allSettled([document.fonts.ready,hero.decode()]).then(()=>setTimeout(()=>{boot.classList.add('ready');setTimeout(()=>boot.remove(),650)},2300));
 })();
