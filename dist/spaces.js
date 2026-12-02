@@ -9,9 +9,14 @@
     play:{title:'Play garden',label:'The Grove',views:[['play-garden','Play space'],['garden-walk','Shaded paths']]},
     garden:{title:'Central gardens',label:'The Grove',views:[['garden-walk','Garden walk'],['pool-deck','Pool connection']]},
     entry:{title:'Arrival court',label:'The Grove',views:[['community','Community arrival'],['garden-walk','Garden approach']]},
-    home:{title:'Canopy Residences',label:'Living spaces',views:[['interior-3','Living & dining'],['bedroom-3','Bedroom'],['balcony-v3','Balcony']]}
+    fitness:{title:'Fitness studio',label:'The Grove',views:[['fitness-studio','Training floor']]},
+    wellness:{title:'Wellness spa',label:'The Grove',views:[['wellness-spa','Spa retreat']]},
+    lounge:{title:'Residents lounge',label:'The Grove',views:[['residents-lounge','Lounge interior']]},
+    yoga:{title:'Yoga pavilion',label:'The Grove',views:[['yoga-deck','Garden pavilion']]},
+    balconies:{title:'Private balconies',label:'Canopy Residences',views:[['balcony-5','Wraparound terrace'],['balcony-3','Garden balcony'],['balcony-2','Breakfast balcony'],['balcony-sunset','Sunset terrace']]},
+    home:{title:'Canopy Residences',label:'Living spaces',views:[['interior-3','Living & dining'],['bedroom-3','Bedroom'],['balcony-v3','Balcony'],['balcony-5','Wraparound terrace'],['balcony-3','Garden balcony'],['balcony-2','Breakfast balcony'],['balcony-sunset','Sunset terrace']]}
   };
-  const tour=['pool','court','play','garden','cafe'];
+  const tour=['pool','fitness','wellness','yoga','lounge','court','play','garden','cafe'];
   let current=null,viewIndex=0,touring=false,tourIndex=0,zoom=1,pan=[0,0],drag=null;
   const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
   let generation=0;
@@ -40,7 +45,7 @@
   window.YetbuiltSpaces={
     open(key,options={}){
       if(!catalog[key])return;
-      current=key;viewIndex=Math.max(0,Math.min(catalog[key].views.length-1,Number(options.angle)||0));touring=!!options.tour;tourIndex=Math.max(0,tour.indexOf(key));paint();
+      current=key;viewIndex=Math.max(0,Math.min(catalog[key].views.length-1,Math.floor(Number(options.angle))||0));touring=!!options.tour;tourIndex=Math.max(0,tour.indexOf(key));paint();
     },
     list(){return Object.entries(catalog).flatMap(([key,space])=>space.views.map(([file,angle],index)=>({key,index,title:space.title,label:space.label,angle,file})))},saved(){return savedViews()},cancelPending(){generation++},
     card(key,label){
@@ -51,6 +56,7 @@
   document.addEventListener('click',e=>{
     const target=e.target.closest('button');if(!target)return;
     if(target.dataset.space){YetbuiltSpaces.open(target.dataset.space);return}
+    if(target.hasAttribute('data-amenity-directory')){amenityDirectory();return}
     if(target.hasAttribute('data-amenity-tour')){YetbuiltSpaces.open('pool',{tour:true});return}
     if(target.hasAttribute('data-save-space')){toggleSavedView(target);return}
     if(target.hasAttribute('data-share-space')){copyLink();return}
@@ -67,6 +73,11 @@
     if(e.key==='ArrowRight'){e.preventDefault();step(1)}
     if(e.key==='ArrowLeft'){e.preventDefault();step(-1)}
   });
+  function amenityDirectory(){
+    generation++;
+    const keys=['pool','fitness','wellness','yoga','lounge','court','play','garden','cafe'];
+    showDialog('Amenities','<div class="amenity-directory">'+keys.map(key=>YetbuiltSpaces.card(key)).join('')+'</div>','amenities');
+  }
   function savedViews(){
     const list=stored('yetbuilt.savedViews',[]);
     return Array.isArray(list)?list.filter(v=>v&&catalog[v.key]&&Number.isInteger(v.index)&&catalog[v.key].views[v.index]):[];

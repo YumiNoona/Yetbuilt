@@ -106,3 +106,11 @@ Six additional 1536 × 1024 renders were created using the built-in image genera
 Use the search icon, **Ctrl/Cmd+K**, or **/** to find rooms and amenities. Save an angle in the immersive viewer, then filter search to saved views. **Copy link** creates a URL that reopens that exact space and angle. Saved views stay in the current browser.
 
 View switching decodes the next image before replacing the current render and ignores superseded requests during rapid navigation. Community-floor return navigation restores its context without an artificial delay. Image dragging uses direct transform updates.
+
+### Amenity and balcony collection
+
+The amenity directory now includes a fitness studio, wellness spa, residents’ lounge and yoga pavilion. All are available through search, saved views and the nine-stop amenity tour.
+
+Residential balconies use distinct renders for 5 BHK, 3 BHK and 2 BHK homes. Daylight and sunset controls work with the balcony camera. The Private balconies collection also exposes all four views together.
+
+Eight new images were generated with the built-in image generator using briefs for a tropical fitness studio, stone wellness spa, residents’ lounge, garden yoga pavilion, large wraparound veranda, planted garden balcony, compact breakfast balcony and sunset terrace. Assets are in `dist/assets/{fitness-studio,wellness-spa,residents-lounge,yoga-deck,balcony-5,balcony-3,balcony-2,balcony-sunset}.webp`.

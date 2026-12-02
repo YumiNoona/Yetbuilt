@@ -36,6 +36,7 @@ const visual = $('#visual'), inspector = $('#inspector'), modal = $('#modal');
 const stage = $('#visual-card');
 const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1};
 const rooms = {interior:'Living room', bedroom:'Bedroom', balcony:'Balcony'};
+const roomLabels={...rooms,balconySunset:'Sunset balcony'};
 const validHome = id => typeof id==='string' && /^(?:0[1-9]|1[0-9]|20)[A-E]$/.test(id);
 function stored(key, fallback) {
   try {return JSON.parse(localStorage.getItem(key)) ?? fallback} catch {return fallback}
@@ -49,7 +50,7 @@ let metric = stored('yetbuilt.metric',stored('atlas.metric',false))===true;
 const homeId = (unit=state.unit) => pad(state.floor)+unit;
 const area = sqft => metric ? (sqft*.09290304).toLocaleString('en-IN',{maximumFractionDigits:1})+' m²' : sqft.toLocaleString('en-IN')+' ft²';
 function photoPath(room,bhk) {
-  return 'assets/'+(room==='balcony'?'balcony-v3':room+'-'+bhk)+'.webp';
+  return 'assets/'+(room==='balcony'?'balcony-'+bhk:room==='balconySunset'?'balcony-sunset':room+'-'+bhk)+'.webp';
 }
 function address(view,floor,unit,room) {
   let hash='#'+view+'/'+floor;
@@ -66,7 +67,7 @@ function readRoute(){
   state.view=['tower','plan','unit'].includes(view)?view:'tower';
   state.floor=/^(?:[1-9]|1[0-9]|20)$/.test(level)?Number(level):12;
   state.unit=Object.hasOwn(unitData,unit)?unit:'A';
-  state.photo=Object.hasOwn(rooms,room)?room:'interior';
+  state.photo=Object.hasOwn(roomLabels,room)?room:'interior';
   state.zoom=1;
   render();
 }
@@ -108,7 +109,7 @@ function renderInspector(){
       '<div class="res-config"><span>'+icon('bed')+u.bhk+' BHK</span><label><span class="sr-only">Switch residence</span><select id="choose-unit">'+Object.keys(unitData).map(letter=>'<option '+(letter===state.unit?'selected':'')+' value="'+letter+'">'+homeId(letter)+'</option>').join('')+'</select></label></div>'+
       '<div class="mix-heading"><h3>Areas</h3>'+measureToggle()+'</div>'+
       '<dl class="residence-facts"><dt>RERA carpet</dt><dd>'+area(u.carpet)+'</dd><dt>Balcony</dt><dd>'+area(u.balcony)+'</dd><dt>Built-up</dt><dd>'+area(u.built)+'</dd></dl>'+
-      '<div class="mix-heading room-head"><h3>Room views</h3></div><div class="room-strip">'+Object.entries(rooms).map(([key,label])=>'<button data-photo="'+key+'" aria-pressed="'+(state.photo===key)+'"><img src="'+photoPath(key,u.bhk)+'" alt=""><span>'+label+'</span></button>').join('')+'</div>'+
+      '<div class="mix-heading room-head"><h3>Room views</h3></div><div class="room-strip">'+Object.entries(rooms).map(([key,label])=>'<button data-photo="'+key+'" aria-pressed="'+(state.photo===key||(key==='balcony'&&state.photo==='balconySunset'))+'"><img src="'+photoPath(key,u.bhk)+'" alt=""><span>'+label+'</span></button>').join('')+'</div>'+
       '';
   }
   inspector.innerHTML=html;
@@ -194,7 +195,7 @@ function render(){
     const src=photoPath(state.photo,unitData[state.unit].bhk);
     // Keep the current photograph visible while the requested room decodes.
     const next=new Image();
-    next.alt=rooms[state.photo]+' view for '+unitData[state.unit].bhk+' BHK';
+    next.alt=roomLabels[state.photo]+' view for '+unitData[state.unit].bhk+' BHK';
     next.className='photo';
     next.src=src;
     if(previous!=='unit'||!$('.photo',visual)){
@@ -206,7 +207,7 @@ function render(){
       }).catch(()=>{if(state.view==='unit'&&photoPath(state.photo,unitData[state.unit].bhk)===src)$('.photo',visual)?.replaceWith(next)});
     }
   }
-  $('#caption').textContent=state.view==='tower'?'Select a floor on the building.':state.view==='plan'?'Select a residence on the plan.':rooms[state.photo];
+  $('#caption').textContent=state.view==='tower'?'Select a floor on the building.':state.view==='plan'?'Select a residence on the plan.':roomLabels[state.photo];
   renderInspector();markFloor();applyZoom();
 }
 function applyZoom(){

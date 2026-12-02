@@ -13,19 +13,22 @@
   document.addEventListener('pointerdown',e=>{if(e.pointerType==='touch')reveal()});
   reveal();
   const visual=document.querySelector('#visual');
+  let applyBalconyCamera=null;
   function simulator(){
-    if(state.view!=='unit'||state.photo!=='balcony'){document.querySelector('.balcony-camera')?.remove();return}
-    if(document.querySelector('.balcony-camera'))return;
+    if(state.view!=='unit'||!state.photo.startsWith('balcony')){document.querySelector('.balcony-camera')?.remove();applyBalconyCamera=null;return}
+    if(document.querySelector('.balcony-camera')){applyBalconyCamera?.();return}
     const panel=document.createElement('div');
     panel.className='balcony-camera glass';
-    panel.innerHTML='<div><strong>Balcony camera</strong><button id="camera-reset">Reset</button></div><label>Look left / right<input id="camera-pan" type="range" min="-18" max="18" value="0"></label><label>Look up / down<input id="camera-tilt" type="range" min="-10" max="10" value="0"></label><label>Field of view<input id="camera-zoom" type="range" min="115" max="160" value="125"></label><small>Image-based camera preview</small>';
+    panel.innerHTML='<div><strong>Balcony camera</strong><button id="camera-reset">Reset</button></div><div class="balcony-moods"><button data-photo="balcony">Daylight</button><button data-photo="balconySunset">Sunset</button></div><label>Look left / right<input id="camera-pan" type="range" min="-18" max="18" value="0"></label><label>Look up / down<input id="camera-tilt" type="range" min="-10" max="10" value="0"></label><label>Field of view<input id="camera-zoom" type="range" min="115" max="160" value="125"></label><small>Image-based camera preview</small>';
     stage.append(panel);
     function update(){
+      panel.querySelectorAll('[data-photo]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.photo===state.photo)));
       const img=visual.querySelector('.photo');if(!img)return;
       const pan=Number(panel.querySelector('#camera-pan').value),tilt=Number(panel.querySelector('#camera-tilt').value),z=Number(panel.querySelector('#camera-zoom').value)/100;
       img.style.transform='scale('+z+')';
       img.style.transformOrigin=(50+pan)+'% '+(50+tilt)+'%';
     }
+    applyBalconyCamera=update;
     panel.addEventListener('input',update);
     panel.querySelector('#camera-reset').onclick=()=>{panel.querySelector('#camera-pan').value=0;panel.querySelector('#camera-tilt').value=0;panel.querySelector('#camera-zoom').value=125;update()};
     update();

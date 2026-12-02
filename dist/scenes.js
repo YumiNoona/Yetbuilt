@@ -188,7 +188,7 @@
   });
   function sceneRender(r){
     const key={pool:'pool',court:'court',play:'play',garden:'garden',entry:'entry',retail:'cafe',shops:'cafe',commerce:'office',residence:'home',west:'home',middle:'home',east:'home'}[r.id];
-    const tour=active.key==='community'?'<button class="glass-action" data-amenity-tour>Take an amenity tour</button>':'';
+    const tour=active.key==='community'?'<div class="amenity-actions"><button class="glass-action" data-amenity-directory>All amenities</button><button class="glass-action" data-amenity-tour>Guided tour</button></div>':'';
     return key?'<div class="space-deck">'+YetbuiltSpaces.card(key)+'</div>'+tour:'';
   }
   window.addEventListener('hashchange',sync);
