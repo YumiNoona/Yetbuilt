@@ -51,7 +51,7 @@
     list(){return Object.entries(catalog).flatMap(([key,space])=>space.views.map(([file,angle],index)=>({key,index,title:space.title,label:space.label,angle,file})))},saved(){return savedViews()},cancelPending(){generation++},
     card(key,label){
       const space=catalog[key];if(!space)return '';
-      return '<button class="space-card" data-space="'+key+'"><img src="assets/'+space.views[0][0]+'.webp" alt=""><span>'+safe(label||space.title)+'</span><i aria-hidden="true">＋</i></button>';
+      return '<button class="space-card" data-space="'+key+'"><img src="assets/'+space.views[0][0]+'.webp" alt=""><span>'+safe(label||space.title)+'</span></button>';
     }
   };
   document.addEventListener('click',e=>{

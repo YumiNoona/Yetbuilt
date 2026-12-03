@@ -44,7 +44,8 @@
     {title:'Shop S03 · Boutique',description:'Retail concept with a flexible open sales area and display frontage.',area:'540 ft² carpet · Ground floor'}
   ];
   let active=null,selected=null,loadSequence=0,focused=null,sceneFloor=null,cameraFrame,pendingReturn=null;
-  let floorData={};const floorsReady=fetch('assets/building-floors.json').then(r=>r.json()).then(data=>floorData=data).catch(()=>{});
+  let floorData=window.YetbuiltBuildingFloors||{};
+  const floorsReady=Object.keys(floorData).length?Promise.resolve():fetch('assets/building-floors.json').then(r=>r.json()).then(data=>floorData=data).catch(()=>{});
   const title=document.querySelector('.project-title h1');
   const meta=document.querySelector('.project-meta');
   const consolePanel=document.querySelector('.console');
@@ -56,7 +57,10 @@
     if(enter&&!active.custom&&floorData[active.key]?.[r.id]){focusBuilding(r);return}
     if(enter&&focused){focused=null;sceneFloor=null;visual.querySelector('#focused-floors')?.remove();camera([0,0,active.width,active.height])}
     const listScroll=inspector.querySelector('.scene-list')?.scrollLeft||0;
-    inspector.innerHTML='<div class="context">'+escape(r.type)+'</div><h2 class="scene-title">'+escape(r.title)+'</h2><p class="scene-copy">'+escape(r.description||'Add details in Yetbuilt Studio.')+'</p>'+(r.area?'<p class="scene-area">'+escape(r.area)+'</p>':'')+
+    const overview=active.key==='district'
+      ?'<div class="scene-overview-heading"><h2 class="scene-title">'+escape(r.title)+'</h2></div>'
+      :'<div class="context">'+escape(r.type)+'</div><h2 class="scene-title">'+escape(r.title)+'</h2><p class="scene-copy">'+escape(r.description||'Add details in Yetbuilt Studio.')+'</p>'+(r.area?'<p class="scene-area">'+escape(r.area)+'</p>':'');
+    inspector.innerHTML=overview+
       (boundaries(r).length?'<button class="primary" data-enter-building>Explore floors</button>':'')+
       sceneRender(r)+
       (commercial?'<details class="scene-disclosure"><summary>Retail spaces <span>03</span></summary><div class="shop-list">'+shops.map((s,i)=>'<button data-shop="'+i+'">'+escape(s.title)+'<small>'+escape(s.area)+'</small></button>').join('')+'</div></details>':'')+
