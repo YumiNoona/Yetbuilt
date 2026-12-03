@@ -482,6 +482,11 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 /* Balcony views stay still in the gallery; the separate control opens their camera. */
 .room-strip img,.stage[data-view=unit] .room-strip img{transition:none}
 .brochure-link{display:flex;align-items:center;justify-content:center;gap:9px;min-height:42px;margin-top:14px;color:#e7f8f0;text-decoration:none;font-size:13px;font-weight:600;border:1px solid #ffffff4a;border-radius:24px;background:#ffffff12;transition:background-color .16s,border-color .16s}.brochure-link:hover,.brochure-link:focus-visible{background:#ffffff27;border-color:#ffffff8a}.brochure-link svg{width:16px;height:16px}
+.stage[data-view=scene] .scene-heading-row{display:flex;align-items:center;gap:11px;min-height:44px;margin:0 46px 8px 0;color:#dceee5;font-size:13px}
+.stage[data-view=scene] .scene-heading-row .scene-back{display:grid;place-items:center;flex:none;width:42px;height:42px;min-height:42px;margin:0;padding:0;border:1px solid #ffffff45;border-radius:50%;background:#ffffff12}
+.stage[data-view=scene] .scene-heading-row .scene-back svg{width:21px;height:21px}
+.stage[data-view=scene] .scene-heading-row .scene-back:hover{background:#ffffff2b}
+.scene-map [data-scene-region],.scene-map .scene-floor-hit{outline:none}
 .room-strip button:hover img{transform:none}
 .balcony-trigger{display:none}
 .stage[data-view=unit] .console:not(.is-collapsed) .balcony-trigger{position:absolute;top:24px;right:77px;z-index:2;display:grid;place-items:center;width:44px;height:44px;padding:0;border:1px solid #ffffff4a;border-radius:50%;background:#ffffff15;color:#effff6}

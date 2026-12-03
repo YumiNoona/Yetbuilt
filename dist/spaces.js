@@ -14,7 +14,8 @@
     lounge:{title:'Residents lounge',label:'The Grove',views:[['residents-lounge','Lounge interior']]},
     yoga:{title:'Yoga pavilion',label:'The Grove',views:[['yoga-deck','Garden pavilion']]},
     balconies:{title:'Private balconies',label:'Canopy Residences',views:[['balcony-5','Wraparound terrace'],['balcony-3','Garden balcony'],['balcony-2','Breakfast balcony'],['balcony-sunset','Sunset terrace']]},
-    home:{title:'Canopy Residences',label:'Living spaces',views:[['interior-3','Living & dining'],['bedroom-3','Bedroom'],['balcony-v3','Balcony'],['balcony-5','Wraparound terrace'],['balcony-3','Garden balcony'],['balcony-2','Breakfast balcony'],['balcony-sunset','Sunset terrace']]}
+    home:{title:'Canopy Residences',label:'Living spaces',views:[['interior-3','Living & dining'],['bedroom-3','Bedroom'],['balcony-v3','Balcony'],['balcony-5','Wraparound terrace'],['balcony-3','Garden balcony'],['balcony-2','Breakfast balcony'],['balcony-sunset','Sunset terrace']]},
+    groveHome:{title:'The Grove',label:'Living spaces',views:[['interior-3','Living & dining'],['bedroom-3','Bedroom'],['balcony-v3','Balcony'],['balcony-5','Terrace'],['balcony-3','Garden balcony'],['balcony-2','Breakfast balcony'],['balcony-sunset','Sunset terrace']]}
   };
   const tour=['pool','fitness','wellness','yoga','lounge','court','play','garden','cafe'];
   let current=null,viewIndex=0,touring=false,tourIndex=0,zoom=1,pan=[0,0],drag=null;

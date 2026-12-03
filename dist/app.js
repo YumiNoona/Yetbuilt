@@ -136,7 +136,8 @@ function savedLink(){
 }
 function floorHeading(){
   const back=state.view==='unit'?'plan':'tower';
-  return '<div class="floor-heading-row"><button class="floor-back" data-mode="'+back+'" aria-label="Back to '+(back==='plan'?'floor plan':'building')+'">'+icon('back')+'</button><button class="floor-select" data-op="levels" aria-label="Choose floor"><span>Floor '+pad(state.floor)+'</span>'+icon('down')+'</button><span class="heading-spacer"></span></div>';
+  const context=state.view==='plan'&&window.YetbuiltReturn;
+  return '<div class="floor-heading-row"><button class="floor-back" '+(context?'data-return-scene':'data-mode="'+back+'"')+' aria-label="Back to '+(context?context.title:back==='plan'?'floor plan':'building')+'">'+icon('back')+'</button><button class="floor-select" data-op="levels" aria-label="Choose floor"><span>Floor '+pad(state.floor)+'</span>'+icon('down')+'</button><span class="heading-spacer"></span></div>';
 }
 function measureToggle(){
   return '<div class="measurement" aria-label="Area units">'+[false,true].map(m=>'<button aria-label="'+(m?'Square metres':'Square feet')+'" data-measure="'+(m?'m':'ft')+'" aria-pressed="'+(metric===m)+'">'+(m?'m²':'ft²')+'</button>').join('')+'</div>';
@@ -153,7 +154,8 @@ function renderInspector(){
     html+='<div class="floor-panel-heading">'+floorHeading()+'<span>'+Object.keys(unitData).length+' residences on this level</span></div>'+
       '<div class="home-list-label"><span>Residence</span><div class="area-label"><span>Carpet area</span>'+measureToggle()+'</div></div>'+
       '<div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-select-unit="'+letter+'" aria-pressed="'+(letter===state.unit)+'" aria-label="Select residence '+homeId(letter)+'"><img src="'+photoPath('interior',v.bhk)+'" alt=""><span class="home-name"><strong>'+homeId(letter)+'</strong><small>'+v.bhk+(v.bhk===4?' bedrooms · combined':' bedrooms')+'</small></span><span class="home-area">'+area(v.carpet)+'</span></button>').join('')+'</div>'+
-      '<div id="unit-preview"></div><a class="brochure-link" href="assets/Canopy-Residences-brochure.pdf" download="Canopy-Residences-brochure.pdf" aria-label="Download Canopy Residences brochure">'+icon('download')+'Download brochure</a>';  }else{
+      '<div id="unit-preview"></div>'+
+      (!window.YetbuiltReturn||window.YetbuiltReturn.id==='residence'?'<a class="brochure-link" href="assets/Canopy-Residences-brochure.pdf" download="Canopy-Residences-brochure.pdf" aria-label="Download Canopy Residences brochure">'+icon('download')+'Download brochure</a>':'');  }else{
     const id=homeId(),isSaved=saved.includes(id);
     html+=floorHeading()+'<div class="inspect-head"><h2 class="section-title unit-heading">Residence '+id+'</h2><button class="icon-btn save-btn" data-op="save" aria-label="'+(isSaved?'Remove from shortlist':'Save residence')+'" title="'+(isSaved?'Remove from shortlist':'Save residence')+'" aria-pressed="'+isSaved+'">'+icon('bookmark')+'</button></div>'+
       '<div class="res-config"><span>'+icon('bed')+u.bhk+' BHK</span><label><span class="sr-only">Switch residence</span><select id="choose-unit">'+Object.keys(unitData).map(letter=>'<option '+(letter===state.unit?'selected':'')+' value="'+letter+'">'+homeId(letter)+'</option>').join('')+'</select></label></div>'+

@@ -55,12 +55,14 @@
     const commercial=r.id==='commerce'||r.id==='retail';
     if(enter&&!active.custom&&floorData[active.key]?.[r.id]){focusBuilding(r);return}
     if(enter&&focused){focused=null;sceneFloor=null;visual.querySelector('#focused-floors')?.remove();camera([0,0,active.width,active.height])}
+    const listScroll=inspector.querySelector('.scene-list')?.scrollLeft||0;
     inspector.innerHTML='<div class="context">'+escape(r.type)+'</div><h2 class="scene-title">'+escape(r.title)+'</h2><p class="scene-copy">'+escape(r.description||'Add details in Yetbuilt Studio.')+'</p>'+(r.area?'<p class="scene-area">'+escape(r.area)+'</p>':'')+
       (boundaries(r).length?'<button class="primary" data-enter-building>Explore floors</button>':'')+
       sceneRender(r)+
       (commercial?'<details class="scene-disclosure"><summary>Retail spaces <span>03</span></summary><div class="shop-list">'+shops.map((s,i)=>'<button data-shop="'+i+'">'+escape(s.title)+'<small>'+escape(s.area)+'</small></button>').join('')+'</div></details>':'')+
       '<div class="scene-list" aria-label="Explore places">'+active.regions.map((v,i)=>'<button data-scene-index="'+i+'" aria-pressed="'+(v===r)+'">'+escape(v.title)+'</button>').join('')+'</div>'+
       (active.custom?'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>':'');
+    inspector.querySelector('.scene-list').scrollLeft=listScroll;
   }
   function drawScene(project){
     active=project;focused=null;sceneFloor=null;
@@ -94,7 +96,7 @@
       }catch{showDialog('Browser storage unavailable','<p>Use Studio to import your project.</p>','custom')}
     }
     active=null;consolePanel.hidden=false;
-    title.textContent=window.YetbuiltReturn?.title||'Canopy Residences';
+    title.textContent=window.YetbuiltReturn?.projectTitle||'Canopy Residences';
     meta.innerHTML=window.YetbuiltReturn?'<span>'+escape(window.YetbuiltReturn.title)+'</span><i></i><span>Floor '+state.floor+'</span>':'<span>20 floors</span><i></i><span>97 residences</span>';
     document.querySelector('[data-project="tower"]').setAttribute('aria-pressed','true');
   }
@@ -114,6 +116,29 @@
   });
   document.addEventListener('keydown',e=>{
     if(e.target.dataset.sceneRegion&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
+  });
+  document.addEventListener('pointerover',e=>{
+    if(!active||e.pointerType==='touch')return;
+    const floor=e.target.closest('[data-scene-floor]');
+    if(floor&&focused){
+      const next=Number(floor.dataset.sceneFloor);
+      if(next!==sceneFloor){sceneFloor=next;renderBuilding(selected)}
+      return;
+    }
+    if(focused)return;
+    const region=e.target.closest('[data-scene-region]');
+    const index=e.target.closest('[data-scene-index]');
+    const next=region?active.regions.find(r=>r.id===region.dataset.sceneRegion):index?active.regions[Number(index.dataset.sceneIndex)]:null;
+    if(next&&next!==selected)activate(next,false);
+  });
+  document.addEventListener('focusin',e=>{
+    if(!active)return;
+    const floor=e.target.matches('.scene-floor-hit')?e.target:null;
+    if(floor&&focused){const next=Number(floor.dataset.sceneFloor);if(next!==sceneFloor){sceneFloor=next;renderBuilding(selected)}return}
+    if(focused)return;
+    const region=e.target.matches('[data-scene-region]')?e.target:null;
+    const next=region?active.regions.find(r=>r.id===region.dataset.sceneRegion):null;
+    if(next&&next!==selected)activate(next,false);
   });
   function camera(target){
     const svg=visual.querySelector('.scene-map svg');if(!svg)return;
@@ -153,10 +178,13 @@
   }
   function renderBuilding(r){
     const count=boundaries(r).length-1,commercial=r.id==='commerce';
-    inspector.innerHTML='<button class="scene-back" data-overview>‹ Back to '+(active.key==='community'?'community':'district')+'</button><span class="context">'+escape(r.type)+'</span><h2 class="scene-title">'+escape(r.title)+'</h2>'+
+    const levelScroll=inspector.querySelector('.scene-levels')?.scrollLeft||0;
+    const parentLabel=active.key==='district'?'Site overview':active.title;
+    inspector.innerHTML='<div class="scene-heading-row"><button class="scene-back floor-back" data-overview aria-label="Back to '+escape(parentLabel)+'">'+icon('back')+'</button><span>'+escape(parentLabel)+'</span></div><span class="context">'+escape(r.type)+'</span><h2 class="scene-title">'+escape(r.title)+'</h2>'+
       '<p class="scene-copy">'+(sceneFloor?'Floor '+sceneFloor+' · '+(commercial?'Office suites':'Residential homes'):count+' floors · Select a level on the building')+'</p>'+
       '<div class="scene-levels">'+Array.from({length:count},(_,i)=>'<button data-scene-floor="'+(i+1)+'" aria-pressed="'+(sceneFloor===i+1)+'">'+String(i+1).padStart(2,'0')+'</button>').join('')+'</div>'+
       (sceneFloor?floorSpaces(r):sceneRender(r));
+    inspector.querySelector('.scene-levels').scrollLeft=levelScroll;
     visual.querySelectorAll('[data-scene-floor]').forEach(el=>el.classList.toggle('active',Number(el.dataset.sceneFloor)===sceneFloor));
   }
   function floorSpaces(r){
@@ -181,17 +209,17 @@
     const floor=e.target.closest('[data-scene-floor]');
     if(floor&&active&&focused){sceneFloor=Number(floor.dataset.sceneFloor);renderBuilding(selected);return}
     if(e.target.closest('[data-overview]')&&active){showOverview(selected);return}
-    if(e.target.closest('[data-sample-plan]')){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,floor:sceneFloor};route('plan',sceneFloor);return}
-    const home=e.target.closest('[data-scene-home]');if(home){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,floor:sceneFloor};route('unit',sceneFloor,home.dataset.sceneHome);return}
+    if(e.target.closest('[data-sample-plan]')){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,projectTitle:active.title,floor:sceneFloor};route('plan',sceneFloor);return}
+    const home=e.target.closest('[data-scene-home]');if(home){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,projectTitle:active.title,floor:sceneFloor};route('unit',sceneFloor,home.dataset.sceneHome);return}
     if(e.target.closest('[data-enter-building]')&&selected){activate(selected);return}
   });
   document.addEventListener('keydown',e=>{
     if(e.target.matches('.scene-floor-hit')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
   });
   function sceneRender(r){
-    const key={pool:'pool',court:'court',play:'play',garden:'garden',entry:'entry',retail:'cafe',shops:'cafe',commerce:'office',residence:'home',west:'home',middle:'home',east:'home'}[r.id];
+    const key={pool:'pool',court:'court',play:'play',garden:'garden',entry:'entry',retail:'cafe',shops:'cafe',commerce:'office',residence:'home',west:'groveHome',middle:'groveHome',east:'groveHome'}[r.id];
     const tour=active.key==='community'?'<div class="amenity-actions"><button class="glass-action" data-amenity-directory>All amenities</button><button class="glass-action" data-amenity-tour>Guided tour</button></div>':'';
-    return key?'<div class="space-deck">'+YetbuiltSpaces.card(key)+'</div>'+tour:'';
+    return key?'<div class="space-deck">'+YetbuiltSpaces.card(key,key==='groveHome'?r.title:undefined)+'</div>'+tour:'';
   }
   window.addEventListener('hashchange',sync);
   sync();
