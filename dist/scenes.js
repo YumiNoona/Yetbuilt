@@ -38,11 +38,6 @@
   ];
   district.forEach(r=>r.points=sceneOutlines.district[r.id]||r.points);
   community.forEach(r=>r.points=sceneOutlines.community[r.id]||r.points);
-  const shops=[
-    {title:'Shop S01 · Corner café',description:'Corner retail concept with promenade frontage and space for a café counter.',area:'680 ft² carpet · Ground floor'},
-    {title:'Shop S02 · Daily essentials',description:'Convenience store concept with direct pedestrian access.',area:'920 ft² carpet · Ground floor'},
-    {title:'Shop S03 · Boutique',description:'Retail concept with a flexible open sales area and display frontage.',area:'540 ft² carpet · Ground floor'}
-  ];
   let active=null,selected=null,loadSequence=0,focused=null,sceneFloor=null,cameraFrame,pendingReturn=null;
   let floorData=window.YetbuiltBuildingFloors||{};
   const floorsReady=Object.keys(floorData).length?Promise.resolve():fetch('assets/building-floors.json').then(r=>r.json()).then(data=>floorData=data).catch(()=>{});
@@ -53,20 +48,15 @@
   function activate(r,enter=true){
     selected=r;
     document.querySelectorAll('[data-scene-region]').forEach(el=>el.classList.toggle('active',el.dataset.sceneRegion===r.id));
-    const commercial=r.id==='commerce'||r.id==='retail';
     if(enter&&!active.custom&&floorData[active.key]?.[r.id]){focusBuilding(r);return}
     if(enter&&focused){focused=null;sceneFloor=null;visual.querySelector('#focused-floors')?.remove();camera([0,0,active.width,active.height])}
-    const listScroll=inspector.querySelector('.scene-list')?.scrollLeft||0;
     const overview=active.key==='district'
       ?'<div class="scene-overview-heading"><h2 class="scene-title">'+escape(r.title)+'</h2></div>'
       :'<div class="context">'+escape(r.type)+'</div><h2 class="scene-title">'+escape(r.title)+'</h2><p class="scene-copy">'+escape(r.description||'Add details in Yetbuilt Studio.')+'</p>'+(r.area?'<p class="scene-area">'+escape(r.area)+'</p>':'');
     inspector.innerHTML=overview+
       (boundaries(r).length?'<button class="primary" data-enter-building>Explore floors</button>':'')+
       sceneRender(r)+
-      (commercial?'<details class="scene-disclosure"><summary>Retail spaces <span>03</span></summary><div class="shop-list">'+shops.map((s,i)=>'<button data-shop="'+i+'">'+escape(s.title)+'<small>'+escape(s.area)+'</small></button>').join('')+'</div></details>':'')+
-      '<div class="scene-list" aria-label="Explore places">'+active.regions.map((v,i)=>'<button data-scene-index="'+i+'" aria-pressed="'+(v===r)+'">'+escape(v.title)+'</button>').join('')+'</div>'+
       (active.custom?'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>':'');
-    inspector.querySelector('.scene-list').scrollLeft=listScroll;
   }
   function drawScene(project){
     active=project;focused=null;sceneFloor=null;
@@ -109,14 +99,8 @@
     if(project){window.YetbuiltReturn=null;location.hash=project.dataset.project==='tower'?'tower/12':project.dataset.project;return}
     const r=e.target.closest('[data-scene-region]');
     if(r&&active){activate(active.regions.find(v=>v.id===r.dataset.sceneRegion));return}
-    const index=e.target.closest('[data-scene-index]');
-    if(index&&active){activate(active.regions[Number(index.dataset.sceneIndex)]);return}
     const action=e.target.closest('[data-scene-action]');
     if(action){location.hash=action.dataset.sceneAction==='tower'?'tower/12':action.dataset.sceneAction;return}
-    const shop=e.target.closest('[data-shop]');
-    if(shop){
-      YetbuiltSpaces.open(Number(shop.dataset.shop)===2?'boutique':'cafe');return;
-    }
   });
   document.addEventListener('keydown',e=>{
     if(e.target.dataset.sceneRegion&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
@@ -131,8 +115,7 @@
     }
     if(focused)return;
     const region=e.target.closest('[data-scene-region]');
-    const index=e.target.closest('[data-scene-index]');
-    const next=region?active.regions.find(r=>r.id===region.dataset.sceneRegion):index?active.regions[Number(index.dataset.sceneIndex)]:null;
+    const next=region?active.regions.find(r=>r.id===region.dataset.sceneRegion):null;
     if(next&&next!==selected)activate(next,false);
   });
   document.addEventListener('focusin',e=>{
