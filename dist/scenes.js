@@ -172,7 +172,7 @@
     const floor=e.target.closest('[data-scene-floor]');
     if(floor&&focused){
       const next=Number(floor.dataset.sceneFloor);
-      if(next!==sceneFloor){sceneFloor=next;renderBuilding(selected)}
+      if(next!==sceneFloor)selectSceneFloor(next);
       return;
     }
     if(focused)return;
@@ -183,7 +183,7 @@
   document.addEventListener('focusin',e=>{
     if(!active)return;
     const floor=e.target.matches('.scene-floor-hit')?e.target:null;
-    if(floor&&focused){const next=Number(floor.dataset.sceneFloor);if(next!==sceneFloor){sceneFloor=next;renderBuilding(selected)}return}
+    if(floor&&focused){const next=Number(floor.dataset.sceneFloor);if(next!==sceneFloor)selectSceneFloor(next);return}
     if(focused)return;
     const region=e.target.matches('[data-scene-region]')?e.target:null;
     const next=region?active.regions.find(r=>r.id===region.dataset.sceneRegion):null;
@@ -214,7 +214,7 @@
   function focusBuilding(r){
     const entering=focused!==r.id;focused=r.id;
     if(entering){
-      sceneFloor=null;
+      sceneFloor=Math.ceil((boundaries(r).length-1)/2);
       const xs=r.points.map(p=>p[0]*active.width),ys=r.points.map(p=>p[1]*active.height);
       const aspect=visual.clientWidth/visual.clientHeight;
       const height=Math.min(1024,Math.max((Math.max(...ys)-Math.min(...ys))*1.25,(Math.max(...xs)-Math.min(...xs))*1.65/aspect));
@@ -226,14 +226,22 @@
     renderBuilding(r);
   }
   function renderBuilding(r){
-    const count=boundaries(r).length-1,commercial=r.id==='commerce';
-    const levelScroll=inspector.querySelector('.scene-levels')?.scrollLeft||0;
+    const count=boundaries(r).length-1;
+    if(!sceneFloor||sceneFloor>count)sceneFloor=Math.ceil(count/2);
     const parentLabel=active.key==='district'?'Site overview':active.title;
-    inspector.innerHTML='<div class="scene-heading-row"><button class="scene-back floor-back" data-overview aria-label="Back to '+escape(parentLabel)+'">'+icon('back')+'</button><span>'+escape(parentLabel)+'</span></div><span class="context">'+escape(r.type)+'</span><h2 class="scene-title">'+escape(r.title)+'</h2>'+
-      '<p class="scene-copy">'+(sceneFloor?'Floor '+sceneFloor+' · '+(commercial?'Office suites':'Residential homes'):count+' floors · Select a level on the building')+'</p>'+
-      '<div class="scene-levels">'+Array.from({length:count},(_,i)=>'<button data-scene-floor="'+(i+1)+'" aria-pressed="'+(sceneFloor===i+1)+'">'+String(i+1).padStart(2,'0')+'</button>').join('')+'</div>'+
-      (sceneFloor?floorSpaces(r):sceneRender(r));
-    inspector.querySelector('.scene-levels').scrollLeft=levelScroll;
+    inspector.innerHTML='<div class="floor-heading-row scene-floor-heading"><button class="floor-back" data-overview aria-label="Back to '+escape(parentLabel)+'">'+icon('back')+'</button><span class="floor-select scene-current-floor">Floor '+String(sceneFloor).padStart(2,'0')+'</span><span class="heading-spacer"></span></div>'+
+      '<h2 class="scene-building-name">'+escape(r.title)+'</h2>'+
+      '<label class="floor-range scene-floor-range"><span>01</span><input id="scene-level-slider" type="range" min="1" max="'+count+'" value="'+sceneFloor+'" aria-label="Select floor of '+escape(r.title)+'" style="--fill:'+((sceneFloor-1)/(count-1||1)*100)+'%"><span>'+String(count).padStart(2,'0')+'</span></label>'+
+      '<div id="scene-floor-content">'+floorSpaces(r)+'</div>';
+    visual.querySelectorAll('[data-scene-floor]').forEach(el=>el.classList.toggle('active',Number(el.dataset.sceneFloor)===sceneFloor));
+  }
+  function selectSceneFloor(next){
+    if(!focused||!selected)return;
+    const count=boundaries(selected).length-1;
+    sceneFloor=Math.max(1,Math.min(count,next));
+    const label=inspector.querySelector('.scene-current-floor');if(label)label.textContent='Floor '+String(sceneFloor).padStart(2,'0');
+    const slider=inspector.querySelector('#scene-level-slider');if(slider){slider.value=sceneFloor;slider.style.setProperty('--fill',((sceneFloor-1)/(count-1||1)*100)+'%')}
+    const content=inspector.querySelector('#scene-floor-content');if(content)content.innerHTML=floorSpaces(selected);
     visual.querySelectorAll('[data-scene-floor]').forEach(el=>el.classList.toggle('active',Number(el.dataset.sceneFloor)===sceneFloor));
   }
   function floorSpaces(r){
@@ -256,7 +264,7 @@
   document.addEventListener('click',e=>{
     if(e.target.closest('[data-return-scene]')){const context=window.YetbuiltReturn;if(context){pendingReturn=context;location.hash=context.key}return}
     const floor=e.target.closest('[data-scene-floor]');
-    if(floor&&active&&focused){sceneFloor=Number(floor.dataset.sceneFloor);renderBuilding(selected);return}
+    if(floor&&active&&focused){selectSceneFloor(Number(floor.dataset.sceneFloor));return}
     if(e.target.closest('[data-overview]')&&active){showOverview(selected);return}
     if(e.target.closest('[data-sample-plan]')){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,projectTitle:active.title,floor:sceneFloor};route('plan',sceneFloor);return}
     const home=e.target.closest('[data-scene-home]');if(home){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,projectTitle:active.title,floor:sceneFloor};route('unit',sceneFloor,home.dataset.sceneHome);return}
@@ -265,6 +273,7 @@
   document.addEventListener('keydown',e=>{
     if(e.target.matches('.scene-floor-hit')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
   });
+  document.addEventListener('input',e=>{if(e.target.id==='scene-level-slider')selectSceneFloor(Number(e.target.value))});
   function sceneRender(r){
     const key={pool:'pool',court:'court',play:'play',garden:'garden',entry:'entry',retail:'cafe',shops:'cafe',commerce:'office',residence:'home',west:'groveHome',middle:'groveHome',east:'groveHome'}[r.id];
     const tour=active.key==='community'?'<div class="amenity-actions"><button class="glass-action" data-amenity-directory>All amenities</button><button class="glass-action" data-amenity-tour>Guided tour</button></div>':'';
