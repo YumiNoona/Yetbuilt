@@ -39,13 +39,65 @@
   district.forEach(r=>r.points=sceneOutlines.district[r.id]||r.points);
   community.forEach(r=>r.points=sceneOutlines.community[r.id]||r.points);
   let active=null,selected=null,loadSequence=0,focused=null,sceneFloor=null,cameraFrame,pendingReturn=null;
+  let customStack=[],customTravel=false;
   let floorData=window.YetbuiltBuildingFloors||{};
   const floorsReady=Object.keys(floorData).length?Promise.resolve():fetch('assets/building-floors.json').then(r=>r.json()).then(data=>floorData=data).catch(()=>{});
   const title=document.querySelector('.project-title h1');
   const meta=document.querySelector('.project-meta');
   const consolePanel=document.querySelector('.console');
   const outlinePath=(points,width,height)=>points.length<3?'':'M'+points.map(p=>(p[0]*width).toFixed(1)+' '+(p[1]*height).toFixed(1)).join('L')+'Z';
+  function customGallery(){
+    if(!active?.gallery?.length)return '';
+    return '<div class="custom-gallery"><div class="custom-gallery-label">More views <span>'+active.gallery.length+'</span></div><div class="custom-gallery-strip">'+active.gallery.map((g,i)=>'<button data-custom-gallery="'+i+'" aria-label="Open '+escape(g.title)+'"><img src="'+g.image+'" alt=""><span>'+escape(g.title)+'</span></button>').join('')+'</div></div>';
+  }
+  function customBrochure(){
+    if(!active?.brochure?.data)return '';
+    return '<a class="custom-brochure" href="'+escape(active.brochure.data)+'" download="'+escape(active.brochure.name||'brochure.pdf')+'">Download brochure ↓</a>';
+  }
+  function customFacts(r){
+    const facts=[];
+    if(r.bhk)facts.push(escape(r.bhk)+' BHK');
+    for(const [key,label] of [['area','Carpet'],['balcony','Balcony'],['builtUp','Built-up'],['view','View'],['status','Status']])if(r[key])facts.push((key==='view'||key==='status'?'':label+' · ')+escape(r[key]));
+    return facts.length?'<div class="custom-facts">'+facts.map(v=>'<span>'+v+'</span>').join('')+'</div>':'';
+  }
+  function customHeader(){
+    return (customStack.length||active.sceneId!==active.rootSceneId?'<button class="custom-back" data-custom-back aria-label="Back to previous scene">'+icon('back')+' Back</button>':'')+
+      '<span class="context">'+escape(active.type||'Scene')+'</span>';
+  }
+  function openCustomScene(id,r){
+    if(customTravel||!active?.custom||!active.projectScenes.some(s=>s.id===id))return;
+    customStack.push(active.sceneId);
+    const go=()=>{customTravel=false;stage.classList.remove('custom-departing');location.hash='custom/'+encodeURIComponent(active.id)+'/'+encodeURIComponent(id)};
+    if(matchMedia('(prefers-reduced-motion:reduce)').matches||!r){go();return}
+    const path=Array.from(visual.querySelectorAll('[data-scene-region]')).find(el=>el.dataset.sceneRegion===r.id);
+    if(!path){go();return}
+    const box=path.getBBox(),aspect=visual.clientWidth/visual.clientHeight;
+    const height=Math.min(active.height,Math.max(box.height*1.55,box.width*1.55/aspect));
+    const width=Math.min(active.width,height*aspect),h=width/aspect;
+    const x=Math.max(0,Math.min(active.width-width,box.x+box.width/2-width/2));
+    const y=Math.max(0,Math.min(active.height-h,box.y+box.height/2-h/2));
+    customTravel=true;stage.classList.add('custom-departing');camera([x,y,width,h]);setTimeout(go,590);
+  }
+  function showCustomOverview(){
+    selected=null;
+    visual.querySelectorAll('[data-scene-region]').forEach(el=>el.classList.remove('active'));
+    inspector.innerHTML=customHeader()+'<h2 class="scene-title">'+escape(active.title)+'</h2>'+
+      (active.description?'<p class="scene-copy">'+escape(active.description)+'</p>':'')+
+      (active.regions.length?'<p class="custom-hint">Select a highlighted space to explore.</p>':'')+
+      customGallery()+customBrochure()+'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>';
+  }
   function activate(r,enter=true){
+    if(active.custom){
+      if(enter&&r.targetSceneId){openCustomScene(r.targetSceneId,r);return}
+      selected=r;
+      visual.querySelectorAll('[data-scene-region]').forEach(el=>el.classList.toggle('active',el.dataset.sceneRegion===r.id));
+      inspector.innerHTML=customHeader()+'<h2 class="scene-title">'+escape(r.title)+'</h2>'+
+        (r.description?'<p class="scene-copy">'+escape(r.description)+'</p>':'')+
+        customFacts(r)+
+        (r.targetSceneId?'<button class="primary" data-custom-open="'+escape(r.targetSceneId)+'">Explore '+escape(active.projectScenes.find(s=>s.id===r.targetSceneId)?.title||'scene')+'</button>':'')+
+        customGallery()+customBrochure()+'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>';
+      return;
+    }
     selected=r;
     document.querySelectorAll('[data-scene-region]').forEach(el=>el.classList.toggle('active',el.dataset.sceneRegion===r.id));
     if(enter&&!active.custom&&floorData[active.key]?.[r.id]){focusBuilding(r);return}
@@ -64,16 +116,18 @@
     document.querySelector('#caption').textContent='Select a building or amenity to explore its details.';
     consolePanel.hidden=false;
     title.textContent=project.title;
-    meta.innerHTML='<span>'+escape(project.subtitle||'Interactive view')+'</span>';
+    meta.innerHTML='<span>'+escape(project.custom?project.projectTitle:(project.subtitle||'Interactive view'))+'</span>';
     const svg='<svg viewBox="0 0 '+project.width+' '+project.height+'" preserveAspectRatio="xMidYMin slice" role="group" aria-label="'+escape(project.title)+'"><image href="'+project.image+'" width="'+project.width+'" height="'+project.height+'"/>'+
       project.regions.map(r=>'<path data-scene-region="'+escape(r.id)+'" role="button" tabindex="0" aria-label="'+escape(r.title)+'" d="'+outlinePath(r.points,project.width,project.height)+'" fill="transparent" stroke="transparent" pointer-events="all"/>').join('')+'</svg>';
     visual.innerHTML='<div class="scene-map">'+svg+'</div>';
-    if(project.regions.length){const first=project.regions.find(r=>r.id==='commerce')||project.regions[0];showOverview(first)}
+    if(project.custom){showCustomOverview();stage.classList.add('custom-arriving');setTimeout(()=>stage.classList.remove('custom-arriving'),650)}
+    else if(project.regions.length){const first=project.regions.find(r=>r.id==='commerce')||project.regions[0];showOverview(first)}
     else inspector.innerHTML='<h2 class="scene-title">'+escape(project.title)+'</h2><p class="scene-copy">Add interactive regions in Studio.</p><a href="editor.html?project='+encodeURIComponent(project.id)+'">Edit in Studio</a>';
   }
   async function sync(){
     const sequence=++loadSequence;
-    const [view,id]=location.hash.slice(1).split('/');
+    const [view,id,sceneId]=location.hash.slice(1).split('/');
+    if(view!=='custom'){customStack=[];customTravel=false}
     document.querySelectorAll('[data-project]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.project===view));
     if(view==='district'||view==='community'){
       await floorsReady;if(sequence!==loadSequence)return;
@@ -85,16 +139,24 @@
         const all=await YetbuiltStore.all();
         if(sequence!==loadSequence)return;
         const p=all.find(x=>x.id===decodeURIComponent(id));
-        if(p){drawScene({...p,custom:true});return}
+        if(p){
+          const scenes=p.scenes?.length?p.scenes:[{...p,id:'legacy',type:'Overview',gallery:[]}];
+          const rootSceneId=p.startSceneId||scenes[0].id;
+          const chosen=scenes.find(s=>s.id===decodeURIComponent(sceneId||rootSceneId))||scenes[0];
+          drawScene({...chosen,id:p.id,custom:true,sceneId:chosen.id,rootSceneId,projectTitle:p.title,projectScenes:scenes,regions:chosen.regions||[],gallery:chosen.gallery||[],brochure:p.brochure||null});return;
+        }
         showDialog('View unavailable','<p>This project is available in the browser where it was saved. Import its export file in Studio to use it here.</p>','custom');
       }catch{showDialog('Browser storage unavailable','<p>Use Studio to import your project.</p>','custom')}
     }
-    active=null;consolePanel.hidden=false;
+    active=null;customStack=[];consolePanel.hidden=false;
     title.textContent=window.YetbuiltReturn?.projectTitle||'Canopy Residences';
     meta.innerHTML=window.YetbuiltReturn?'<span>'+escape(window.YetbuiltReturn.title)+'</span><i></i><span>Floor '+state.floor+'</span>':'<span>20 floors</span><i></i><span>97 residences</span>';
     document.querySelector('[data-project="tower"]').setAttribute('aria-pressed','true');
   }
   document.addEventListener('click',e=>{
+    if(e.target.closest('[data-custom-back]')&&active?.custom){location.hash='custom/'+encodeURIComponent(active.id)+'/'+encodeURIComponent(customStack.pop()||active.rootSceneId);return}
+    const customOpen=e.target.closest('[data-custom-open]');if(customOpen&&active?.custom){openCustomScene(customOpen.dataset.customOpen,selected);return}
+    const gallery=e.target.closest('[data-custom-gallery]');if(gallery&&active?.custom){const g=active.gallery[Number(gallery.dataset.customGallery)];if(g)showDialog(g.title,'<img class="custom-gallery-full" src="'+g.image+'" alt="'+escape(g.title)+'">','gallery');return}
     const project=e.target.closest('[data-project]');
     if(project){window.YetbuiltReturn=null;location.hash=project.dataset.project==='tower'?'tower/12':project.dataset.project;return}
     const r=e.target.closest('[data-scene-region]');

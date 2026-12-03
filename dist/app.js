@@ -117,7 +117,8 @@ function route(view,floor=state.floor,unit=state.unit,room='interior',angle=0) {
 }
 function readRoute(){
   const [view,level,unit,room,angle]=location.hash.slice(1).split('/');
-  state.view=['tower','plan','unit'].includes(view)?view:'tower';
+  if(view&&!['tower','plan','unit'].includes(view)){state.view='scene';return}
+  state.view=view||'tower';
   state.floor=/^(?:[1-9]|1[0-9]|20)$/.test(level)?Number(level):12;
   unitData=YetbuiltPlans.layout(state.floor).units;
   state.unit=Object.hasOwn(unitData,unit)?unit:'A';

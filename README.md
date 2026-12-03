@@ -36,15 +36,15 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 ## Create with Studio
 
-YetBuilt includes a built-in Studio that lets you create interactive architectural projects directly in your browser.
+Yetbuilt Studio builds a complete interactive tour from your own renders.
 
-1. Open `/editor.html` and import a JPG, PNG, or WebP image.
-2. Add a **Box**, trace an **Outline**, or use **Edge Outline** to detect shapes from image contrast.
-3. Refine shapes using draggable corner handles and add names, types, and project details.
-4. Use **Floors** to trace building facades, adjust their corners, and generate individual levels.
-5. Preview your project. Studio automatically saves your work locally in the browser.
+1. Open `/editor.html` and drop in building, floor plan, interior, and amenity images. Each becomes a scene. Add more later from the scene rail.
+2. Choose **Box**, **Outline**, or **Edge assist** to mark buildings, units, shops, and amenities. Drag handles to refine the shapes. **Floors** splits a traced facade into individually selectable levels and can align bands to image edges.
+3. Select a hotspot and choose the scene it opens, or use **Add a linked render** to create and connect a new scene in one step. Add descriptions, carpet and balcony areas, bedrooms, views, and availability. A floor's destination can be applied to every floor at once.
+4. Add extra room or balcony renders to a scene's **More views** gallery. Set the opening scene and arrange the scene order.
+5. Attach a brochure PDF from the project menu if needed. **Preview tour** opens the project in the explorer. **Export project data** saves an editable JSON backup. **Download interactive tour** creates a self-contained HTML presentation with the images, hotspots, scene navigation, gallery, and brochure included.
 
-Additional tools include undo, redo, zoom, keyboard shortcuts, and editable edge-detection suggestions.
+Projects save automatically in this browser using IndexedDB. The downloaded tour can be opened or hosted without the Studio. Tools also include undo, redo, zoom, keyboard shortcuts, touch drawing, and drag-and-drop import.
 
 ## Run Locally
 
