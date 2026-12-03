@@ -173,20 +173,24 @@ function controls(zoom){
   return '<div class="controls glass '+(fullscreen?'is-fullscreen':'')+'">'+(zoom&&fullscreen?button('in','Zoom in','plus','tool')+button('out','Zoom out','minus','tool'):'')+button('expand',fullscreen?'Exit full screen':'Full screen',fullscreen?'shrink':'expand','tool')+'</div>';
 }
 function floorPath(i){
-  // Round both ends and trace a tangent through the façade’s curved front corner.
+  // Trace the projecting balcony edge, then turn around the two rounded façade corners.
   const left=437,right=1105,hi=leftEdges[i],lo=leftEdges[i+1];
   const top=cornerEdges[i],bottom=cornerEdges[i+1],end=rightEdges[i],endLo=rightEdges[i+1];
   const near=(corner,side)=>corner+.23*(side-corner);
   return [
     'M',left+12,hi+5,
-    'L',524,near(top,hi),'C',542,top+(hi-top)*.068,549,top,565,top,
+    'C',left+38,hi+1,503,near(top,hi)+4,524,near(top,hi),
+    'C',542,top+(hi-top)*.068,549,top,565,top,
     'C',580,top,590,top+(end-top)*.044,605,top+(end-top)*.074,
-    'L',right-12,end+1,'Q',right,end+1,right,end+12,
-    'L',right,endLo-12,'Q',right,endLo-1,right-12,endLo-1,
-    'L',605,bottom+(endLo-bottom)*.074,'C',590,bottom+(endLo-bottom)*.044,580,bottom,565,bottom,
+    'C',785,top+(end-top)*.23,1003,end-3,right-12,end+1,
+    'C',right-1,end+1,right,end+8,right,(end+endLo)/2,
+    'C',right,endLo-8,right-1,endLo-1,right-12,endLo-1,
+    'C',1003,endLo-3,785,bottom+(endLo-bottom)*.23,605,bottom+(endLo-bottom)*.074,
+    'C',590,bottom+(endLo-bottom)*.044,580,bottom,565,bottom,
     'C',549,bottom,542,bottom+(lo-bottom)*.068,524,near(bottom,lo),
-    'L',left+12,lo-5,'Q',left,lo-5,left,lo-12,
-    'L',left,hi+12,'Q',left,hi+5,left+12,hi+5,'Z'
+    'C',503,near(bottom,lo)+4,left+38,lo-5,left+12,lo-5,
+    'C',left+1,lo-5,left-1,lo-8,left-1,(hi+lo)/2,
+    'C',left-1,hi+8,left+1,hi+5,left+12,hi+5,'Z'
   ].join(' ');
 }
 function towerScene(){
