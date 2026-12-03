@@ -8,6 +8,7 @@
 
   function finishArrival(){
     if(!arrival)return;
+    arrival.querySelector('video')?.pause();
     arrival.remove();
     arrival=null;
     stage.classList.remove('arrival-active');
@@ -16,18 +17,23 @@
   function startArrival(){
     if(!arrival||!stage.isConnected)return;
     if(!isTowerRoute()||stage.dataset.view!=='tower'||reducedMotion.matches){finishArrival();return}
-    arrival.classList.add('is-playing');
-    const shot=arrival.querySelector('.arrival-shot');
-    shot.addEventListener('animationend',finishArrival,{once:true});
-    setTimeout(finishArrival,4100);
+    const video=arrival.querySelector('video');
+    video.addEventListener('timeupdate',()=>{
+      if(video.duration&&video.currentTime>video.duration-.38)arrival?.classList.add('is-ending');
+    });
+    video.addEventListener('ended',finishArrival,{once:true});
+    video.play().catch(finishArrival);
+    setTimeout(finishArrival,5500);
   }
 
   if(isTowerRoute()&&state.view==='tower'&&!reducedMotion.matches){
-    const arrivalImage=state.light==='night'?'assets/aerial-arrival-night.webp':'assets/aerial-arrival.webp';
+    const night=state.light==='night';
+    const arrivalImage=night?'assets/aerial-arrival-night.webp':'assets/aerial-arrival.webp';
+    const arrivalVideo=night?'assets/arrival-night.mp4':'assets/arrival-morning.mp4';
     arrival=document.createElement('div');
     arrival.className='arrival-overlay';
     arrival.setAttribute('aria-label','Arriving at Canopy Residences');
-    arrival.innerHTML='<img class="arrival-shot" src="'+arrivalImage+'" alt="" fetchpriority="high"><img class="arrival-sky" src="'+arrivalImage+'" alt="" aria-hidden="true"><div class="arrival-clouds" aria-hidden="true"></div><button class="arrival-skip glass" type="button">Skip intro</button>';
+    arrival.innerHTML='<video class="arrival-video" muted playsinline preload="auto" poster="'+arrivalImage+'" aria-hidden="true"><source src="'+arrivalVideo+'" type="video/mp4"></video><button class="arrival-skip glass" type="button">Skip intro</button>';
     stage.append(arrival);
     stage.classList.add('arrival-active');
     arrival.querySelector('.arrival-skip').addEventListener('click',finishArrival);
