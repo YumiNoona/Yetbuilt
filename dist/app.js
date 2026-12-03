@@ -333,17 +333,17 @@ async function fullMode(){
 }
 function refreshControls(){const controlsEl=$('.controls',visual);if(controlsEl)controlsEl.outerHTML=controls(true);applyZoom()}
 document.addEventListener('focusin',hoverTarget);
-visual.addEventListener('pointerover',e=>{if(state.view!=='tower')return;const hit=e.target.closest('.tower-hit');if(hit)setFloor(Number(hit.dataset.floor))});
+visual.addEventListener('pointerover',e=>{if(state.view!=='tower'||stage.classList.contains('camera-travel'))return;const hit=e.target.closest('.tower-hit');if(hit)setFloor(Number(hit.dataset.floor))});
 document.addEventListener('click',e=>{
-  const floorHit=e.target.closest('.tower-hit');if(floorHit){route('plan',Number(floorHit.dataset.floor));return}
+  const floorHit=e.target.closest('.tower-hit');if(floorHit){if(window.YetbuiltCamera)window.YetbuiltCamera.toFloor(Number(floorHit.dataset.floor));else route('plan',Number(floorHit.dataset.floor));return}
   const b=e.target.closest('button,[data-floor],[data-unit]');if(!b)return;
   const d=b.dataset;
   if(d.selectUnit){state.unit=d.selectUnit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
-  if(d.unit&&state.view==='plan'){route('unit',state.floor,d.unit);return}
+  if(d.unit&&state.view==='plan'){if(window.YetbuiltCamera)window.YetbuiltCamera.toResidence(d.unit);else route('unit',state.floor,d.unit);return}
   if(d.mode){route(d.mode);return}
   if(d.floor){route('plan',Number(d.floor));return}
   if(d.level){setFloor(Number(d.level));modal.close();return}
-  if(d.goUnit||d.unit){route('unit',state.floor,d.goUnit||d.unit);return}
+  if(d.goUnit||d.unit){if(state.view==='plan'&&window.YetbuiltCamera)window.YetbuiltCamera.toResidence(d.goUnit||d.unit);else route('unit',state.floor,d.goUnit||d.unit);return}
   if(d.photo){route('unit',state.floor,state.unit,d.photo);return}
   if(d.galleryIndex!==undefined){showGallery(Number(d.galleryIndex));return}
   if(d.renderStep){showGallery(galleryIndex+Number(d.renderStep));return}
@@ -353,7 +353,7 @@ document.addEventListener('click',e=>{
   if(d.remove && validHome(d.remove)){toggleSaved(d.remove);return}
   switch(d.op){
     case 'levels':showFloors();break;
-    case 'to-plan':route('plan');break;
+    case 'to-plan':if(window.YetbuiltCamera)window.YetbuiltCamera.toFloor(state.floor);else route('plan');break;
     case 'compare':showComparison();break;
     case 'save':toggleSaved(homeId());break;
     case 'in':case 'out':state.zoom=Math.max(1,Math.min(2,state.zoom+(d.op==='in'?.25:-.25)));applyZoom();break;
