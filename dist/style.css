@@ -536,7 +536,7 @@ dialog[data-kind=amenities] .space-card span{left:17px;bottom:16px;font-size:cla
 @media(max-width:700px){.arrival-skip{top:14px;right:14px}}
 @media(prefers-reduced-motion:reduce){.arrival-overlay{display:none}.stage.camera-arrive-plan .plan-stage,.stage.camera-arrive-unit .photo{animation:none}}
 .tower-hit{vector-effect:non-scaling-stroke;outline:none;transition:fill .18s ease,stroke .18s ease,opacity .2s ease}
-.tower-hit:is(:hover,:focus-visible,.selected){fill:url(#level-glass);stroke:#eafff3;stroke-opacity:.82;stroke-width:1.5;filter:drop-shadow(0 0 3px #ebfff953)}
+.tower-hit:is(:hover,:focus-visible,.selected){fill:url(#level-glass);stroke:#effff7;stroke-opacity:.95;stroke-width:2.3;filter:drop-shadow(0 0 4px #effff767)}
 .stage.camera-travel .tower-hit,.stage.camera-travel .floor-pointer{visibility:hidden;opacity:0;filter:none}
 .balcony-scene-strip{display:flex;grid-column:1/-1;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;touch-action:pan-x;scrollbar-width:none;padding:2px 0 5px}
 .balcony-scene-strip button{flex:0 0 calc((100% - 16px)/3);min-width:0;text-align:left;scroll-snap-align:start;color:#e9f8ed}
