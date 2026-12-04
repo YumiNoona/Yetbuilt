@@ -209,7 +209,7 @@ function frameTower(){
   const w=ratio*1024;
   // The elevation uses native image pixels. The camera moves horizontally on resize.
   const narrow=matchMedia('(max-aspect-ratio: 6/5)').matches;
-  const centre=narrow?.48:.34;
+  const centre=narrow?.48:(stage.classList.contains('arrival-active')?.5:.34);
   svg.setAttribute('viewBox',[772-centre*w,0,w,1024].join(' '));
 }
 new ResizeObserver(frameTower).observe(visual);

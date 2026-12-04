@@ -5,13 +5,24 @@
   const isTowerRoute=()=>{const view=location.hash.slice(1).split('/')[0];return !view||view==='tower'};
   let busy=false;
   let arrival=null;
+  let arrivalTimer=null;
 
-  function finishArrival(){
+  function finishArrival(pan=true){
     if(!arrival)return;
+    const svg=visual.querySelector('.tower-map');
+    const startX=svg?.viewBox.baseVal.x;
+    const width=svg?.viewBox.baseVal.width;
+    clearTimeout(arrivalTimer);
+    arrivalTimer=null;
     arrival.querySelector('video')?.pause();
     arrival.remove();
     arrival=null;
     stage.classList.remove('arrival-active');
+    if(pan&&svg&&state.view==='tower'&&!reducedMotion.matches){
+      const centre=matchMedia('(max-aspect-ratio: 6/5)').matches?.48:.34;
+      const targetX=772-centre*width;
+      animate(850,t=>svg.setAttribute('viewBox',[startX+(targetX-startX)*t,0,width,1024].join(' ')));
+    }else if(state.view==='tower')frameTower();
   }
 
   function startArrival(){
@@ -19,11 +30,12 @@
     if(!isTowerRoute()||stage.dataset.view!=='tower'||reducedMotion.matches){finishArrival();return}
     const video=arrival.querySelector('video');
     video.addEventListener('timeupdate',()=>{
-      if(video.duration&&video.currentTime>video.duration-.38)arrival?.classList.add('is-ending');
+      if(video.duration&&video.currentTime>video.duration-.55)arrival?.classList.add('is-ending');
     });
-    video.addEventListener('ended',finishArrival,{once:true});
-    video.play().catch(finishArrival);
-    setTimeout(finishArrival,5500);
+    video.addEventListener('ended',()=>finishArrival(),{once:true});
+    video.addEventListener('error',()=>finishArrival(),{once:true});
+    video.play().catch(()=>finishArrival());
+    arrivalTimer=setTimeout(()=>finishArrival(),12000);
   }
 
   if(isTowerRoute()&&state.view==='tower'&&!reducedMotion.matches){
@@ -36,7 +48,8 @@
     arrival.innerHTML='<video class="arrival-video" muted playsinline preload="auto" poster="'+arrivalImage+'" aria-hidden="true"><source src="'+arrivalVideo+'" type="video/mp4"></video><button class="arrival-skip glass" type="button">Skip intro</button>';
     stage.append(arrival);
     stage.classList.add('arrival-active');
-    arrival.querySelector('.arrival-skip').addEventListener('click',finishArrival);
+    frameTower();
+    arrival.querySelector('.arrival-skip').addEventListener('click',()=>finishArrival());
     const boot=document.querySelector('#boot');
     if(boot&&!boot.classList.contains('ready')){
       const observer=new MutationObserver(()=>{
@@ -62,7 +75,7 @@
   }
 
   async function toFloor(floor){
-    finishArrival();
+    finishArrival(false);
     if(busy)return;
     if(state.view!=='tower'||reducedMotion.matches){route('plan',floor);return}
     const world=visual.querySelector('#tower-world');
@@ -116,5 +129,5 @@
   }
 
   window.YetbuiltCamera={toFloor,toResidence,skipArrival:finishArrival};
-  window.addEventListener('hashchange',()=>{if(!isTowerRoute())finishArrival()});
+  window.addEventListener('hashchange',()=>{if(!isTowerRoute())finishArrival(false)});
 })();
