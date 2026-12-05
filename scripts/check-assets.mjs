@@ -72,6 +72,11 @@ for (const name of variants) {
     assert(!/NaN|Infinity/.test(path) && path.startsWith('M ') && path.endsWith('Z'), `Invalid ${name} floor ${floor}`);
   }
 }
+state.variant = 'canopy';
+const canopySix = heroBand(6).match(/M\s+([-\d.]+)\s+([-\d.]+)\s+C\s+[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+([-\d.]+)\s+([-\d.]+)\s+C\s+[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+([-\d.]+)\s+([-\d.]+)/);
+assert(canopySix, 'Canopy floor 6 needs a curved front and side');
+assert(Number(canopySix[2])-Number(canopySix[4])>100, 'Canopy highlight must rise toward the projecting corner');
+assert(Number(canopySix[6])-Number(canopySix[4])>70, 'Canopy highlight must bend back along the right facade');
 const outlines=JSON.parse(readFileSync(join(assets,'data','scene-outlines.json'),'utf8'));
 const bands=JSON.parse(readFileSync(join(assets,'data','building-floors.json'),'utf8'));
 assert.equal(bands.district.residence.length,21,'District residential tower needs 20 floor bands');
