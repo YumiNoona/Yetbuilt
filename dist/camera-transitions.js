@@ -31,7 +31,7 @@
     const startZoom=current?.a||1;
     const startX=current?.e||0,startY=current?.f||0;
     const view=visual.querySelector('.tower-map').viewBox.baseVal;
-    const endZoom=2.55,endX=view.x+view.width/2-cx*endZoom,endY=540-cy*endZoom;
+    const endZoom=2.55,endX=view.x+view.width/2-cx*endZoom,endY=view.y+view.height/2-cy*endZoom;
     stage.classList.add('camera-travel');
     await animate(880,t=>{
       const zoom=startZoom+(endZoom-startZoom)*t;

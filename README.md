@@ -36,7 +36,7 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 ### Image library
 
-`dist/assets` groups the served media into `heroes`, `interiors`, `balconies`, `amenities`, `commercial`, `brochures`, `fonts`, `brand`, and `data`. The six original building renders are in `source/heroes`; their optimized WebP copies power the three paired building views. The current source files are approximately 1,000–1,650 pixels tall, so the repository does not label them as native 8K renders. Higher-resolution replacements can use the same filenames and framing.
+`dist/assets` groups the served media into `heroes`, `interiors`, `balconies`, `amenities`, `commercial`, `brochures`, `fonts`, `brand`, and `data`. The six original widescreen PNG renders are in `source/heroes`; their **lossless WebP** copies power the three paired building views. The supplied source frames are about 1672 × 941 pixels, so the repository does not label them as native 12K renders. Higher-resolution replacements can use the same filenames and framing.
 
 ## Create with Studio
 

@@ -212,18 +212,16 @@ function controls(zoom){
   return '<div class="controls glass '+(fullscreen?'is-fullscreen':'')+'">'+(zoom&&fullscreen?button('in','Zoom in','plus','tool')+button('out','Zoom out','minus','tool'):'')+button('expand',fullscreen?'Exit full screen':'Full screen',fullscreen?'shrink':'expand','tool')+'</div>';
 }
 function towerScene(){
-  const v=currentHero(),w=heroWidth(v),day=heroImage(state.variant,'day'),golden=heroImage(state.variant,'golden');
+  const v=currentHero(),day=heroImage(state.variant,'day'),golden=heroImage(state.variant,'golden');
   const paths=Array.from({length:v.floors},(_,i)=>'<path class="tower-hit" d="'+heroBand(v.floors-i)+'" data-floor="'+(v.floors-i)+'" tabindex="0" role="button" aria-label="Open floor '+(v.floors-i)+'"/>').join('');
-  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice"><defs><linearGradient id="hero-fade"><stop stop-color="black"/><stop offset=".045" stop-color="white"/><stop offset=".955" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient><mask id="hero-feather" maskUnits="userSpaceOnUse"><rect x="'+v.x+'" y="0" width="'+w+'" height="1080" fill="url(#hero-fade)"/></mask><linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><rect width="6000" height="1080" fill="#25404a"/><image class="hero-atmosphere" href="'+day+'" width="1920" height="1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"/><image class="hero-atmosphere tower-golden-photo" href="'+golden+'" width="1920" height="1080" preserveAspectRatio="xMidYMid slice" aria-hidden="true"/><image href="'+day+'" x="'+v.x+'" width="'+w+'" height="1080" mask="url(#hero-feather)" aria-hidden="true"/><image class="tower-golden-photo" href="'+golden+'" x="'+v.x+'" width="'+w+'" height="1080" mask="url(#hero-feather)" aria-hidden="true"/>'+paths+
+  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice" viewBox="0 0 '+v.width+' '+v.height+'"><defs><linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><image href="'+day+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/><image class="tower-golden-photo" href="'+golden+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/>'+paths+
     '<g class="floor-pointer" aria-hidden="true"><path id="leader" fill="none" stroke="#f2fffa" stroke-width="1.4"/><circle id="anchor" r="3" fill="#fff"/><g id="callout"><rect width="61" height="35" rx="17.5" fill="#233a3d" fill-opacity=".86" stroke="#f6fff9" stroke-opacity=".6"/><text x="30.5" y="24" text-anchor="middle" fill="white"></text></g></g></g></svg><div class="light-wash" aria-hidden="true"></div>'+controls(true);
 }
 function frameTower(){
   const svg=$('.tower-map');
-  if(!svg || !visual.clientHeight)return;
-  const ratio=visual.clientWidth/visual.clientHeight;
-  const w=ratio*1080,v=currentHero();
-  const x=ratio<1.2?v.x+heroWidth(v)/2-w/2:0;
-  svg.setAttribute('viewBox',[x,0,w,1080].join(' '));
+  if(!svg)return;
+  const v=currentHero();
+  svg.setAttribute('viewBox','0 0 '+v.width+' '+v.height);
 }
 new ResizeObserver(frameTower).observe(visual);
 function markFloor(displayFloor=state.floor){
@@ -310,7 +308,7 @@ function applyZoom(){
   if(state.view==='unit'){if(state.photo.startsWith('balcony')&&window.YetbuiltBalconyUpdate)window.YetbuiltBalconyUpdate();else $('.photo',visual).style.transform='scale('+z+')';return}
   if(state.view==='tower'){
     const box=visual.querySelector('.tower-hit[data-floor="'+state.floor+'"]')?.getBBox();
-    const cx=box?box.x+box.width/2:540,cy=box?box.y+box.height/2:540;
+    const cx=box?box.x+box.width/2:currentHero().width/2,cy=box?box.y+box.height/2:currentHero().height/2;
     $('#tower-world').setAttribute('transform','translate('+(cx*(1-z))+' '+(cy*(1-z))+') scale('+z+')');
   }else{
     const box=$('.plan-stage svg'),b=$('[data-unit="'+state.unit+'"]',box).getBBox();

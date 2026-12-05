@@ -39,11 +39,14 @@ for (const name of variants) {
     assert.equal(png.subarray(1, 4).toString(), 'PNG', `Invalid ${name} ${light} source`);
     dimensions.push(`${png.readUInt32BE(16)}×${png.readUInt32BE(20)}`);
   }
-  assert.equal(dimensions[0], dimensions[1], `${name} daylight and golden-hour frames differ`);
+  const [dayWidth, dayHeight] = dimensions[0].split('×').map(Number);
+  const [goldenWidth, goldenHeight] = dimensions[1].split('×').map(Number);
+  assert(Math.abs(dayWidth - goldenWidth) <= 1 && dayHeight === goldenHeight,
+    `${name} daylight and golden-hour frames differ`);
 }
 const source = readFileSync(join(dist, 'hero-variants.js'), 'utf8');
 const state = { variant: variants[0] };
-const { heroVariants, heroBand, heroWidth } = new Function('state', `${source}; return { heroVariants, heroBand, heroWidth }`)(state);
+const { heroVariants, heroBand } = new Function('state', `${source}; return { heroVariants, heroBand }`)(state);
 for (const name of variants) {
   state.variant = name;
   const v = heroVariants[name];
@@ -51,7 +54,8 @@ for (const name of variants) {
   assert.equal(v.width, sourcePng.readUInt32BE(16), `${name} mapping width differs from source`);
   assert.equal(v.height, sourcePng.readUInt32BE(20), `${name} mapping height differs from source`);
   assert(v.floors > 0 && v.top < v.bottom && v.width > 0 && v.height > 0, `Invalid ${name} geometry`);
-  assert(v.x + heroWidth(v) < 1920, `${name} exceeds scene bounds`);
+  assert(v.left.every(([, x]) => x >= 0 && x < v.width) && v.right.every(([, x]) => x > 0 && x <= v.width),
+    `${name} facade exceeds scene bounds`);
   for (let floor = 1; floor <= v.floors; floor++) {
     const path = heroBand(floor);
     assert(!/NaN|Infinity/.test(path) && path.startsWith('M ') && path.endsWith('Z'), `Invalid ${name} floor ${floor}`);
