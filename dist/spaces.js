@@ -24,10 +24,10 @@
   async function paint(){
     const space=catalog[current],view=space.views[viewIndex];
     const request=++generation;
-    const decoded=new Image();decoded.src='assets/'+view[0]+'.webp';
+    const decoded=new Image();decoded.src=assetPath(view[0]+'.webp');
     try{await decoded.decode()}catch{}
     if(request!==generation||!current)return;
-    const body='<div class="immersive-media" aria-label="Drag to look around"><img src="assets/'+view[0]+'.webp" alt="'+safe(space.title+' · '+view[1])+'"></div>'+
+    const body='<div class="immersive-media" aria-label="Drag to look around"><img src="'+assetPath(view[0]+'.webp')+'" alt="'+safe(space.title+' · '+view[1])+'"></div>'+
       '<div class="space-hud glass"><div class="space-heading"><div><span>'+space.label+'</span><h2>'+space.title+'</h2></div><span class="space-count">'+(viewIndex+1)+' / '+space.views.length+'</span></div>'+
       '<div class="space-actions"><button data-save-space aria-pressed="'+isSaved()+'">'+(isSaved()?'Saved':'Save view')+'</button><button data-share-space>Copy link</button><span class="space-feedback" role="status"></span></div><div class="space-angles">'+space.views.map((v,i)=>'<button data-angle="'+i+'" aria-pressed="'+(i===viewIndex)+'">'+v[1]+'</button>').join('')+'</div>'+
       '<label class="space-zoom">Zoom<input type="range" min="100" max="160" value="100" aria-label="Space zoom"></label>'+
@@ -38,7 +38,7 @@
     media.addEventListener('pointerdown',e=>{if(e.button!==0)return;media.classList.add('is-dragging');drag={start:[e.clientX,e.clientY],pan:[...pan]};if(zoom===1){zoom=1.12;modal.querySelector('.space-zoom input').value=112}media.setPointerCapture(e.pointerId);e.preventDefault()});
     media.addEventListener('pointermove',e=>{if(!drag)return;pan=[Math.max(-60,Math.min(60,drag.pan[0]+(e.clientX-drag.start[0])*.2)),Math.max(-40,Math.min(40,drag.pan[1]+(e.clientY-drag.start[1])*.2))];update()});
     const stop=()=>{drag=null;media.classList.remove('is-dragging')};media.addEventListener('pointerup',stop);media.addEventListener('pointercancel',stop);
-    const preload=new Image();preload.src='assets/'+space.views[(viewIndex+1)%space.views.length][0]+'.webp';
+    const preload=new Image();preload.src=assetPath(space.views[(viewIndex+1)%space.views.length][0]+'.webp');
     modal.querySelector('.space-zoom input').oninput=e=>{zoom=Number(e.target.value)/100;update()};
   }
   function update(){const image=modal.querySelector('.immersive-media img');if(image){image.style.transform='scale('+zoom+')';image.style.transformOrigin=(50-pan[0])+'% '+(50-pan[1])+'%'}}
@@ -51,7 +51,7 @@
     list(){return Object.entries(catalog).flatMap(([key,space])=>space.views.map(([file,angle],index)=>({key,index,title:space.title,label:space.label,angle,file})))},saved(){return savedViews()},cancelPending(){generation++},
     card(key,label){
       const space=catalog[key];if(!space)return '';
-      return '<button class="space-card" data-space="'+key+'"><img src="assets/'+space.views[0][0]+'.webp" alt=""><span>'+safe(label||space.title)+'</span></button>';
+      return '<button class="space-card" data-space="'+key+'"><img src="'+assetPath(space.views[0][0]+'.webp')+'" alt=""><span>'+safe(label||space.title)+'</span></button>';
     }
   };
   document.addEventListener('click',e=>{

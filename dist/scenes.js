@@ -41,7 +41,7 @@
   let active=null,selected=null,loadSequence=0,focused=null,sceneFloor=null,cameraFrame,pendingReturn=null;
   let customStack=[],customTravel=false;
   let floorData=window.YetbuiltBuildingFloors||{};
-  const floorsReady=Object.keys(floorData).length?Promise.resolve():fetch('assets/building-floors.json').then(r=>r.json()).then(data=>floorData=data).catch(()=>{});
+  const floorsReady=Object.keys(floorData).length?Promise.resolve():fetch('assets/data/building-floors.json').then(r=>r.json()).then(data=>floorData=data).catch(()=>{});
   const title=document.querySelector('.project-title h1');
   const meta=document.querySelector('.project-meta');
   const consolePanel=document.querySelector('.console');
@@ -131,7 +131,7 @@
     document.querySelectorAll('[data-project]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.project===view));
     if(view==='district'||view==='community'){
       await floorsReady;if(sequence!==loadSequence)return;
-      drawScene({key:view,title:view==='district'?'Exchange House':'The Grove',subtitle:view==='district'?'Residential & commercial':'Three wings, one community',image:'assets/'+view+'.webp',width:1536,height:1024,regions:view==='district'?district:community});
+      drawScene({key:view,title:view==='district'?'Exchange House':'The Grove',subtitle:view==='district'?'Residential & commercial':'Three wings, one community',image:assetPath(view+'.webp'),width:1536,height:1024,regions:view==='district'?district:community});
       if(pendingReturn){const context=pendingReturn;pendingReturn=null;const r=active.regions.find(r=>r.id===context.id);if(r){activate(r);sceneFloor=context.floor;renderBuilding(r)}}return;
     }
     if(view==='custom'){
@@ -149,8 +149,8 @@
       }catch{showDialog('Browser storage unavailable','<p>Use Studio to import your project.</p>','custom')}
     }
     active=null;customStack=[];consolePanel.hidden=false;
-    title.textContent=window.YetbuiltReturn?.projectTitle||'Canopy Residences';
-    meta.innerHTML=window.YetbuiltReturn?'<span>'+escape(window.YetbuiltReturn.title)+'</span><i></i><span>Floor '+state.floor+'</span>':'<span>20 floors</span><i></i><span>97 residences</span>';
+    title.textContent=window.YetbuiltReturn?.projectTitle||currentHero().name;
+    meta.innerHTML=window.YetbuiltReturn?'<span>'+escape(window.YetbuiltReturn.title)+'</span><i></i><span>Floor '+state.floor+'</span>':'<span>'+currentHero().floors+' floors</span><i></i><span>'+heroResidenceCount(currentHero())+' residences</span>';
     document.querySelector('[data-project="tower"]').setAttribute('aria-pressed','true');
   }
   document.addEventListener('click',e=>{
@@ -248,7 +248,7 @@
     if(r.id==='commerce'){
       return '<div class="floor-spaces">'+[
         ['office','Suite A','1,200 ft²'],['office','Suite B','960 ft²'],['office','Suite C','1,450 ft²']
-      ].map(([key,label,area])=>'<button data-space="'+key+'" class="floor-space"><img src="assets/office.webp" alt=""><span>'+label+'<small>'+area+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
+      ].map(([key,label,area])=>'<button data-space="'+key+'" class="floor-space"><img src="'+assetPath('office.webp')+'" alt=""><span>'+label+'<small>'+area+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
         '<div class="space-deck">'+YetbuiltSpaces.card('office','Workspace & terrace')+'</div>';
     }
     return '<div class="floor-spaces">'+Object.entries(YetbuiltPlans.layout(sceneFloor).units).map(([letter,u])=>'<button data-scene-home="'+letter+'" class="floor-space"><img src="'+photoPath('interior',u.bhk)+'" alt=""><span>Residence '+String(sceneFloor).padStart(2,'0')+letter+'<small>'+u.bhk+' BHK · '+area(u.carpet)+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
@@ -282,6 +282,6 @@
   window.addEventListener('hashchange',sync);
   sync();
   const boot=document.querySelector('#boot');
-  const hero=new Image();hero.src='assets/tower-morning.webp';
+  const hero=new Image();hero.src=heroImage(state.variant,'day');
   Promise.allSettled([document.fonts.ready,hero.decode()]).then(()=>setTimeout(()=>{boot.classList.add('ready');setTimeout(()=>boot.remove(),650)},2300));
 })();

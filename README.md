@@ -13,26 +13,30 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 <div align="center">
 
-| Canopy Residences | The Grove |
-|:---:|:---:|
-| <img src="docs/screenshots/residential.jpg" width="100%" alt="Canopy Residences"/> | <img src="docs/screenshots/community.jpg" width="100%" alt="The Grove"/> |
-| Interactive residential exploration | Interactive community exploration |
+| Canopy Residences | Aurora Tower | Serenity |
+|:---:|:---:|:---:|
+| <img src="dist/assets/heroes/canopy-day.webp" width="220" alt="Canopy Residences daylight render"/> | <img src="dist/assets/heroes/aurora-day.webp" width="220" alt="Aurora Tower daylight render"/> | <img src="dist/assets/heroes/serenity-day.webp" width="220" alt="Serenity daylight render"/> |
+| 16 floors | 20 floors | 14 floors |
 
 </div>
 
-[Download the three-slide client pitch](docs/pitch/Yetbuilt-client-pitch.pptx).
+<div align="center"><img src="docs/screenshots/community.jpg" width="75%" alt="The Grove interactive community view"/></div>
 
 ## Explore YetBuilt
 
-- **Residential Exploration** — Explore twenty selectable floors across six furnished layouts, including joined 4 BHK residences, with 24 distinct interior renders spanning 2–5 BHK homes. Switch the tower between matching morning and blue-hour views.
+- **Residential Exploration** — Choose Canopy Residences, Aurora Tower, or Serenity. Each standalone building has paired daylight and golden-hour renders and a floor selector matched to its facade. Explore six furnished floor layouts, including joined 4 BHK residences, with 24 distinct interior renders spanning 2–5 BHK homes.
 - **Commercial Buildings** — Navigate residential and office buildings with interactive floor indicators, smooth camera transitions, and retail information.
 - **Community Spaces** — Discover three nine-floor wings, swimming pools, sports courts, play gardens, shops, and arrival areas.
-- **Camera Navigation** — Arrive from a panoramic sky view, move into the building, zoom to a selected floor, and continue from its plan into a residence. The opening follows the saved morning or night setting and can be skipped.
+- **Camera Navigation** — Select a highlighted floor, move smoothly into its plan, and continue into a residence. The opening uses a short typographic introduction; no video is loaded.
 - **Room Gallery** — Swipe horizontally through three visible thumbnails and tap to open a clean full-image view. Swipe or use arrow keys to change views.
 - **Balcony Camera** — Open seven balcony outlooks from a dedicated control, switch each between matched daylight and golden-hour renders, then adjust pan, elevation, and zoom.
 - **Shortlist & Compare** — Save residences and compare apartment areas in square feet or square metres.
 - **Project Brochure** — Download a two-page PDF from the floor plan panel for sharing.
-- **Immersive Presentation** — Enjoy elegant Sora typography, glass-style controls, animated introductions, and responsive navigation.
+- **Immersive Presentation** — Enjoy Sora typography, glass-style controls, responsive navigation, and an image-based day to golden-hour transition.
+
+### Image library
+
+`dist/assets` groups the served media into `heroes`, `interiors`, `balconies`, `amenities`, `commercial`, `brochures`, `fonts`, `brand`, and `data`. The six original building renders are in `source/heroes`; their optimized WebP copies power the three paired building views. The current source files are approximately 1,000–1,650 pixels tall, so the repository does not label them as native 8K renders. Higher-resolution replacements can use the same filenames and framing.
 
 ## Create with Studio
 
