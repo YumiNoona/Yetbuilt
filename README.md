@@ -39,6 +39,7 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 `dist/assets` groups the served media into `heroes`, `interiors`, `balconies`, `amenities`, `commercial`, `brochures`, `fonts`, `brand`, and `data`. The original widescreen PNG renders are in `source/heroes`; their **lossless WebP** copies power the paired building and site views. The supplied source frames are about 1672 × 941 pixels, so the repository does not label them as native 12K renders. Higher-resolution replacements can use the same filenames and framing.
 
 The measured site hotspots and floor bands live in `scripts/build-scene-maps.mjs`. Run `node scripts/build-scene-maps.mjs` after adjusting coordinates for a replacement render.
+Canopy's left and right balcony contours are mapped separately in `dist/hero-variants.js`. On Windows, `powershell -ExecutionPolicy Bypass -File scripts/preview-canopy-map.ps1 -Floor 15` renders a floor overlay for checking those anchors against the source image. Add `-Golden` to inspect the golden-hour frame.
 
 ## Create with Studio
 

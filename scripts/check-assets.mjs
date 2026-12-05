@@ -57,7 +57,7 @@ for(const [variant,floor] of [['serenity',14],['serenity',5],['aurora',1],['auro
 }
 const source = readFileSync(join(dist, 'hero-variants.js'), 'utf8');
 const state = { variant: variants[0] };
-const { heroVariants, heroBand } = new Function('state', `${source}; return { heroVariants, heroBand }`)(state);
+const { heroVariants, heroBand, canopyFloorContours } = new Function('state', `${source}; return { heroVariants, heroBand, canopyFloorContours }`)(state);
 for (const name of variants) {
   state.variant = name;
   const v = heroVariants[name];
@@ -73,10 +73,20 @@ for (const name of variants) {
   }
 }
 state.variant = 'canopy';
-const canopySix = heroBand(6).match(/M\s+([-\d.]+)\s+([-\d.]+)\s+C\s+[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+([-\d.]+)\s+([-\d.]+)\s+C\s+[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+[-\d.]+\s+([-\d.]+)\s+([-\d.]+)/);
-assert(canopySix, 'Canopy floor 6 needs a curved front and side');
-assert(Number(canopySix[2])-Number(canopySix[4])>100, 'Canopy highlight must rise toward the projecting corner');
-assert(Number(canopySix[6])-Number(canopySix[4])>70, 'Canopy highlight must bend back along the right facade');
+for(const part of ['left','right']){
+  const levels=canopyFloorContours[part],max=part==='left'?12:16;
+  for(let floor=1;floor<=max;floor++){
+    const upper=levels[floor],lower=levels[floor-1];
+    assert(upper.length===lower.length,`Canopy ${part} floor ${floor} has mismatched anchors`);
+    for(let i=0;i<upper.length;i++){
+      assert(upper[i][0]>=0&&upper[i][0]<=1672&&upper[i][1]>=0&&upper[i][1]<=941,`Canopy ${part} point exceeds image`);
+      const height=lower[i][1]-upper[i][1];
+      assert(height>0&&height<=80,`Canopy ${part} floor ${floor} crosses a neighbouring level`);
+    }
+  }
+}
+assert.equal((heroBand(15).match(/M /g)||[]).length,1,'Canopy upper floors must stay inside the inset volume');
+assert.equal((heroBand(6).match(/M /g)||[]).length,2,'Canopy lower floors need separate left and right regions');
 const outlines=JSON.parse(readFileSync(join(assets,'data','scene-outlines.json'),'utf8'));
 const bands=JSON.parse(readFileSync(join(assets,'data','building-floors.json'),'utf8'));
 assert.equal(bands.district.residence.length,21,'District residential tower needs 20 floor bands');
