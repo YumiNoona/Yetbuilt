@@ -59,9 +59,8 @@
     plan.style.transformOrigin=x+'% '+y+'%';
     stage.classList.add('camera-travel');
     const motion=plan.animate([{transform:'scale(1)',opacity:1},{transform:'scale(2.05)',opacity:.95}],{duration:720,easing:'cubic-bezier(.22,1,.36,1)',fill:'forwards'});
-    const bhk=unitData[unit]?.bhk;
     const next=new Image();
-    next.src=bhk?galleryFor(bhk)[0].src:'';
+    next.src=unitData[unit]?unitPhoto(unitData[unit]):'';
     await Promise.allSettled([motion.finished,Promise.race([next.decode(),new Promise(resolve=>setTimeout(resolve,1100))])]);
     if(state.view!=='plan'){stage.classList.remove('camera-travel');busy=false;return}
     stage.classList.add('camera-arrive-unit');

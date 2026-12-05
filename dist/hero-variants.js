@@ -36,11 +36,21 @@ function heroEdge(points,y){
 function heroBand(floor){
   const v=currentHero(),step=(v.bottom-v.top)/v.floors;
   const top=v.bottom-floor*step,bottom=top+step;
+  if(state.variant==='serenity'&&floor===14){
+    return 'M 792 67 Q 775 69 772 88 L 772 148 Q 772 169 794 171 L 1034 171 Q 1056 170 1057 148 L 1057 91 Q 1056 69 1034 67 Z';
+  }
+  if(state.variant==='serenity'&&floor===5){
+    return 'M 794 484 Q 774 486 773 506 L 773 546 Q 774 568 797 570 L 1032 570 Q 1057 568 1058 545 L 1058 507 Q 1057 485 1034 484 Z';
+  }
   const l1=heroEdge(v.left,top),l2=heroEdge(v.left,bottom);
-  const r1=heroEdge(v.right,top),r2=heroEdge(v.right,bottom);
+  const leftWingOnly=state.variant==='serenity'&&[13,4,3].includes(floor);
+  const r1=leftWingOnly?769:heroEdge(v.right,top);
+  const r2=leftWingOnly?769:heroEdge(v.right,bottom);
   const y1=top,y2=bottom,radius=Math.min(10,(y2-y1)*.22);
+  const curve=state.variant==='canopy'?7:state.variant==='serenity'?4:2;
   return `M ${l1+radius} ${y1+2} Q ${l1} ${y1+2} ${l1} ${y1+radius}
     L ${l2} ${y2-radius} Q ${l2} ${y2-2} ${l2+radius} ${y2-2}
-    L ${r2-radius} ${y2-2} Q ${r2} ${y2-2} ${r2} ${y2-radius}
-    L ${r1} ${y1+radius} Q ${r1} ${y1+2} ${r1-radius} ${y1+2} Z`;
+    Q ${(l2+r2)/2} ${y2-2+curve} ${r2-radius} ${y2-2} Q ${r2} ${y2-2} ${r2} ${y2-radius}
+    L ${r1} ${y1+radius} Q ${r1} ${y1+2} ${r1-radius} ${y1+2}
+    Q ${(l1+r1)/2} ${y1+2+curve} ${l1+radius} ${y1+2} Z`;
 }

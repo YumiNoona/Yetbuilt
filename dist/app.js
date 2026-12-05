@@ -43,8 +43,12 @@ const pad = n => String(n).padStart(2,'0');
 const visual = $('#visual'), inspector = $('#inspector'), modal = $('#modal');
 const stage = $('#visual-card');
 const savedVariant=stored('yetbuilt.variant','canopy');
-const savedLight=stored('yetbuilt.light','day');
-const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, cameraAngle:0,balconyScene:0,balconyHome:'',variant:heroVariants[savedVariant]?savedVariant:'canopy',light:savedLight==='golden'||savedLight==='night'?'golden':'day'};
+const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, cameraAngle:0,balconyScene:0,balconyHome:'',variant:heroVariants[savedVariant]?savedVariant:'canopy',light:'day'};
+const floorLayout=(variant,floor)=>YetbuiltFloorOverride.layout(variant,floor)||YetbuiltPlans.layout(floor);
+const floorDrawing=(variant,floor)=>YetbuiltFloorOverride.drawing(variant,floor)||YetbuiltPlans.drawing(floor);
+const floorKind=()=>YetbuiltFloorOverride.layout(state.variant,state.floor)?.kind;
+const floorLimit=()=>window.YetbuiltReturn?.key?window.YetbuiltBuildingFloors?.[window.YetbuiltReturn.key]?.[window.YetbuiltReturn.id]?.length-1||currentHero().floors:currentHero().floors;
+const commercialUnit=u=>u?.type==='Retail'||u?.type==='Office suite';
 const rooms = {interior:'Living room', bedroom:'Bedroom', balcony:'Balcony'};
 const roomLabels={...rooms,balconySunset:'Sunset balcony'};
 const balconyScenes=[
@@ -58,7 +62,7 @@ const balconyScenes=[
 ];
 function assetPath(file){
   const name=file.replace(/^assets\//,'');
-  const category=/^balcony-/.test(name)?'balconies':/^(?:view-|bedroom-|interior-)/.test(name)?'interiors':/^(?:office|office-terrace|meeting-room|cafe|boutique)\.webp$/.test(name)?'commercial':/^(?:community|district)\.webp$/.test(name)?'heroes':'amenities';
+  const category=/^balcony-/.test(name)?'balconies':/^(?:view-|bedroom-|interior-)/.test(name)?'interiors':/^(?:office|office-terrace|meeting-room|cafe|boutique)\.webp$/.test(name)?'commercial':/^(?:community|district)(?:-(?:day|golden))?\.webp$/.test(name)?'heroes':'amenities';
   return 'assets/'+category+'/'+name;
 }
 const validHome = id => typeof id==='string' && /^(?:0[1-9]|1[0-9]|20)[A-F]$/.test(id) && Object.hasOwn(YetbuiltPlans.layout(Number(id.slice(0,2))).units,id[2]);
@@ -81,7 +85,6 @@ function syncLight(){
 let lightShiftTimer;
 lightToggle.onclick=()=>{
   state.light=state.light==='golden'?'day':'golden';
-  persist('yetbuilt.light',state.light);
   syncLight();
   stage.classList.remove('light-shifting');
   void stage.offsetWidth;
@@ -97,7 +100,13 @@ variantSwitch.setAttribute('role','group');
 variantSwitch.setAttribute('aria-label','Choose building');
 variantSwitch.innerHTML=heroOrder.map(id=>'<button type="button" data-hero="'+id+'" aria-pressed="false">'+(id==='canopy'?'Canopy':id==='aurora'?'Aurora':'Serenity')+'</button>').join('');
 $('.project-title').append(variantSwitch);
-function heroResidenceCount(v){return Array.from({length:v.floors},(_,i)=>Object.keys(YetbuiltPlans.layout(i+1).units).length).reduce((a,b)=>a+b,0)}
+function heroResidenceCount(v){
+  const variant=heroOrder.find(id=>heroVariants[id]===v);
+  return Array.from({length:v.floors},(_,i)=>{
+    const floor=floorLayout(variant,i+1);
+    return floor.kind==='retail'||floor.kind==='office'?0:Object.keys(floor.units).length;
+  }).reduce((a,b)=>a+b,0);
+}
 function syncHeroChrome(){
   const v=currentHero();
   stage.dataset.variant=state.variant;
@@ -115,6 +124,9 @@ variantSwitch.addEventListener('click',async e=>{
     try{await image.decode()}catch{}
   }));
   state.variant=id;state.floor=Math.min(state.floor,currentHero().floors);state.zoom=1;
+  state.light='day';syncLight();
+  unitData=floorLayout(state.variant,state.floor).units;
+  if(!unitData[state.unit])state.unit='A';
   persist('yetbuilt.variant',id);
   history.replaceState(null,'',address('tower',state.floor));
   stage.classList.remove('hero-changing');void stage.offsetWidth;
@@ -132,7 +144,19 @@ function photoPath(room,bhk) {
   if(bhk===4){if(room==='interior')return assetPath('view-4-living.webp');if(room==='bedroom')return assetPath('view-4-suite.webp')}
   return assetPath(room+'-'+bhk+'.webp');
 }
+function unitPhoto(u){return u.photo?assetPath(u.photo):photoPath('interior',u.bhk)}
 function galleryFor(bhk){
+  const u=unitData[state.unit];
+  if(u?.type==='Penthouse'||u?.type==='Duplex'){
+    const views=u.type==='Penthouse'?
+      [['view-5-living.webp','Grand living'],['view-5-suite.webp','Principal suite'],['view-5-grand-dining.webp','Dining'],['view-5-terrace-room.webp','Terrace lounge']]:
+      [['view-5-terrace-room.webp','Terrace lounge'],['view-5-living.webp','Grand living'],['view-5-entertainment.webp','Upper lounge'],['view-5-suite.webp','Principal suite']];
+    return views.map(([file,title],i)=>({src:assetPath(file),title,room:'interior',angle:i+1})).concat({src:photoPath('balcony',5),title:'Balcony',room:'balcony',angle:0});
+  }
+  if(commercialUnit(u))return (u.type==='Retail'?
+    [['cafe.webp','Retail interior'],['boutique.webp','Shop floor']]:
+    [['office.webp','Workspace'],['meeting-room.webp','Meeting room'],['office-terrace.webp','Terrace']]
+  ).map(([file,title],i)=>({src:assetPath(file),title,room:'interior',angle:i+1}));
   const balconyRoom=state.photo==='balconySunset'?'balconySunset':'balcony';
   return collectionFor(bhk).map(([file,title],i)=>({src:assetPath('view-'+bhk+'-'+file+'.webp'),title,room:'interior',angle:i+1})).concat({src:photoPath(balconyRoom,bhk),title:'Balcony',room:balconyRoom,angle:0});
 }
@@ -157,13 +181,13 @@ function readRoute(){
   const [view,level,unit,room,angle]=location.hash.slice(1).split('/');
   if(view&&!['tower','plan','unit'].includes(view)){state.view='scene';return}
   state.view=view||'tower';
-  state.floor=/^(?:[1-9]|1[0-9]|20)$/.test(level)?Math.min(Number(level),currentHero().floors):Math.min(12,currentHero().floors);
-  unitData=YetbuiltPlans.layout(state.floor).units;
+  state.floor=/^(?:[1-9]|1[0-9]|20)$/.test(level)?Math.min(Number(level),floorLimit()):Math.min(12,floorLimit());
+  unitData=floorLayout(state.variant,state.floor).units;
   state.unit=Object.hasOwn(unitData,unit)?unit:'A';
   const balconyHome=pad(state.floor)+state.unit;
   if(state.balconyHome!==balconyHome){state.balconyHome=balconyHome;state.balconyScene=(state.floor*3+state.unit.charCodeAt(0))%balconyScenes.length}
   state.photo=Object.hasOwn(roomLabels,room)?room:'interior';
-  state.cameraAngle=/^\d+$/.test(angle||'')?Math.min(collectionFor(unitData[state.unit].bhk).length,Number(angle)):0;
+  state.cameraAngle=/^\d+$/.test(angle||'')?Math.min(galleryFor(unitData[state.unit].bhk).length,Number(angle)):0;
   state.zoom=1;
   render();
 }
@@ -183,23 +207,26 @@ function measureToggle(){
 }
 function renderInspector(){
   const u=unitData[state.unit];
+  const kind=floorKind(),isCommercial=kind==='retail'||kind==='office';
+  const levelName=kind==='penthouse'?'Villa penthouse':kind==='duplex'?'Duplex 5 BHK':kind==='retail'?'Retail promenade':kind==='office'?'Office suites':'';
   let html='';
   if(state.view==='tower'){
     html+=floorHeading()+'<label class="floor-range"><span>01</span><input id="level-slider" aria-label="Selected floor" type="range" min="1" max="'+currentHero().floors+'" value="'+state.floor+'"><span>'+pad(currentHero().floors)+'</span></label>'+
+      (levelName?'<p class="floor-identity">'+levelName+'</p>':'')+
       '<div class="floor-preview" id="floor-preview" role="img" aria-label="Floor '+pad(state.floor)+' plan preview"></div>'+
-      '<button class="primary" data-op="to-plan">'+icon('plan')+'Explore floor plan</button>'+
+      '<button class="primary" data-op="to-plan">'+icon('plan')+'Explore '+(isCommercial?'space':'floor')+' plan</button>'+
       (saved.length?'<div class="inspect-bar saved-panel-link">'+savedLink()+'</div>':'');
   }else if(state.view==='plan'){
-    html+='<div class="floor-panel-heading">'+floorHeading()+'<span>'+Object.keys(unitData).length+' residences on this level</span></div>'+
-      '<div class="home-list-label"><span>Residence</span><div class="area-label"><span>Carpet area</span>'+measureToggle()+'</div></div>'+
-      '<div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-select-unit="'+letter+'" aria-pressed="'+(letter===state.unit)+'" aria-label="Select residence '+homeId(letter)+'"><img src="'+photoPath('interior',v.bhk)+'" alt=""><span class="home-name"><strong>'+homeId(letter)+'</strong><small>'+v.bhk+(v.bhk===4?' bedrooms · combined':' bedrooms')+'</small></span><span class="home-area">'+area(v.carpet)+'</span></button>').join('')+'</div>'+
+    html+='<div class="floor-panel-heading">'+floorHeading()+'<span>'+(levelName||Object.keys(unitData).length+' residences on this level')+'</span></div>'+
+      '<div class="home-list-label"><span>'+(isCommercial?'Space':'Residence')+'</span><div class="area-label"><span>Carpet area</span>'+measureToggle()+'</div></div>'+
+      '<div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-select-unit="'+letter+'" aria-pressed="'+(letter===state.unit)+'" aria-label="Select '+(v.title||'residence '+homeId(letter))+'"><img src="'+unitPhoto(v)+'" alt=""><span class="home-name"><strong>'+(v.title||homeId(letter))+'</strong><small>'+(v.type||v.bhk+(v.bhk===4?' bedrooms · combined':' bedrooms'))+'</small></span><span class="home-area">'+area(v.carpet)+'</span></button>').join('')+'</div>'+
       '<div id="unit-preview"></div>'+
       (state.variant==='canopy'&&(!window.YetbuiltReturn||window.YetbuiltReturn.id==='residence')?'<a class="brochure-link" href="assets/brochures/Canopy-Residences-brochure.pdf" download="Canopy-Residences-brochure.pdf" aria-label="Download Canopy Residences brochure">'+icon('download')+'Download brochure</a>':'');  }else{
     const id=homeId(),isSaved=saved.includes(id);
-    html+=floorHeading()+'<div class="inspect-head"><h2 class="section-title unit-heading">Residence '+id+'</h2><button class="icon-btn save-btn" data-op="save" aria-label="'+(isSaved?'Remove from shortlist':'Save residence')+'" title="'+(isSaved?'Remove from shortlist':'Save residence')+'" aria-pressed="'+isSaved+'">'+icon('bookmark')+'</button></div>'+
-      '<div class="res-config"><span>'+icon('bed')+u.bhk+' BHK</span><label><span class="sr-only">Switch residence</span><select id="choose-unit">'+Object.keys(unitData).map(letter=>'<option '+(letter===state.unit?'selected':'')+' value="'+letter+'">'+homeId(letter)+'</option>').join('')+'</select></label></div>'+
+    html+=floorHeading()+'<div class="inspect-head"><h2 class="section-title unit-heading">'+(u.title||'Residence '+id)+'</h2>'+(isCommercial?'':'<button class="icon-btn save-btn" data-op="save" aria-label="'+(isSaved?'Remove from shortlist':'Save residence')+'" title="'+(isSaved?'Remove from shortlist':'Save residence')+'" aria-pressed="'+isSaved+'">'+icon('bookmark')+'</button>')+'</div>'+
+      '<div class="res-config"><span>'+(isCommercial?u.type:icon('bed')+u.bhk+' BHK')+'</span><label><span class="sr-only">Switch '+(isCommercial?'space':'residence')+'</span><select id="choose-unit">'+Object.keys(unitData).map(letter=>'<option '+(letter===state.unit?'selected':'')+' value="'+letter+'">'+(unitData[letter].title||homeId(letter))+'</option>').join('')+'</select></label></div>'+
       '<div class="mix-heading"><h3>Areas</h3>'+measureToggle()+'</div>'+
-      '<dl class="residence-facts"><dt>RERA carpet</dt><dd>'+area(u.carpet)+'</dd><dt>Balcony</dt><dd>'+area(u.balcony)+'</dd><dt>Built-up</dt><dd>'+area(u.built)+'</dd></dl>'+
+      '<dl class="residence-facts"><dt>'+(isCommercial?'Carpet area':'RERA carpet')+'</dt><dd>'+area(u.carpet)+'</dd>'+(u.balcony?'<dt>'+(isCommercial?'Terrace':'Balcony')+'</dt><dd>'+area(u.balcony)+'</dd>':'')+'<dt>Built-up</dt><dd>'+area(u.built)+'</dd></dl>'+
       '<div class="mix-heading room-head"><h3>Room views</h3><span class="room-count">'+galleryFor(u.bhk).length+' views</span></div><div class="room-strip" aria-label="Swipe through room views">'+galleryFor(u.bhk).map((item,i)=>'<button data-gallery-index="'+i+'" aria-label="Enlarge '+item.title+'" aria-pressed="'+(selectedGalleryIndex(u.bhk)===i)+'"><img src="'+item.src+'" loading="lazy" alt=""><span>'+item.title+'</span></button>').join('')+'</div>'+
       '';
   }
@@ -230,8 +257,9 @@ function markFloor(displayFloor=state.floor){
   $$('.tower-hit',visual).forEach(n=>n.classList.toggle('selected',Number(n.dataset.floor)===displayFloor));
   const preview=$('#floor-preview',inspector);
   if(preview&&preview.dataset.floor!==String(displayFloor)){
-    if(!floorPreviewCache.has(displayFloor))floorPreviewCache.set(displayFloor,YetbuiltPlans.drawing(displayFloor));
-    preview.innerHTML=floorPreviewCache.get(displayFloor);
+    const key=state.variant+':'+displayFloor;
+    if(!floorPreviewCache.has(key))floorPreviewCache.set(key,floorDrawing(state.variant,displayFloor));
+    preview.innerHTML=floorPreviewCache.get(key);
     preview.dataset.floor=String(displayFloor);
     preview.setAttribute('aria-label','Floor '+pad(displayFloor)+' plan preview');
     const plan=preview.querySelector('svg');
@@ -240,6 +268,13 @@ function markFloor(displayFloor=state.floor){
   }
   const floorLabel=$('.floor-select span',inspector);
   if(floorLabel)floorLabel.textContent='Floor '+pad(displayFloor);
+  const kind=YetbuiltFloorOverride.layout(state.variant,displayFloor)?.kind;
+  const name=kind==='penthouse'?'Villa penthouse':kind==='duplex'?'Duplex 5 BHK':kind==='retail'?'Retail promenade':kind==='office'?'Office suites':'';
+  let identity=$('.floor-identity',inspector);
+  if(name&&!identity){$('.floor-range',inspector)?.insertAdjacentHTML('afterend','<p class="floor-identity"></p>');identity=$('.floor-identity',inspector)}
+  if(identity){identity.textContent=name;identity.hidden=!name}
+  const explore=$('[data-op="to-plan"]',inspector);
+  if(explore)explore.innerHTML=icon('plan')+'Explore '+(kind==='retail'||kind==='office'?'space':'floor')+' plan';
   const selected=visual.querySelector('.tower-hit[data-floor="'+displayFloor+'"]');
   const box=selected?.getBBox();
   if(!box)return;
@@ -247,12 +282,12 @@ function markFloor(displayFloor=state.floor){
   leader.setAttribute('d','M'+x+' '+y+'h37');
   $('#anchor').setAttribute('cx',x);$('#anchor').setAttribute('cy',y);
   $('#callout').setAttribute('transform','translate('+(x+37)+' '+(y-17.5)+')');
-  $('#callout text').textContent=pad(displayFloor);
+  $('#callout text').textContent=state.variant==='serenity'&&displayFloor===14?'PH':pad(displayFloor);
   $('#level-slider').style.setProperty('--fill',((state.floor-1)/(currentHero().floors-1)*100)+'%');
 }
 function setFloor(floor){
-  if(!Number.isInteger(floor)||floor<1||floor>currentHero().floors||state.floor===floor)return;
-  state.floor=floor;unitData=YetbuiltPlans.layout(floor).units;if(!unitData[state.unit])state.unit='A';
+  if(!Number.isInteger(floor)||floor<1||floor>floorLimit()||state.floor===floor)return;
+  state.floor=floor;unitData=floorLayout(state.variant,floor).units;if(!unitData[state.unit])state.unit='A';
   history.replaceState(null,'',address(state.view,floor,state.unit,state.photo));
   if(state.view==='tower'){
     $('.floor-select span',inspector).textContent='Floor '+pad(floor);
@@ -264,7 +299,7 @@ function updatePlan(){
   const u=unitData[state.unit];
   $$('[data-unit]',visual).forEach(el=>{const on=el.dataset.unit===state.unit;el.classList.toggle('is-active',on);el.setAttribute('aria-pressed',on)});
   $$('.unit-option',inspector).forEach(el=>{const on=el.dataset.selectUnit===state.unit;el.classList.toggle('on',on);el.setAttribute('aria-pressed',on)});
-  $('#unit-preview').innerHTML='<button class="primary" data-go-unit="'+state.unit+'">View residence '+homeId()+'</button>';
+  $('#unit-preview').innerHTML='<button class="primary" data-go-unit="'+state.unit+'">View '+(unitData[state.unit].title||'residence '+homeId())+'</button>';
 }function hoverTarget(e){
   const unit=e.target.closest('[data-unit],[data-go-unit]');
   if(state.view==='plan'&&unit){
@@ -278,14 +313,14 @@ function render(){
   stage.dataset.view=state.view;
   syncHeroChrome();
   if(state.view==='tower'){visual.innerHTML=towerScene();frameTower()}
-  else if(state.view==='plan')visual.innerHTML='<div class="plan-stage">'+YetbuiltPlans.drawing(state.floor)+'</div>'+controls(true);
+  else if(state.view==='plan')visual.innerHTML='<div class="plan-stage">'+floorDrawing(state.variant,state.floor)+'</div>'+controls(true);
   else {
     const bhk=unitData[state.unit].bhk;
-    const chosen=state.cameraAngle?collectionFor(bhk)[state.cameraAngle-1]:null;
-    const src=chosen?assetPath('view-'+bhk+'-'+chosen[0]+'.webp'):state.photo==='interior'?galleryFor(bhk)[0].src:photoPath(state.photo,bhk);
+    const views=galleryFor(bhk);
+    const src=state.cameraAngle?views[state.cameraAngle-1]?.src||views[0].src:state.photo==='interior'||commercialUnit(unitData[state.unit])?views[0].src:photoPath(state.photo,bhk);
     // Keep the current photograph visible while the requested room decodes.
     const next=new Image();
-    next.alt=roomLabels[state.photo]+' view for '+unitData[state.unit].bhk+' BHK';
+    next.alt=commercialUnit(unitData[state.unit])?unitData[state.unit].title+' view':roomLabels[state.photo]+' view for '+unitData[state.unit].bhk+' BHK';
     next.className='photo';
     next.src=src;
     if(previous!=='unit'||!$('.photo',visual)){
@@ -323,7 +358,7 @@ function showDialog(title,body,kind){
   if(!modal.open)modal.showModal();
 }
 function showFloors(){
-  const buttons=Array.from({length:currentHero().floors},(_,i)=>'<button class="floor-key" data-level="'+(i+1)+'" aria-pressed="'+(i+1===state.floor)+'" aria-label="Select floor '+(i+1)+'">'+pad(i+1)+'</button>');
+  const buttons=Array.from({length:floorLimit()},(_,i)=>'<button class="floor-key" data-level="'+(i+1)+'" aria-pressed="'+(i+1===state.floor)+'" aria-label="Select floor '+(i+1)+'">'+pad(i+1)+'</button>');
   showDialog('Choose a floor','<div class="floor-keys">'+buttons.join('')+'</div>','floors');
 }
 function showGallery(index){

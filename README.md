@@ -20,13 +20,13 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 </div>
 
-<div align="center"><img src="docs/screenshots/community.jpg" width="75%" alt="The Grove interactive community view"/></div>
+<div align="center"><img src="dist/assets/heroes/community-day.webp" width="75%" alt="The Grove courtyard view"/></div>
 
 ## Explore YetBuilt
 
-- **Residential Exploration** — Choose Canopy Residences, Aurora Tower, or Serenity. Each standalone building has paired daylight and golden-hour renders and a floor selector matched to its facade. Explore six furnished floor layouts, including joined 4 BHK residences, with 24 distinct interior renders spanning 2–5 BHK homes.
-- **Commercial Buildings** — Navigate residential and office buildings with interactive floor indicators, smooth camera transitions, and retail information.
-- **Community Spaces** — Discover three nine-floor wings, swimming pools, sports courts, play gardens, shops, and arrival areas.
+- **Residential Exploration** — Choose Canopy Residences, Aurora Tower, or Serenity. Each standalone building opens in daylight, with a matched golden-hour view and floor selector. Serenity includes a villa penthouse and duplex 5 BHK. Explore six furnished floor layouts, including joined 4 BHK residences, with 24 distinct interior renders spanning 2–5 BHK homes.
+- **Commercial Buildings** — Navigate Aurora Tower's retail and office levels beneath its homes, or explore Exchange House and its promenade in paired daylight and golden-hour views.
+- **Community Spaces** — Discover two nine-floor wings, swimming pools, sports courts, play gardens, shops, and shared landscape in paired daylight and golden-hour views.
 - **Camera Navigation** — Select a highlighted floor, move smoothly into its plan, and continue into a residence. The opening uses a short typographic introduction; no video is loaded.
 - **Room Gallery** — Swipe horizontally through three visible thumbnails and tap to open a clean full-image view. Swipe or use arrow keys to change views.
 - **Balcony Camera** — Open seven balcony outlooks from a dedicated control, switch each between matched daylight and golden-hour renders, then adjust pan, elevation, and zoom.
@@ -36,7 +36,9 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 ### Image library
 
-`dist/assets` groups the served media into `heroes`, `interiors`, `balconies`, `amenities`, `commercial`, `brochures`, `fonts`, `brand`, and `data`. The six original widescreen PNG renders are in `source/heroes`; their **lossless WebP** copies power the three paired building views. The supplied source frames are about 1672 × 941 pixels, so the repository does not label them as native 12K renders. Higher-resolution replacements can use the same filenames and framing.
+`dist/assets` groups the served media into `heroes`, `interiors`, `balconies`, `amenities`, `commercial`, `brochures`, `fonts`, `brand`, and `data`. The original widescreen PNG renders are in `source/heroes`; their **lossless WebP** copies power the paired building and site views. The supplied source frames are about 1672 × 941 pixels, so the repository does not label them as native 12K renders. Higher-resolution replacements can use the same filenames and framing.
+
+The measured site hotspots and floor bands live in `scripts/build-scene-maps.mjs`. Run `node scripts/build-scene-maps.mjs` after adjusting coordinates for a replacement render.
 
 ## Create with Studio
 

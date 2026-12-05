@@ -26,12 +26,14 @@ for (const entry of readdirSync(dist, { withFileTypes: true })) {
     assert(existsSync(join(assets, match[1])), `${entry.name}: missing assets/${match[1]}`);
   }
   for (const match of content.matchAll(/['"]([\w-]+\.webp)['"]/g)) {
+    if (match[1].startsWith('-')) continue;
     assert.equal(byName.get(match[1])?.length, 1, `${entry.name}: missing or duplicate ${match[1]}`);
   }
 }
 
 const variants = ['canopy', 'aurora', 'serenity'];
-for (const name of variants) {
+const sceneVariants = ['district', 'community'];
+for (const name of [...variants, ...sceneVariants]) {
   const dimensions = [];
   for (const light of ['day', 'golden']) {
     assert(existsSync(join(assets, 'heroes', `${name}-${light}.webp`)), `Missing ${name} ${light} render`);
@@ -43,6 +45,15 @@ for (const name of variants) {
   const [goldenWidth, goldenHeight] = dimensions[1].split('×').map(Number);
   assert(Math.abs(dayWidth - goldenWidth) <= 1 && dayHeight === goldenHeight,
     `${name} daylight and golden-hour frames differ`);
+}
+const overrides = new Function(readFileSync(join(dist, 'floor-overrides.js'), 'utf8')+'; return YetbuiltFloorOverride')();
+assert.equal(overrides.layout('serenity',14).units.A.title,'Villa penthouse');
+assert.equal(overrides.layout('serenity',5).units.A.title,'Duplex 5 BHK');
+assert.equal(overrides.layout('aurora',1).kind,'retail');
+assert.equal(overrides.layout('aurora',5).kind,'office');
+assert.equal(overrides.layout('aurora',6),null);
+for(const [variant,floor] of [['serenity',14],['serenity',5],['aurora',1],['aurora',5]]){
+  assert(overrides.drawing(variant,floor).includes('data-unit='),`Missing ${variant} floor ${floor} hotspots`);
 }
 const source = readFileSync(join(dist, 'hero-variants.js'), 'utf8');
 const state = { variant: variants[0] };
@@ -61,4 +72,19 @@ for (const name of variants) {
     assert(!/NaN|Infinity/.test(path) && path.startsWith('M ') && path.endsWith('Z'), `Invalid ${name} floor ${floor}`);
   }
 }
-console.log(`Checked ${assetFiles.length} organized assets and ${variants.length} paired building maps.`);
+const outlines=JSON.parse(readFileSync(join(assets,'data','scene-outlines.json'),'utf8'));
+const bands=JSON.parse(readFileSync(join(assets,'data','building-floors.json'),'utf8'));
+assert.equal(bands.district.residence.length,21,'District residential tower needs 20 floor bands');
+assert.equal(bands.district.commerce.length,6,'Exchange House needs 5 floor bands');
+assert.equal(bands.community.west.length,10,'West wing needs 9 floor bands');
+assert.equal(bands.community.east.length,10,'East wing needs 9 floor bands');
+for(const scene of sceneVariants){
+  for(const [id,polygon] of Object.entries(outlines[scene])){
+    assert(polygon.length>=3 && polygon.every(([x,y])=>x>=0&&x<=1&&y>=0&&y<=1),`${scene} ${id} outline exceeds the image`);
+  }
+  for(const [id,lines] of Object.entries(bands[scene])){
+    assert(outlines[scene][id]?.length>=3,`${scene} ${id} has no clickable outline`);
+    assert(lines.length>=2 && lines.every(line=>line.length>=2&&line.every(([x,y])=>x>=0&&x<=1&&y>=0&&y<=1)),`${scene} ${id} has invalid floors`);
+  }
+}
+console.log(`Checked ${assetFiles.length} organized assets, ${variants.length} building maps, and ${sceneVariants.length} site maps.`);

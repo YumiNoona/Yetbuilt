@@ -441,6 +441,8 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 /* Each daylight and golden-hour pair shares a calibrated facade map. */
 .tower-golden-photo{opacity:0;transition:opacity 1.15s cubic-bezier(.4,0,.18,1);pointer-events:none}
 .stage[data-light=golden] .tower-golden-photo{opacity:1}
+.scene-golden-photo{opacity:0;transition:opacity 1.15s cubic-bezier(.4,0,.18,1);pointer-events:none}
+.stage[data-light=golden] .scene-golden-photo{opacity:1}
 .stage.hero-changing .tower-map{animation:hero-change .62s cubic-bezier(.22,1,.36,1) both}
 @keyframes hero-change{from{opacity:.42;transform:scale(1.018)}to{opacity:1;transform:scale(1)}}
 .variant-switch{display:inline-flex;gap:3px;margin-top:17px;padding:4px;border-radius:26px;pointer-events:auto;text-shadow:none}
@@ -459,6 +461,8 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 .stage-header .light-toggle{position:absolute;right:var(--gutter);top:24px;width:44px;height:44px;padding:0;display:grid;place-items:center;border-radius:50%;pointer-events:auto;color:#f4fff9}
 .stage-header .light-toggle svg{width:21px;height:21px}
 .stage:not([data-view=tower]) .light-toggle{display:none}
+.stage[data-view=scene][data-scene-lighting=paired] .light-toggle{display:grid}
+.floor-identity{margin:4px 0 12px;color:#eafbf1;font-size:13px;font-weight:600;letter-spacing:.01em}
 .light-toggle:hover{background:#ffffff3a}
 
 /* A single circular fullscreen control at rest; a vertical stack in full screen. */

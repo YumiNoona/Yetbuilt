@@ -8,7 +8,7 @@
     court:{title:'Sports court',label:'The Grove',views:[['sports-court','Court level'],['garden-walk','Garden paths']]},
     play:{title:'Play garden',label:'The Grove',views:[['play-garden','Play space'],['garden-walk','Shaded paths']]},
     garden:{title:'Central gardens',label:'The Grove',views:[['garden-walk','Garden walk'],['pool-deck','Pool connection']]},
-    entry:{title:'Arrival court',label:'The Grove',views:[['community','Community arrival'],['garden-walk','Garden approach']]},
+    entry:{title:'Garden pavilion',label:'The Grove',views:[['community-day','Courtyard arrival'],['garden-walk','Garden approach']]},
     fitness:{title:'Fitness studio',label:'The Grove',views:[['fitness-studio','Training floor']]},
     wellness:{title:'Wellness spa',label:'The Grove',views:[['wellness-spa','Spa retreat']]},
     lounge:{title:'Residents lounge',label:'The Grove',views:[['residents-lounge','Lounge interior']]},
