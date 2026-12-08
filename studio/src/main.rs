@@ -1,7 +1,7 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 mod library;
 
-use library::{Library, Summary, write_atomic};
+use library::{Library, ProjectList, write_atomic};
 use serde_json::Value;
 use std::sync::atomic::{AtomicBool, Ordering};
 use tauri::{Manager, State};
@@ -16,7 +16,7 @@ async fn open_project(library: State<'_, Library>, id: Uuid) -> Result<Value, St
     library.load(id)
 }
 #[tauri::command]
-async fn list_projects(library: State<'_, Library>) -> Result<Vec<Summary>, String> {
+async fn list_projects(library: State<'_, Library>) -> Result<ProjectList, String> {
     library.list()
 }
 #[tauri::command]

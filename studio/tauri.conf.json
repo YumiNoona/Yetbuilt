@@ -6,7 +6,7 @@
   "build": { "frontendDist": "ui" },
   "app": {
     "withGlobalTauri": true,
-    "windows": [{ "label": "main", "title": "YetBuilt Studio", "width": 1340, "height": 850, "minWidth": 840, "minHeight": 540, "dragDropEnabled": false }],
+    "windows": [{ "label": "main", "title": "YetBuilt Studio", "width": 1340, "height": 850, "minWidth": 840, "minHeight": 540, "dragDropEnabled": false, "theme": "Dark", "backgroundColor": "#141826" }],
     "security": { "csp": "default-src 'self'; connect-src ipc: http://ipc.localhost; img-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; frame-src 'self' blob:; font-src 'self'; object-src 'none'; base-uri 'none'" }
   },
   "bundle": { "icon": ["icons/icon.ico"] }

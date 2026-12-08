@@ -46,9 +46,14 @@ Residential floor outlines are traced in `scripts/residential-floor-contours.mjs
 Open **studio/release/YetBuilt Studio.exe** on 64-bit Windows with Microsoft Edge WebView2 Runtime installed. The executable embeds its drawing interface and uses Rust to manage local files. It runs independently of the explorer and its web server.
 
 1. Add images or drop renders onto the canvas. Arrange scenes in the left rail and set the opening scene in the inspector.
-2. Use Box, Outline, Edge assist, or Floors to draw hotspots. Drag handles to refine a shape. Double-click an edge to insert a point, Alt-click a handle to remove one, and adjust the corner radius in the inspector. Zoom in and middle-drag to pan.
-3. Link hotspots to another scene or add a linked render. Add property details, gallery images, and a brochure as needed. Undo and redo cover scene and hotspot edits.
-4. **Preview tour** opens a local copy in the default browser. **Export interactive tour** saves a self-contained HTML file. **Export project data** saves editable JSON with its media. **Open** lists the desktop projects saved on this device.
+2. Use Box, Outline, Edge assist, or Floors to draw hotspots. Drag handles to refine a shape. Double-click an edge to insert a point, Alt-click a handle to remove one, and adjust the corner radius in the inspector. Scroll over the canvas to zoom toward the pointer. Use Hand (H), middle-drag, or Space-drag to pan freely. Collapse either floating panel with its upper-corner button, or use Focus for both. Switch to Bend and drag an edge’s diamond to curve it. Double-click a curved edge to split it while preserving its shape. Right-click a point, edge, or hotspot for its editing actions. With the canvas focused, nudge the selected hotspot with the arrow keys (one image pixel) or Shift+arrow (ten pixels).
+3. For a floor stack, choose the level count, first floor number, and whether numbering starts at the bottom or top. Negative numbers work for basement levels. Filter the Hotspots list by name or type to find a floor quickly.
+4. Link hotspots to another scene or add a linked render. Add property details, gallery images, and a brochure as needed. Undo and redo cover scene and hotspot edits.
+5. **Preview tour** opens a local copy in the default browser. **Export interactive tour** saves a self-contained HTML file. **Export project data** saves editable JSON with its media. **Open** lists the desktop projects saved on this device.
+
+Right-click a scene thumbnail to rename, duplicate, reorder, set the opening scene, or delete it. Double-click a thumbnail to rename it directly. The scene panel grows with the list, with wheel scrolling when it reaches the window height.
+
+In the hotspot inspector, **Appearance** provides Available, Reserved, Booked, Sold, and On hold presets, custom highlight colors, and fill opacity. Add a project preset with the plus button, then right-click that preset to edit or delete it. Apply an appearance to every hotspot of the same type in the current scene with one undoable action. The exported tour preserves these colors and availability labels.
 
 Studio autosaves to `%LOCALAPPDATA%/com.yetbuilt.studio/projects`. Ctrl+S saves immediately. Existing browser projects can be transferred from the old `/editor.html` bookmark on their original site and imported through the desktop project menu.
 
@@ -89,6 +94,6 @@ Checks validate the JavaScript entry points and run automatically through GitHub
 
 <div align="center">
 
-**Made With ðŸ’œ By Veil**
+**Made With 💙 By Veil**
 
 </div>

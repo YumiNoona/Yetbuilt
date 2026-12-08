@@ -20,6 +20,12 @@ pub struct Summary {
     pub scene_count: usize,
 }
 
+#[derive(Serialize)]
+pub struct ProjectList {
+    pub projects: Vec<Summary>,
+    pub unreadable: usize,
+}
+
 #[derive(Deserialize)]
 struct Header {
     id: Uuid,
@@ -81,16 +87,21 @@ impl Library {
             result => result.map_err(err),
         }
     }
-    pub fn list(&self) -> Result<Vec<Summary>, String> {
+    pub fn list(&self) -> Result<ProjectList, String> {
         let mut rows = Vec::new();
+        let mut unreadable = 0;
         for entry in fs::read_dir(&self.root).map_err(err)? {
             let path = entry.map_err(err)?.path();
             if path.extension().and_then(|s| s.to_str()) != Some("json") {
                 continue;
             }
-            let header: Header =
-                serde_json::from_reader(BufReader::new(fs::File::open(&path).map_err(err)?))
-                    .map_err(|e| format!("Could not read {}: {e}", path.display()))?;
+            let header = fs::File::open(&path)
+                .ok()
+                .and_then(|file| serde_json::from_reader::<_, Header>(BufReader::new(file)).ok());
+            let Some(header) = header.filter(|h| path == self.path(h.id)) else {
+                unreadable += 1;
+                continue;
+            };
             rows.push(Summary {
                 id: header.id,
                 title: header.title,
@@ -98,7 +109,10 @@ impl Library {
             });
         }
         rows.sort_by_cached_key(|s| s.title.to_lowercase());
-        Ok(rows)
+        Ok(ProjectList {
+            projects: rows,
+            unreadable,
+        })
     }
 }
 
@@ -125,9 +139,14 @@ mod tests {
         drop(library);
         let reopened = Library::open(dir.path().into()).unwrap();
         assert_eq!(reopened.load(id).unwrap(), p);
-        assert_eq!(reopened.list().unwrap()[0].scene_count, 1);
+        let broken = dir.path().join("broken.json");
+        fs::write(&broken, b"{").unwrap();
+        let list = reopened.list().unwrap();
+        assert_eq!(list.projects[0].scene_count, 1);
+        assert_eq!(list.unreadable, 1);
         reopened.remove(id).unwrap();
         reopened.remove(id).unwrap();
-        assert!(reopened.list().unwrap().is_empty());
+        assert!(reopened.list().unwrap().projects.is_empty());
+        assert_eq!(fs::read(broken).unwrap(), b"{");
     }
 }
