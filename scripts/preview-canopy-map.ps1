@@ -7,13 +7,13 @@ $root=Split-Path -Parent $PSScriptRoot
 Push-Location -LiteralPath $root
 Add-Type -AssemblyName System.Drawing
 $maps=[IO.File]::ReadAllText((Resolve-Path 'dist/assets/data/residential-floors.js')).Trim().Replace('window.YetbuiltResidentialFloors=','').TrimEnd(';') | ConvertFrom-Json
-$outline=$maps.canopy[$Floor-1]
 $light=if($Golden){'golden'}else{'day'}
+$outline=$maps.canopyTraces.$light[$Floor-1]
 $image=[System.Drawing.Bitmap]::FromFile((Resolve-Path -LiteralPath "source/heroes/canopy-$light.png").Path)
 $graphics=[System.Drawing.Graphics]::FromImage($image)
 $graphics.SmoothingMode=[System.Drawing.Drawing2D.SmoothingMode]::AntiAlias
-$brush=[System.Drawing.SolidBrush]::new([System.Drawing.Color]::FromArgb(90,209,245,232))
-$pen=[System.Drawing.Pen]::new([System.Drawing.Color]::White,3)
+$shadow=[System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(115,20,61,55),4)
+$pen=[System.Drawing.Pen]::new([System.Drawing.Color]::FromArgb(220,255,246),2)
 $path=[System.Drawing.Drawing2D.GraphicsPath]::new()
 foreach($command in [regex]::Matches($outline,'([MLQZ])([0-9. ]*)')){
   $coords=@($command.Groups[2].Value.Trim().Split(' ',[StringSplitOptions]::RemoveEmptyEntries) | ForEach-Object {[single]$_})
@@ -28,11 +28,11 @@ foreach($command in [regex]::Matches($outline,'([MLQZ])([0-9. ]*)')){
     'Z' {$path.CloseFigure()}
   }
 }
-$graphics.FillPath($brush,$path)
+$graphics.DrawPath($shadow,$path)
 $graphics.DrawPath($pen,$path)
 $path.Dispose()
 if(-not $Output){$Output=Join-Path $env:TEMP "yetbuilt-canopy-floor-$Floor-$light.png"}
 $image.Save($Output,[System.Drawing.Imaging.ImageFormat]::Png)
-$pen.Dispose();$brush.Dispose();$graphics.Dispose();$image.Dispose()
+$pen.Dispose();$shadow.Dispose();$graphics.Dispose();$image.Dispose()
 Pop-Location
 Write-Output $Output

@@ -77,6 +77,16 @@ for(const name of variants){
     assert(coords.every((n,i)=>n>=0 && n<=(i%2?v.height:v.width)),name+' floor exceeds the image');
   }
 }
+for(const [light,traces] of Object.entries(residentialFloorPaths.canopyTraces)){
+  assert.equal(traces.length,heroVariants.canopy.floors,light+' Canopy trace count');
+  assert.equal(new Set(traces).size,traces.length,light+' duplicate Canopy trace');
+  for(const [i,trace] of traces.entries()){
+    assert(/^M[0-9.MLQ ]+$/.test(trace),light+' Canopy floor '+(i+1)+' must use open balcony edges');
+    const coords=trace.match(/[0-9.]+/g).map(Number);
+    const xs=coords.filter((_,j)=>j%2===0);
+    assert(Math.min(...xs)<625 && Math.max(...xs)>1070,light+' Canopy floor '+(i+1)+' must reach both wings');
+  }
+}
 const outlines=JSON.parse(readFileSync(join(assets,'data','scene-outlines.json'),'utf8'));
 const bands=JSON.parse(readFileSync(join(assets,'data','building-floors.json'),'utf8'));
 new Function('window',readFileSync(join(assets,'data','building-floors.js'),'utf8'))(browser);
