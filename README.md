@@ -3,7 +3,7 @@
 ![JavaScript](https://img.shields.io/badge/JavaScript-ES2022-F7DF1E?logo=javascript&logoColor=222)
 ![Vercel Ready](https://img.shields.io/badge/Vercel-ready-111?logo=vercel)
 ![Checks](https://github.com/YumiNoona/Yetbuilt/actions/workflows/check.yml/badge.svg)
-![Browser Storage](https://img.shields.io/badge/Studio-local--first-638775)
+![Windows Studio](https://img.shields.io/badge/Studio-Rust%20desktop-638775)
 
 # YetBuilt
 
@@ -24,34 +24,42 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 ## Explore YetBuilt
 
-- **Residential Exploration** — Choose Canopy Residences, Aurora Tower, or Serenity. Each standalone building opens in daylight, with a matched golden-hour view and floor selector. Serenity includes a villa penthouse and duplex 5 BHK. Explore six furnished floor layouts, including joined 4 BHK residences, with 24 distinct interior renders spanning 2–5 BHK homes.
-- **Commercial Buildings** — Navigate Aurora Tower's retail and office levels beneath its homes, or explore Exchange House and its promenade in paired daylight and golden-hour views.
-- **Community Spaces** — Discover two nine-floor wings, swimming pools, sports courts, play gardens, shops, and shared landscape in paired daylight and golden-hour views.
-- **Camera Navigation** — Select a highlighted floor, move smoothly into its plan, and continue into a residence. The opening uses a short typographic introduction; no video is loaded.
-- **Room Gallery** — Swipe horizontally through three visible thumbnails and tap to open a clean full-image view. Swipe or use arrow keys to change views.
-- **Balcony Camera** — Open seven balcony outlooks from a dedicated control, switch each between matched daylight and golden-hour renders, then adjust pan, elevation, and zoom.
-- **Shortlist & Compare** — Save residences and compare apartment areas in square feet or square metres.
-- **Project Brochure** — Download a two-page PDF from the floor plan panel for sharing.
-- **Immersive Presentation** — Enjoy Sora typography, glass-style controls, responsive navigation, and an image-based day to golden-hour transition.
+- **Residential Exploration** â€” Choose Canopy Residences, Aurora Tower, or Serenity. Each standalone building opens in daylight, with a matched golden-hour view and floor selector. Serenity includes a villa penthouse and duplex 5 BHK. Explore six furnished floor layouts, including joined 4 BHK residences, with 24 distinct interior renders spanning 2â€“5 BHK homes.
+- **Commercial Buildings** â€” Navigate Aurora Tower's retail and office levels beneath its homes, or explore Exchange House office floors 02–05 in daylight and golden hour. The street-level storefront is scenery.
+- **Community Spaces** â€” Select a balcony level on either wing of The Grove or use the floor dropdown. The west wing has 11 mapped levels above the lobby and the east wing has 10. The courtyard also includes swimming pools, sports courts, play gardens, and shops.
+- **Camera Navigation** â€” Select a highlighted floor, move smoothly into its plan, and continue into a residence. The opening uses a short typographic introduction; no video is loaded.
+- **Room Gallery** â€” Swipe horizontally through three visible thumbnails and tap to open a clean full-image view. Swipe or use arrow keys to change views.
+- **Balcony Camera** â€” Open seven balcony outlooks from a dedicated control, switch each between matched daylight and golden-hour renders, then adjust pan, elevation, and zoom.
+- **Shortlist & Compare** â€” Save residences and compare apartment areas in square feet or square metres.
+- **Project Brochure** â€” Download a two-page PDF from the floor plan panel for sharing.
+- **Immersive Presentation** â€” Enjoy Sora typography, glass-style controls, responsive navigation, and an image-based day to golden-hour transition.
 
 ### Image library
 
-`dist/assets` groups the served media into `heroes`, `interiors`, `balconies`, `amenities`, `commercial`, `brochures`, `fonts`, `brand`, and `data`. The original widescreen PNG renders are in `source/heroes`; their **lossless WebP** copies power the paired building and site views. The supplied source frames are about 1672 × 941 pixels, so the repository does not label them as native 12K renders. Higher-resolution replacements can use the same filenames and framing.
+`dist/assets` groups the served media into `heroes`, `interiors`, `balconies`, `amenities`, `commercial`, `brochures`, `fonts`, `brand`, and `data`. The original widescreen PNG renders are in `source/heroes`; their **lossless WebP** copies power the paired building and site views. The supplied source frames are about 1672 Ã— 941 pixels, so the repository does not label them as native 12K renders. Higher-resolution replacements can use the same filenames and framing.
 
-The measured site hotspots and floor bands live in `scripts/build-scene-maps.mjs`. Run `node scripts/build-scene-maps.mjs` after adjusting coordinates for a replacement render.
-Canopy's left and right balcony contours are mapped separately in `dist/hero-variants.js`. On Windows, `powershell -ExecutionPolicy Bypass -File scripts/preview-canopy-map.ps1 -Floor 15` renders a floor overlay for checking those anchors against the source image. Add `-Golden` to inspect the golden-hour frame.
+The Commercial and Community overviews support direct floor selection. Their slab edges are traced in `scripts/district-floor-contours.mjs` and `scripts/community-floor-contours.mjs`. Site hotspots live in `scripts/build-scene-maps.mjs`. Run `node scripts/build-scene-maps.mjs` after adjusting coordinates for a replacement render.
+Residential floor outlines are traced in `scripts/residential-floor-contours.mjs` and use the same map builder. On Windows, `powershell -ExecutionPolicy Bypass -File scripts/preview-canopy-map.ps1 -Floor 15` renders the selectable floor path over the source image. Add `-Golden` to inspect the golden-hour frame.
 
 ## Create with Studio
 
-Yetbuilt Studio builds a complete interactive tour from your own renders.
+Open **studio/release/YetBuilt Studio.exe** on 64-bit Windows with Microsoft Edge WebView2 Runtime installed. The executable embeds its drawing interface and uses Rust to manage local files. It runs independently of the explorer and its web server.
 
-1. Open `/editor.html` and drop in building, floor plan, interior, and amenity images. Each becomes a scene. Add more later from the scene rail.
-2. Choose **Box**, **Outline**, or **Edge assist** to mark buildings, units, shops, and amenities. Drag handles to refine the shapes. **Floors** splits a traced facade into individually selectable levels and can align bands to image edges.
-3. Select a hotspot and choose the scene it opens, or use **Add a linked render** to create and connect a new scene in one step. Add descriptions, carpet and balcony areas, bedrooms, views, and availability. A floor's destination can be applied to every floor at once.
-4. Add extra room or balcony renders to a scene's **More views** gallery. Set the opening scene and arrange the scene order.
-5. Attach a brochure PDF from the project menu if needed. **Preview tour** opens the project in the explorer. **Export project data** saves an editable JSON backup. **Download interactive tour** creates a self-contained HTML presentation with the images, hotspots, scene navigation, gallery, and brochure included.
+1. Add images or drop renders onto the canvas. Arrange scenes in the left rail and set the opening scene in the inspector.
+2. Use Box, Outline, Edge assist, or Floors to draw hotspots. Drag handles to refine a shape. Double-click an edge to insert a point, Alt-click a handle to remove one, and adjust the corner radius in the inspector. Zoom in and middle-drag to pan.
+3. Link hotspots to another scene or add a linked render. Add property details, gallery images, and a brochure as needed. Undo and redo cover scene and hotspot edits.
+4. **Preview tour** opens a local copy in the default browser. **Export interactive tour** saves a self-contained HTML file. **Export project data** saves editable JSON with its media. **Open** lists the desktop projects saved on this device.
 
-Projects save automatically in this browser using IndexedDB. The downloaded tour can be opened or hosted without the Studio. Tools also include undo, redo, zoom, keyboard shortcuts, touch drawing, and drag-and-drop import.
+Studio autosaves to `%LOCALAPPDATA%/com.yetbuilt.studio/projects`. Ctrl+S saves immediately. Existing browser projects can be transferred from the old `/editor.html` bookmark on their original site and imported through the desktop project menu.
+
+To rebuild with Rust and the Visual Studio C++ tools installed:
+
+```powershell
+cargo test --locked --release --manifest-path studio/Cargo.toml
+cargo build --locked --release --manifest-path studio/Cargo.toml
+```
+
+The compiled application is `studio/target/release/yetbuilt-studio.exe`.
 
 ## Run Locally
 
@@ -81,6 +89,6 @@ Checks validate the JavaScript entry points and run automatically through GitHub
 
 <div align="center">
 
-**Made With 💜 By Veil**
+**Made With ðŸ’œ By Veil**
 
 </div>

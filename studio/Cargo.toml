@@ -1,0 +1,16 @@
+[package]
+name = "yetbuilt-studio"
+version = "1.0.0"
+edition = "2024"
+description = "YetBuilt architectural tour editor"
+
+[build-dependencies]
+tauri-build = "2"
+
+[dependencies]
+tauri = { version = "2", features = ["custom-protocol"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+uuid = { version = "1", features = ["serde"] }
+tempfile = "3"
+rfd = "0.16"

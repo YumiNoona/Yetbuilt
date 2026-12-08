@@ -83,7 +83,7 @@ button { transition: background-color .16s, border-color .16s, box-shadow .16s }
 .floor-pointer { pointer-events: none }
 .floor-pointer text { font: 550 19px var(--font) }
 #tower-world { transition: transform .22s ease-out }
-.stage[data-view="plan"] .visual { background: linear-gradient(120deg,#405953bd,#273f42d4),url(assets/heroes/canopy-day.webp?v=2) center/cover }
+.stage[data-view="plan"] .visual { background: linear-gradient(120deg,#405953bd,#273f42d4),url(assets/heroes/canopy-day.webp?v=3) center/cover }
 .stage[data-view="plan"] .visual::before { content: ""; position: absolute; inset: 0; backdrop-filter: blur(17px) }
 .plan-stage { position: absolute; left: var(--gutter); top: 12%; width: 62%; height: 69%; display: grid; place-items: center; z-index: 1; animation: reveal .2s ease }
 .plan-stage svg { width: 100%; height: 100%; filter: drop-shadow(0 10px 18px #20332b50) }
@@ -409,7 +409,26 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 /* Crisp building and amenity silhouettes follow the source image. */
 .scene-map [data-scene-region]{fill:transparent;stroke:transparent;stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;pointer-events:all;vector-effect:non-scaling-stroke;transition:fill .18s,stroke .18s}
 .scene-map [data-scene-region]:is(:hover,:focus-visible,.active){fill:#d8fff018;stroke:#effff5;stroke-width:2.2;filter:drop-shadow(0 0 4px #203c3880)}
-.scene-map .scene-floor-hit:is(:hover,:focus-visible,.active){fill:#d8fff024;stroke:#effff5;stroke-width:2.2;vector-effect:non-scaling-stroke}
+.scene-map .scene-floor-hit { pointer-events:fill; transition:none }
+.scene-map .scene-floor-hit:is(:hover,:focus-visible) { fill:transparent; stroke:transparent; filter:none }
+.scene-map .scene-floor-hit:is(.floor-previewed,.active) { fill:#c9f5e442; stroke:#ecfff4da; stroke-width:1.25; filter:none; vector-effect:non-scaling-stroke }
+.scene-map:has(.floor-previewed) .scene-floor-hit.active:not(.floor-previewed) { fill:transparent; stroke:transparent }
+.district-map [data-scene-region=retail]:is(:hover,:focus-visible,.active) { fill:#c9f5e42b; stroke:transparent; filter:none }
+/* The golden-hour render is slightly wider around each building's far corner. */
+.stage[data-light=golden] .district-map [data-floor-building=residence] { transform:matrix(1.018,0,0,.998,-14.1,1.5) }
+.stage[data-light=golden] .district-map [data-floor-building=commerce] { transform:matrix(1.014,0,0,1,-22.3,0) }
+.stage[data-light=golden] [data-floor-building=west] { transform:matrix(1.0175,-.01,0,1.011,-12.1,.9) }
+.stage[data-light=golden] [data-floor-building=east] { transform:matrix(1.03,-.01,0,1.005,-42.9,15) }
+.scene-floor-picker { position:relative }
+.scene-floor-options:not([hidden]) {
+  position:absolute; z-index:4; top:calc(100% + 5px); left:0; right:0;
+  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px;
+  max-height:min(285px,44dvh); overflow:auto; overscroll-behavior:contain;
+  padding:9px; border:1px solid #daeee057; border-radius:16px;
+  background:#253e43; box-shadow:0 8px 24px #0c232a55;
+}
+.scene-floor-picker [aria-expanded=true] svg { transform:rotate(180deg) }
+.scene-floor-options .floor-key[aria-pressed=true] { background:#d9eee1; color:#1d3831 }
 
 /* Balcony framing keeps the labels quiet and the sliders easy to use. */
 .balcony-camera label{grid-template-columns:1fr;gap:4px}
@@ -545,9 +564,7 @@ dialog[data-kind=amenities] .space-card span{left:17px;bottom:16px;font-size:cla
 .stage.camera-travel .tower-hit,.stage.camera-travel .floor-pointer{visibility:hidden;opacity:0;filter:none}
 .custom-back{display:inline-flex;align-items:center;gap:6px;border:1px solid #effff454;border-radius:100px;padding:7px 11px;margin:0 0 13px;font-size:12px;color:#eafff0}.custom-back svg{width:16px;height:16px}.custom-facts{display:flex;gap:7px;flex-wrap:wrap;margin:14px 0}.custom-facts span{border:1px solid #ffffff4d;border-radius:100px;padding:7px 11px;font-size:12px}.custom-hint{font-size:12px;color:#d3e8db;line-height:1.5}.custom-gallery{border-top:1px solid #ffffff38;margin-top:18px;padding-top:16px}.custom-gallery-label{display:flex;justify-content:space-between;font-size:12px;font-weight:600;margin-bottom:10px}.custom-gallery-label span{color:#c1dac9;font-weight:400}.custom-gallery-strip{display:flex;gap:8px;overflow-x:auto;scrollbar-width:none}.custom-gallery-strip::-webkit-scrollbar{display:none}.custom-gallery-strip button{flex:0 0 94px;text-align:left;padding:0;color:#eaffef;font-size:10px}.custom-gallery-strip img{display:block;width:94px;height:73px;object-fit:cover;border-radius:10px;border:1px solid #ffffff64}.custom-gallery-strip span{display:block;padding-top:5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.custom-gallery-full{display:block;max-width:min(90vw,1200px);max-height:76dvh;object-fit:contain;margin:auto}.stage[data-view=scene] .console:has(.custom-gallery){max-height:calc(100dvh - 56px);overflow:auto;scrollbar-width:none}.stage[data-view=scene] .console:has(.custom-gallery)::-webkit-scrollbar{display:none}
 .custom-brochure{display:block;text-align:center;width:100%;padding:11px 15px;margin:16px 0 12px;border:1px solid #ffffffa3;border-radius:100px;background:#e8f7ec;color:#203f35;font-size:12px;font-weight:650;text-decoration:none}
-.stage-header .studio-floating{position:absolute;left:calc(var(--gutter) + 56px);top:24px;width:44px;height:44px;padding:0;display:grid;place-items:center;border:1px solid #ffffff70;border-radius:50%;background:linear-gradient(140deg,#38546bd9,#173b4dc9);color:#f4fff7;pointer-events:auto;box-shadow:inset 0 1px 0 #ffffff42,0 5px 18px #10293445}.studio-floating svg{width:20px;height:20px}.studio-floating:hover,.studio-floating:focus-visible{background:#ffffff30;outline:none}.studio-floating:focus-visible{box-shadow:inset 0 0 0 2px #fff}.stage-header:not(.nav-visible):not(:has(:focus-visible)) .studio-floating{pointer-events:none}
-@media(max-width:650px){.stage-header .studio-floating{left:64px;top:66px;width:44px;height:44px}}@media(hover:none){.stage-header:not(.nav-visible):not(:has(:focus-visible)) .studio-floating{pointer-events:none}}
-.stage[data-view=scene] .scene-floor-heading{margin:0 54px 8px 0;min-height:44px}.scene-floor-heading .floor-back,.scene-floor-heading .floor-select{height:44px;min-height:44px}.scene-floor-heading .floor-back{width:44px}.scene-floor-heading .floor-select{font-size:18px}.stage[data-view=scene] .scene-building-name{margin:8px 0 4px;font-size:14px;font-weight:550;letter-spacing:-.025em;color:#e8f7ef}.stage[data-view=scene] .scene-floor-range{margin:3px 0 12px}.stage[data-view=scene] #scene-floor-content .floor-spaces{margin-top:0}.stage[data-view=scene] #scene-floor-content .space-deck{margin-top:11px}
+.stage[data-view=scene] .scene-floor-picker .floor-heading-row{margin:0 54px 8px 0;min-height:44px}.scene-floor-picker .floor-back,.scene-floor-picker .floor-select{height:44px;min-height:44px}.scene-floor-picker .floor-back{width:44px}.scene-floor-picker .floor-select{font-size:18px}.stage[data-view=scene] .scene-building-name{margin:8px 0 14px;font-size:14px;font-weight:550;letter-spacing:-.025em;color:#e8f7ef}.stage[data-view=scene] #scene-floor-content .floor-spaces{margin-top:0}.stage[data-view=scene] #scene-floor-content .space-deck{margin-top:11px}
 .stage.custom-departing .console,.stage.custom-departing .project-title{opacity:0;transition:opacity .45s ease;pointer-events:none}.stage.custom-arriving .scene-map svg{animation:custom-scene-arrive .62s cubic-bezier(.22,1,.36,1) both}.stage.custom-arriving .console,.stage.custom-arriving .project-title{animation:camera-ui-arrive .55s ease-out both}@keyframes custom-scene-arrive{from{opacity:.25;transform:scale(1.055);filter:blur(5px)}to{opacity:1;transform:scale(1);filter:blur(0)}}@media(prefers-reduced-motion:reduce){.stage.custom-arriving .scene-map svg,.stage.custom-arriving .console,.stage.custom-arriving .project-title{animation:none}}
 dialog[data-kind=gallery]{width:calc(100vw - 20px);max-width:none;height:calc(100dvh - 20px);max-height:none;border-radius:16px;overflow:hidden;background:#0e2424}dialog[data-kind=gallery] .dialog-inner{padding:0;height:100%}dialog[data-kind=gallery] .dialog-top{position:absolute;top:14px;right:14px;z-index:2;margin:0}dialog[data-kind=gallery] .dialog-top h2{display:none}dialog[data-kind=gallery] #close-modal{width:40px;height:40px;border-radius:50%;background:#1c3e3bb8;border:1px solid #ffffff77;backdrop-filter:blur(14px)}dialog[data-kind=gallery] #dialog-body{height:100%;display:grid;place-items:center}dialog[data-kind=gallery] .custom-gallery-full{width:100%;height:100%;max-width:none;max-height:none;object-fit:contain}
 .balcony-scene-strip{display:flex;grid-column:1/-1;gap:8px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;touch-action:pan-x;scrollbar-width:none;padding:2px 0 5px}

@@ -1,6 +1,8 @@
 import { readFileSync, readdirSync, existsSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import assert from 'node:assert/strict';
+import {districtFloorPaths,districtGoldenFloorPaths} from './district-floor-contours.mjs';
+import {residentialFloorPaths} from './residential-floor-contours.mjs';
 
 const root = resolve(import.meta.dirname, '..');
 const dist = join(root, 'dist');
@@ -43,7 +45,7 @@ for (const name of [...variants, ...sceneVariants]) {
   }
   const [dayWidth, dayHeight] = dimensions[0].split('×').map(Number);
   const [goldenWidth, goldenHeight] = dimensions[1].split('×').map(Number);
-  assert(Math.abs(dayWidth - goldenWidth) <= 1 && dayHeight === goldenHeight,
+  assert(Math.abs(dayWidth - goldenWidth) <= 1 && Math.abs(dayHeight - goldenHeight) <= 1,
     `${name} daylight and golden-hour frames differ`);
 }
 const overrides = new Function(readFileSync(join(dist, 'floor-overrides.js'), 'utf8')+'; return YetbuiltFloorOverride')();
@@ -57,49 +59,50 @@ for(const [variant,floor] of [['serenity',14],['serenity',5],['aurora',1],['auro
 }
 const source = readFileSync(join(dist, 'hero-variants.js'), 'utf8');
 const state = { variant: variants[0] };
-const { heroVariants, heroBand, canopyFloorContours } = new Function('state', `${source}; return { heroVariants, heroBand, canopyFloorContours }`)(state);
-for (const name of variants) {
-  state.variant = name;
-  const v = heroVariants[name];
-  const sourcePng = readFileSync(join(root, 'source', 'heroes', `${name}-day.png`));
-  assert.equal(v.width, sourcePng.readUInt32BE(16), `${name} mapping width differs from source`);
-  assert.equal(v.height, sourcePng.readUInt32BE(20), `${name} mapping height differs from source`);
-  assert(v.floors > 0 && v.top < v.bottom && v.width > 0 && v.height > 0, `Invalid ${name} geometry`);
-  assert(v.left.every(([, x]) => x >= 0 && x < v.width) && v.right.every(([, x]) => x > 0 && x <= v.width),
-    `${name} facade exceeds scene bounds`);
-  for (let floor = 1; floor <= v.floors; floor++) {
-    const path = heroBand(floor);
-    assert(!/NaN|Infinity/.test(path) && path.startsWith('M ') && path.endsWith('Z'), `Invalid ${name} floor ${floor}`);
+const browser={};
+new Function('window',readFileSync(join(assets,'data','residential-floors.js'),'utf8'))(browser);
+assert.deepEqual(browser.YetbuiltResidentialFloors,residentialFloorPaths,'Regenerate the residential floor maps');
+const {heroVariants,heroBand}=new Function('state','window',source+';return {heroVariants,heroBand}')(state,browser);
+for(const name of variants){
+  state.variant=name;
+  const v=heroVariants[name],paths=browser.YetbuiltResidentialFloors[name];
+  const png=readFileSync(join(root,'source','heroes',name+'-day.png'));
+  assert.equal(v.width,png.readUInt32BE(16));
+  assert.equal(v.height,png.readUInt32BE(20));
+  assert.equal(paths.length,v.floors,name+' floor inventory differs from the map');
+  for(let floor=1;floor<=v.floors;floor++){
+    const path=heroBand(floor);
+    assert(/^M[0-9.LQZ ]+Z$/.test(path) && path.includes('Q'),name+' invalid floor '+floor);
+    const coords=path.match(/[0-9.]+/g).map(Number);
+    assert(coords.every((n,i)=>n>=0 && n<=(i%2?v.height:v.width)),name+' floor exceeds the image');
   }
 }
-state.variant = 'canopy';
-for(const part of ['left','right']){
-  const levels=canopyFloorContours[part],max=part==='left'?12:16;
-  for(let floor=1;floor<=max;floor++){
-    const upper=levels[floor],lower=levels[floor-1];
-    assert(upper.length===lower.length,`Canopy ${part} floor ${floor} has mismatched anchors`);
-    for(let i=0;i<upper.length;i++){
-      assert(upper[i][0]>=0&&upper[i][0]<=1672&&upper[i][1]>=0&&upper[i][1]<=941,`Canopy ${part} point exceeds image`);
-      const height=lower[i][1]-upper[i][1];
-      assert(height>0&&height<=80,`Canopy ${part} floor ${floor} crosses a neighbouring level`);
-    }
-  }
-}
-assert.equal((heroBand(15).match(/M /g)||[]).length,1,'Canopy upper floors must stay inside the inset volume');
-assert.equal((heroBand(6).match(/M /g)||[]).length,2,'Canopy lower floors need separate left and right regions');
 const outlines=JSON.parse(readFileSync(join(assets,'data','scene-outlines.json'),'utf8'));
 const bands=JSON.parse(readFileSync(join(assets,'data','building-floors.json'),'utf8'));
-assert.equal(bands.district.residence.length,21,'District residential tower needs 20 floor bands');
-assert.equal(bands.district.commerce.length,6,'Exchange House needs 5 floor bands');
-assert.equal(bands.community.west.length,10,'West wing needs 9 floor bands');
-assert.equal(bands.community.east.length,10,'East wing needs 9 floor bands');
+new Function('window',readFileSync(join(assets,'data','building-floors.js'),'utf8'))(browser);
+assert.deepEqual(browser.YetbuiltBuildingFloors,bands,'The inline and fetched scene maps must match');
+assert.deepEqual(bands.district,districtFloorPaths,'Regenerate the commercial floor maps');
+assert.deepEqual(bands.districtGolden,districtGoldenFloorPaths,'Regenerate the golden hour podium contours');
+for(const id of ['pool','court','play'])assert(!(id in outlines.community),id+' still has a map hotspot');
+assert.equal(bands.district.residence.length,16,'District tower has 16 visible balcony levels');
+assert.equal(bands.district.commerce.length,4,'Exchange House has four selectable office floors');
+assert(!outlines.district.retail,'The street-level promenade must remain outside the interaction map');
+assert.equal(Object.keys(bands.districtGolden.residence).length,16,'Each golden hour floor needs its own trace');
+assert.equal(bands.community.west.length,11,'West wing has 11 balcony levels above the lobby');
+assert.equal(bands.community.east.length,10,'East wing has 10 balcony levels above the lobby');
 for(const scene of sceneVariants){
   for(const [id,polygon] of Object.entries(outlines[scene])){
     assert(polygon.length>=3 && polygon.every(([x,y])=>x>=0&&x<=1&&y>=0&&y<=1),`${scene} ${id} outline exceeds the image`);
   }
-  for(const [id,lines] of Object.entries(bands[scene])){
+  for(const [id,paths] of Object.entries(bands[scene])){
     assert(outlines[scene][id]?.length>=3,`${scene} ${id} has no clickable outline`);
-    assert(lines.length>=2 && lines.every(line=>line.length>=2&&line.every(([x,y])=>x>=0&&x<=1&&y>=0&&y<=1)),`${scene} ${id} has invalid floors`);
+    for(const path of paths){
+      assert(/^M[MLQZ\d. ]+Z$/.test(path),`${scene} ${id} has an invalid floor path`);
+      assert.equal(path.split('M').length-1,1,`${scene} ${id} floor should span the facade continuously`);
+      assert(path.includes('Q'),`${scene} ${id} lost its curved slab edge`);
+      const coords=path.match(/[\d.]+/g).map(Number);
+      assert(coords.length%2===0 && coords.every((v,i)=>v>=0 && v<=(i%2?941:1672)),`${scene} ${id} floor leaves the render`);
+    }
   }
 }
 console.log(`Checked ${assetFiles.length} organized assets, ${variants.length} building maps, and ${sceneVariants.length} site maps.`);

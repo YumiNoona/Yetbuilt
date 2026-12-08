@@ -5,15 +5,11 @@
   const sceneOutlines=window.YetbuiltSceneOutlines;
   const district=[
     region('residence','Canopy Residences','Residential','','','tower'),
-    region('commerce','Exchange House','Commercial','',''),
-    region('retail','Exchange Promenade','Shops','Independent spaces along the promenade.','Retail')
+    region('commerce','Exchange House','Commercial','','')
   ];
   const community=[
     region('west','West wing','Residential','Homes overlooking the garden and swimming pool.','','tower'),
     region('east','East wing','Residential','Residences overlooking the landscaped courtyard.','','tower'),
-    region('pool','Swimming pool','Amenity','A shared outdoor pool with a planted deck and lounge seating.'),
-    region('court','Sports court','Amenity','A multipurpose outdoor court within the landscape.'),
-    region('play','Play garden','Amenity','A dedicated play space next to the garden paths.'),
     region('shops','Neighbourhood shops','Retail','Convenience retail and café spaces along the public edge.','Retail & café','district'),
     region('garden','Central gardens','Amenity','Connected walking paths, shaded seating and planted lawns.'),
     region('entry','Garden pavilion','Amenity','A sheltered gathering place between the two wings.')
@@ -66,7 +62,7 @@
     inspector.innerHTML=customHeader()+'<h2 class="scene-title">'+escape(active.title)+'</h2>'+
       (active.description?'<p class="scene-copy">'+escape(active.description)+'</p>':'')+
       (active.regions.length?'<p class="custom-hint">Select a highlighted space to explore.</p>':'')+
-      customGallery()+customBrochure()+'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>';
+      customGallery()+customBrochure();
   }
   function activate(r,enter=true){
     if(active.custom){
@@ -77,20 +73,19 @@
         (r.description?'<p class="scene-copy">'+escape(r.description)+'</p>':'')+
         customFacts(r)+
         (r.targetSceneId?'<button class="primary" data-custom-open="'+escape(r.targetSceneId)+'">Explore '+escape(active.projectScenes.find(s=>s.id===r.targetSceneId)?.title||'scene')+'</button>':'')+
-        customGallery()+customBrochure()+'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>';
+        customGallery()+customBrochure();
       return;
     }
     selected=r;
     document.querySelectorAll('[data-scene-region]').forEach(el=>el.classList.toggle('active',el.dataset.sceneRegion===r.id));
     if(enter&&!active.custom&&floorData[active.key]?.[r.id]){focusBuilding(r);return}
-    if(enter&&focused){focused=null;sceneFloor=null;visual.querySelector('#focused-floors')?.remove();camera([0,0,active.width,active.height])}
+    if(enter&&focused){focused=null;sceneFloor=null;markSceneFloor();camera([0,0,active.width,active.height])}
     const overview=active.key==='district'
       ?'<div class="scene-overview-heading"><h2 class="scene-title">'+escape(r.title)+'</h2></div>'
       :'<div class="context">'+escape(r.type)+'</div><h2 class="scene-title">'+escape(r.title)+'</h2><p class="scene-copy">'+escape(r.description||'Add details in Yetbuilt Studio.')+'</p>'+(r.area?'<p class="scene-area">'+escape(r.area)+'</p>':'');
     inspector.innerHTML=overview+
-      (boundaries(r).length?'<button class="primary" data-enter-building>Explore floors</button>':'')+
-      sceneRender(r)+
-      (active.custom?'<a class="edit-link" href="editor.html?project='+encodeURIComponent(active.id)+'">Edit in Studio</a>':'');
+      (floorPaths(r).length?'<button class="primary" data-enter-building>Explore floors</button>':'')+
+      sceneRender(r);
   }
   function drawScene(project){
     active=project;focused=null;sceneFloor=null;
@@ -102,11 +97,14 @@
     title.textContent=project.title;
     meta.innerHTML='<span>'+escape(project.custom?project.projectTitle:(project.subtitle||'Interactive view'))+'</span>';
     const svg='<svg viewBox="0 0 '+project.width+' '+project.height+'" preserveAspectRatio="xMidYMin slice" role="group" aria-label="'+escape(project.title)+'"><image href="'+project.image+'" width="'+project.width+'" height="'+project.height+'"/>'+(project.golden?'<image class="scene-golden-photo" href="'+project.golden+'" width="'+project.width+'" height="'+project.height+'"/>':'')+
-      project.regions.map(r=>'<path data-scene-region="'+escape(r.id)+'" role="button" tabindex="0" aria-label="'+escape(r.title)+'" d="'+outlinePath(r.points,project.width,project.height)+'" fill="transparent" stroke="transparent" pointer-events="all"/>').join('')+'</svg>';
-    visual.innerHTML='<div class="scene-map">'+svg+'</div>';
+      project.regions.map(r=>{
+        if(!project.custom && floorPaths(r).length)return floorGroup(r);
+        return '<path data-scene-region="'+escape(r.id)+'" role="button" tabindex="0" aria-label="'+escape(r.title)+'" d="'+outlinePath(r.points,project.width,project.height)+'" fill="transparent" stroke="transparent" pointer-events="all"/>';
+      }).join('')+'</svg>';
+    visual.innerHTML='<div class="scene-map'+(project.key==='district'?' district-map':'')+'">'+svg+'</div>';
     if(project.custom){showCustomOverview();stage.classList.add('custom-arriving');setTimeout(()=>stage.classList.remove('custom-arriving'),650)}
     else if(project.regions.length){const first=project.regions.find(r=>r.id==='commerce')||project.regions[0];showOverview(first)}
-    else inspector.innerHTML='<h2 class="scene-title">'+escape(project.title)+'</h2><p class="scene-copy">Add interactive regions in Studio.</p><a href="editor.html?project='+encodeURIComponent(project.id)+'">Edit in Studio</a>';
+    else inspector.innerHTML='<h2 class="scene-title">'+escape(project.title)+'</h2>';
   }
   async function sync(){
     const sequence=++loadSequence;
@@ -116,7 +114,7 @@
     if(view==='district'||view==='community'){
       await floorsReady;if(sequence!==loadSequence)return;
       drawScene({key:view,title:view==='district'?'Exchange House':'The Grove',subtitle:view==='district'?'Residential & commercial':'Two wings, one community',image:assetPath(view+'-day.webp')+'?v=2',golden:assetPath(view+'-golden.webp')+'?v=2',width:1672,height:941,regions:view==='district'?district:community});
-      if(pendingReturn){const context=pendingReturn;pendingReturn=null;const r=active.regions.find(r=>r.id===context.id);if(r){activate(r);sceneFloor=context.floor;renderBuilding(r)}}return;
+      if(pendingReturn){const context=pendingReturn;pendingReturn=null;const r=active.regions.find(r=>r.id===context.id);if(r)focusBuilding(r,context.floor)}return;
     }
     if(view==='custom'){
       try{
@@ -153,21 +151,24 @@
   });
   document.addEventListener('pointerover',e=>{
     if(!active||e.pointerType==='touch')return;
-    const floor=e.target.closest('[data-scene-floor]');
-    if(floor&&focused){
-      const next=Number(floor.dataset.sceneFloor);
-      if(next!==sceneFloor)selectSceneFloor(next);
-      return;
-    }
     if(focused)return;
     const region=e.target.closest('[data-scene-region]');
     const next=region?active.regions.find(r=>r.id===region.dataset.sceneRegion):null;
     if(next&&next!==selected)activate(next,false);
   });
+  // Reframing the camera can move a different floor under a stationary mouse.
+  // Only actual pointer movement may change the level selected in the panel.
+  visual.addEventListener('pointermove',e=>{
+    if(!active || e.pointerType==='touch' || cameraFrame || (!e.movementX && !e.movementY))return;
+    const floor=e.target.closest('[data-scene-floor]');
+    if(floor)previewFloor(floor);
+  });
+  visual.addEventListener('pointerout',e=>e.target.closest('.scene-floor-hit')?.classList.remove('floor-previewed'));
+  visual.addEventListener('focusout',e=>e.target.closest('.scene-floor-hit')?.classList.remove('floor-previewed'));
   document.addEventListener('focusin',e=>{
     if(!active)return;
     const floor=e.target.matches('.scene-floor-hit')?e.target:null;
-    if(floor&&focused){const next=Number(floor.dataset.sceneFloor);if(next!==sceneFloor)selectSceneFloor(next);return}
+    if(floor){previewFloor(floor);return}
     if(focused)return;
     const region=e.target.matches('[data-scene-region]')?e.target:null;
     const next=region?active.regions.find(r=>r.id===region.dataset.sceneRegion):null;
@@ -181,89 +182,151 @@
     function tick(now){
       const t=duration?Math.min(1,(now-startTime)/duration):1,ease=1-Math.pow(1-t,3);
       svg.setAttribute('viewBox',start.map((v,i)=>v+(target[i]-v)*ease).join(' '));
-      if(t<1)cameraFrame=requestAnimationFrame(tick);
+      cameraFrame=t<1?requestAnimationFrame(tick):null;
     }
     cameraFrame=requestAnimationFrame(tick);
   }
-  function boundaries(r){return floorData[active.key]?.[r.id]||[]}
-  function floorShapes(r){
-    const edges=boundaries(r),count=edges.length-1;
-    const old=visual.querySelector('#focused-floors');old?.remove();
-    const svg=visual.querySelector('.scene-map svg');
-    svg.insertAdjacentHTML('beforeend','<g id="focused-floors">'+edges.slice(0,-1).map((line,i)=>{
-      const polygon=[...line,...edges[i+1].slice().reverse()];
-      return '<path role="button" tabindex="0" aria-label="'+escape(r.title)+' floor '+(count-i)+'" data-scene-floor="'+(count-i)+'" class="scene-floor-hit" d="'+outlinePath(polygon,active.width,active.height)+'" fill="transparent" stroke="transparent" pointer-events="all"/>';
-    }).join('')+'</g>');
+  function floorPaths(r){return floorData[active.key]?.[r.id]||[]}
+  function firstFloor(r){return active.key==='district'&&r.id==='commerce'?2:1}
+  function floorGroup(r){
+    const golden=floorData[active.key+'Golden']?.[r.id];
+    return '<g data-floor-building="'+r.id+'">'+floorPaths(r).map((path,i)=>{
+      const lighting=golden?.[i+1]?' data-day-path="'+path+'" data-golden-path="'+golden[i+1]+'"':'';
+      const level=i+firstFloor(r);
+      return '<path role="button" tabindex="0" aria-label="'+escape(r.title)+' floor '+level+'" data-scene-floor="'+level+'" class="scene-floor-hit" d="'+path+'"'+lighting+' fill="transparent" stroke="transparent"/>';
+    }).join('')+'</g>';
   }
-  function focusBuilding(r){
+  lightToggle.addEventListener('click',()=>{
+    for(const floor of visual.querySelectorAll('[data-golden-path]')){
+      floor.setAttribute('d',state.light==='golden'?floor.dataset.goldenPath:floor.dataset.dayPath);
+    }
+  });
+  function previewFloor(floor){
+    const building=floor.parentElement.dataset.floorBuilding;
+    if(focused!==building){
+      if(!focused && selected?.id!==building)activate(active.regions.find(r=>r.id===building),false);
+      if(!floor.classList.contains('floor-previewed')){
+        visual.querySelector('.floor-previewed')?.classList.remove('floor-previewed');
+        floor.classList.add('floor-previewed');
+      }
+    }else if(focused===building && sceneFloor!==Number(floor.dataset.sceneFloor)){
+      selectSceneFloor(Number(floor.dataset.sceneFloor));
+    }
+  }
+  function markSceneFloor(){
+    visual.querySelectorAll('[data-scene-floor]').forEach(el=>{
+      const on=el.parentElement.dataset.floorBuilding===focused && Number(el.dataset.sceneFloor)===sceneFloor;
+      el.classList.remove('floor-previewed');
+      el.classList.toggle('active',on);
+      el.setAttribute('aria-pressed',String(on));
+    });
+  }
+  function focusBuilding(r,level=firstFloor(r)){
     const entering=focused!==r.id;focused=r.id;
+    selected=r;sceneFloor=level;
     if(entering){
-      sceneFloor=Math.ceil((boundaries(r).length-1)/2);
-      const xs=r.points.map(p=>p[0]*active.width),ys=r.points.map(p=>p[1]*active.height);
+      const svg=visual.querySelector('.scene-map svg');
+      svg.querySelectorAll('[data-scene-region]').forEach(el=>el.classList.toggle('active',el.dataset.sceneRegion===r.id));
+      const group=svg.querySelector('[data-floor-building="'+r.id+'"]');
+      const box=group.getBBox();
       const aspect=visual.clientWidth/visual.clientHeight;
-    const height=Math.min(active.height,Math.max((Math.max(...ys)-Math.min(...ys))*1.25,(Math.max(...xs)-Math.min(...xs))*1.65/aspect));
-    const width=Math.min(active.width,height*aspect),h=width/aspect;
-    const x=Math.max(0,Math.min(active.width-width,(Math.max(...xs)+Math.min(...xs))/2-width*.37));
-    const y=Math.max(0,Math.min(active.height-h,(Math.max(...ys)+Math.min(...ys))/2-h*.5));
-      camera([x,y,width,h]);floorShapes(r);
+      const height=Math.min(active.height,Math.max(box.height*1.25,box.width*1.65/aspect));
+      const width=Math.min(active.width,height*aspect),h=width/aspect;
+      const x=Math.max(0,Math.min(active.width-width,box.x+box.width/2-width*.37));
+      const y=Math.max(0,Math.min(active.height-h,box.y+box.height/2-h*.5));
+      camera([x,y,width,h]);
     }
     renderBuilding(r);
   }
   function renderBuilding(r){
-    const count=boundaries(r).length-1;
-    if(!sceneFloor||sceneFloor>count)sceneFloor=Math.ceil(count/2);
+    const count=floorPaths(r).length;
+    if(sceneFloor<firstFloor(r)||sceneFloor>=firstFloor(r)+count)sceneFloor=firstFloor(r);
     const parentLabel=active.key==='district'?'Site overview':active.title;
-    inspector.innerHTML='<div class="floor-heading-row scene-floor-heading"><button class="floor-back" data-overview aria-label="Back to '+escape(parentLabel)+'">'+icon('back')+'</button><span class="floor-select scene-current-floor">Floor '+String(sceneFloor).padStart(2,'0')+'</span><span class="heading-spacer"></span></div>'+
+    const backButton='<button class="floor-back" data-overview aria-label="Back to '+escape(parentLabel)+'">'+icon('back')+'</button>';
+    inspector.innerHTML=floorPicker(backButton,escape(r.title),count,sceneFloor,firstFloor(r))+
       '<h2 class="scene-building-name">'+escape(r.title)+'</h2>'+
-      '<label class="floor-range scene-floor-range"><span>01</span><input id="scene-level-slider" type="range" min="1" max="'+count+'" value="'+sceneFloor+'" aria-label="Select floor of '+escape(r.title)+'" style="--fill:'+((sceneFloor-1)/(count-1||1)*100)+'%"><span>'+String(count).padStart(2,'0')+'</span></label>'+
       '<div id="scene-floor-content">'+floorSpaces(r)+'</div>';
-    visual.querySelectorAll('[data-scene-floor]').forEach(el=>el.classList.toggle('active',Number(el.dataset.sceneFloor)===sceneFloor));
+    markSceneFloor();
   }
   function selectSceneFloor(next){
     if(!focused||!selected)return;
-    const count=boundaries(selected).length-1;
-    sceneFloor=Math.max(1,Math.min(count,next));
-    const label=inspector.querySelector('.scene-current-floor');if(label)label.textContent='Floor '+String(sceneFloor).padStart(2,'0');
-    const slider=inspector.querySelector('#scene-level-slider');if(slider){slider.value=sceneFloor;slider.style.setProperty('--fill',((sceneFloor-1)/(count-1||1)*100)+'%')}
+    const count=floorPaths(selected).length;
+    const first=firstFloor(selected);
+    sceneFloor=Math.max(first,Math.min(first+count-1,next));
+    syncFloorPicker(sceneFloor);
     const content=inspector.querySelector('#scene-floor-content');if(content)content.innerHTML=floorSpaces(selected);
-    visual.querySelectorAll('[data-scene-floor]').forEach(el=>el.classList.toggle('active',Number(el.dataset.sceneFloor)===sceneFloor));
+    markSceneFloor();
   }
   function floorSpaces(r){
     if(r.id==='commerce'){
-      const retail=sceneFloor===1;
-      const spaces=retail?[
-        ['cafe','Corner café','860 ft²'],['boutique','Gallery shop','740 ft²'],['cafe','Market hall','1,320 ft²']
-      ]:[
+      const spaces=[
         ['office','Suite A','1,200 ft²'],['office','Suite B','960 ft²'],['office','Suite C','1,450 ft²']
       ];
-      return '<div class="floor-spaces">'+spaces.map(([key,label,area])=>'<button data-space="'+key+'" class="floor-space"><img src="'+assetPath((key==='cafe'?'cafe':key==='boutique'?'boutique':'office')+'.webp')+'" alt=""><span>'+label+'<small>'+area+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
-        '<div class="space-deck">'+YetbuiltSpaces.card(retail?'cafe':'office',retail?'Retail promenade':'Workspace & terrace')+'</div>';
+      return '<div class="floor-spaces">'+spaces.map(([key,label,area])=>'<button data-space="'+key+'" class="floor-space"><img src="'+assetPath('office.webp')+'" alt=""><span>'+label+'<small>'+area+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
+        '<div class="space-deck">'+YetbuiltSpaces.card('office','Workspace & terrace')+'</div>';
     }
     return '<div class="floor-spaces">'+Object.entries(YetbuiltPlans.layout(sceneFloor).units).map(([letter,u])=>'<button data-scene-home="'+letter+'" class="floor-space"><img src="'+photoPath('interior',u.bhk)+'" alt=""><span>Residence '+String(sceneFloor).padStart(2,'0')+letter+'<small>'+u.bhk+' BHK · '+area(u.carpet)+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
       '<button class="glass-action" data-sample-plan>View floor plan</button>';
   }
   function showOverview(r){
     focused=null;sceneFloor=null;
-    visual.querySelector('#focused-floors')?.remove();
+    markSceneFloor();
     camera([0,0,active.width,active.height]);
     // Present details without entering the building camera.
     activate(r,false);
   }
+  function setPickerOpen(toggle,open){
+    toggle.closest('.scene-floor-picker').querySelector('#scene-floor-options').hidden=!open;
+    toggle.setAttribute('aria-expanded',String(open));
+  }
+  inspector.addEventListener('focusout',e=>{
+    const picker=e.target.closest('.scene-floor-picker');
+    if(picker && !picker.contains(e.relatedTarget))setPickerOpen(picker.querySelector('[data-toggle-scene-floors]'),false);
+  });
   document.addEventListener('click',e=>{
+    const picker=e.target.closest('.scene-floor-picker');
+    const toggle=inspector.querySelector('[data-toggle-scene-floors]');
+    if(toggle){
+      if(e.target.closest('[data-toggle-scene-floors]')){
+        setPickerOpen(toggle,toggle.getAttribute('aria-expanded')==='false');
+        return;
+      }
+      const choice=e.target.closest('[data-pick-scene-floor]');
+      if(choice||!picker){
+        setPickerOpen(toggle,false);
+        if(choice){
+          const level=Number(choice.dataset.pickSceneFloor);
+          if(state.view==='scene')selectSceneFloor(level);else setFloor(level);
+          inspector.querySelector('[data-toggle-scene-floors]')?.focus({preventScroll:true});
+          return;
+        }
+      }
+    }
     if(e.target.closest('[data-return-scene]')){const context=window.YetbuiltReturn;if(context){state.variant=context.previousVariant||state.variant;pendingReturn=context;window.YetbuiltReturn=null;location.hash=context.key}return}
     const floor=e.target.closest('[data-scene-floor]');
-    if(floor&&active&&focused){selectSceneFloor(Number(floor.dataset.sceneFloor));return}
+    if(floor&&active){
+      const building=floor.parentElement.dataset.floorBuilding;
+      const level=Number(floor.dataset.sceneFloor);
+      if(focused===building)selectSceneFloor(level);
+      else focusBuilding(active.regions.find(r=>r.id===building),level);
+      return;
+    }
     if(e.target.closest('[data-overview]')&&active){showOverview(selected);return}
     if(e.target.closest('[data-sample-plan]')){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,projectTitle:active.title,floor:sceneFloor,previousVariant:state.variant};state.variant='canopy';route('plan',sceneFloor);return}
     const home=e.target.closest('[data-scene-home]');if(home){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,projectTitle:active.title,floor:sceneFloor,previousVariant:state.variant};state.variant='canopy';route('unit',sceneFloor,home.dataset.sceneHome);return}
     if(e.target.closest('[data-enter-building]')&&selected){activate(selected);return}
   });
   document.addEventListener('keydown',e=>{
+    const picker=e.target.closest('.scene-floor-picker');
+    if(e.key==='Escape' && picker && !picker.querySelector('#scene-floor-options').hidden){
+      e.preventDefault();
+      const toggle=picker.querySelector('[data-toggle-scene-floors]');
+      setPickerOpen(toggle,false);toggle.focus({preventScroll:true});return;
+    }
     if(e.target.matches('.scene-floor-hit')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
   });
-  document.addEventListener('input',e=>{if(e.target.id==='scene-level-slider')selectSceneFloor(Number(e.target.value))});
   function sceneRender(r){
-    const key={pool:'pool',court:'court',play:'play',garden:'garden',entry:'entry',retail:'cafe',shops:'cafe',commerce:'office',residence:'home',west:'groveHome',east:'groveHome'}[r.id];
+    const key={garden:'garden',entry:'entry',shops:'cafe',commerce:'office',residence:'home',west:'groveHome',east:'groveHome'}[r.id];
     const tour=active.key==='community'?'<div class="amenity-actions"><button class="glass-action" data-amenity-directory>All amenities</button><button class="glass-action" data-amenity-tour>Guided tour</button></div>':'';
     return key?'<div class="space-deck">'+YetbuiltSpaces.card(key,key==='groveHome'?r.title:undefined)+'</div>'+tour:'';
   }

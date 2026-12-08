@@ -9,3 +9,13 @@ jobs:
         with:
           node-version: 22
       - run: npm run check
+  studio:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: cargo test --locked --release --manifest-path studio/Cargo.toml
+      - run: cargo build --locked --release --manifest-path studio/Cargo.toml
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YetBuilt-Studio-Windows-x64
+          path: studio/target/release/yetbuilt-studio.exe

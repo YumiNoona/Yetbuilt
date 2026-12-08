@@ -47,7 +47,7 @@ const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, camer
 const floorLayout=(variant,floor)=>YetbuiltFloorOverride.layout(variant,floor)||YetbuiltPlans.layout(floor);
 const floorDrawing=(variant,floor)=>YetbuiltFloorOverride.drawing(variant,floor)||YetbuiltPlans.drawing(floor);
 const floorKind=()=>YetbuiltFloorOverride.layout(state.variant,state.floor)?.kind;
-const floorLimit=()=>window.YetbuiltReturn?.key?window.YetbuiltBuildingFloors?.[window.YetbuiltReturn.key]?.[window.YetbuiltReturn.id]?.length-1||currentHero().floors:currentHero().floors;
+const floorLimit=()=>window.YetbuiltReturn?.key?window.YetbuiltBuildingFloors?.[window.YetbuiltReturn.key]?.[window.YetbuiltReturn.id]?.length||currentHero().floors:currentHero().floors;
 const commercialUnit=u=>u?.type==='Retail'||u?.type==='Office suite';
 const rooms = {interior:'Living room', bedroom:'Bedroom', balcony:'Balcony'};
 const roomLabels={...rooms,balconySunset:'Sunset balcony'};
@@ -200,7 +200,22 @@ function savedLink(){
 function floorHeading(){
   const back=state.view==='unit'?'plan':'tower';
   const context=state.view==='plan'&&window.YetbuiltReturn;
-  return '<div class="floor-heading-row"><button class="floor-back" '+(context?'data-return-scene':'data-mode="'+back+'"')+' aria-label="Back to '+(context?context.title:back==='plan'?'floor plan':'building')+'">'+icon('back')+'</button><button class="floor-select" data-op="levels" aria-label="Choose floor"><span>Floor '+pad(state.floor)+'</span>'+icon('down')+'</button><span class="heading-spacer"></span></div>';
+  const backButton='<button class="floor-back" '+(context?'data-return-scene':'data-mode="'+back+'"')+' aria-label="Back to '+(context?context.title:back==='plan'?'floor plan':'building')+'">'+icon('back')+'</button>';
+  return floorPicker(backButton,window.YetbuiltReturn?.title||currentHero().name,floorLimit(),state.floor);
+}
+function floorPicker(backButton,title,count,level,first=1){
+  const choices=Array.from({length:count},(_,i)=>{
+    const floor=i+first,number=pad(floor);
+    return '<button type="button" class="floor-key" data-pick-scene-floor="'+floor+'" aria-label="Select floor '+number+'" aria-pressed="'+(floor===level)+'">'+number+'</button>';
+  }).join('');
+  return '<div class="scene-floor-picker"><div class="floor-heading-row">'+backButton+
+    '<button type="button" class="floor-select" data-toggle-scene-floors aria-expanded="false" aria-controls="scene-floor-options"><span class="scene-current-floor">Floor '+pad(level)+'</span>'+icon('down')+'</button></div>'+
+    '<div id="scene-floor-options" class="scene-floor-options" role="group" aria-label="Floors of '+title+'" hidden>'+choices+'</div></div>';
+}
+function syncFloorPicker(level){
+  const label=$('.scene-current-floor',inspector);
+  if(label)label.textContent='Floor '+pad(level);
+  $$('[data-pick-scene-floor]',inspector).forEach(b=>b.setAttribute('aria-pressed',String(Number(b.dataset.pickSceneFloor)===level)));
 }
 function measureToggle(){
   return '<div class="measurement" aria-label="Area units">'+[false,true].map(m=>'<button aria-label="'+(m?'Square metres':'Square feet')+'" data-measure="'+(m?'m':'ft')+'" aria-pressed="'+(metric===m)+'">'+(m?'m²':'ft²')+'</button>').join('')+'</div>';
@@ -211,8 +226,7 @@ function renderInspector(){
   const levelName=kind==='penthouse'?'Villa penthouse':kind==='duplex'?'Duplex 5 BHK':kind==='retail'?'Retail promenade':kind==='office'?'Office suites':'';
   let html='';
   if(state.view==='tower'){
-    html+=floorHeading()+'<label class="floor-range"><span>01</span><input id="level-slider" aria-label="Selected floor" type="range" min="1" max="'+currentHero().floors+'" value="'+state.floor+'"><span>'+pad(currentHero().floors)+'</span></label>'+
-      (levelName?'<p class="floor-identity">'+levelName+'</p>':'')+
+    html+=floorHeading()+'<p class="floor-identity"'+(levelName?'':' hidden')+'>'+levelName+'</p>'+
       '<div class="floor-preview" id="floor-preview" role="img" aria-label="Floor '+pad(state.floor)+' plan preview"></div>'+
       '<button class="primary" data-op="to-plan">'+icon('plan')+'Explore '+(isCommercial?'space':'floor')+' plan</button>'+
       (saved.length?'<div class="inspect-bar saved-panel-link">'+savedLink()+'</div>':'');
@@ -251,6 +265,20 @@ function frameTower(){
   svg.setAttribute('viewBox','0 0 '+v.width+' '+v.height);
 }
 new ResizeObserver(frameTower).observe(visual);
+const towerAnchors=new WeakMap();
+function floorAnchor(path){
+  if(towerAnchors.has(path))return towerAnchors.get(path);
+  const box=path.getBBox(),right=box.x+box.width;
+  const point=new DOMPoint(right-10,box.y);
+  let first,last;
+  for(;point.y<=box.y+box.height;point.y++){
+    if(path.isPointInFill(point)){first??=point.y;last=point.y}
+  }
+  point.y=first===undefined?box.y+box.height/2:(first+last)/2;
+  while(point.x<right && path.isPointInFill(point))point.x++;
+  towerAnchors.set(path,point);
+  return point;
+}
 function markFloor(displayFloor=state.floor){
   const leader=$('#leader',visual);
   if(state.view!=='tower'||!leader)return;
@@ -266,32 +294,26 @@ function markFloor(displayFloor=state.floor){
     plan?.setAttribute('aria-hidden','true');
     plan?.querySelectorAll('[tabindex]').forEach(node=>node.removeAttribute('tabindex'));
   }
-  const floorLabel=$('.floor-select span',inspector);
-  if(floorLabel)floorLabel.textContent='Floor '+pad(displayFloor);
+  syncFloorPicker(displayFloor);
   const kind=YetbuiltFloorOverride.layout(state.variant,displayFloor)?.kind;
   const name=kind==='penthouse'?'Villa penthouse':kind==='duplex'?'Duplex 5 BHK':kind==='retail'?'Retail promenade':kind==='office'?'Office suites':'';
-  let identity=$('.floor-identity',inspector);
-  if(name&&!identity){$('.floor-range',inspector)?.insertAdjacentHTML('afterend','<p class="floor-identity"></p>');identity=$('.floor-identity',inspector)}
+  const identity=$('.floor-identity',inspector);
   if(identity){identity.textContent=name;identity.hidden=!name}
   const explore=$('[data-op="to-plan"]',inspector);
   if(explore)explore.innerHTML=icon('plan')+'Explore '+(kind==='retail'||kind==='office'?'space':'floor')+' plan';
   const selected=visual.querySelector('.tower-hit[data-floor="'+displayFloor+'"]');
-  const box=selected?.getBBox();
-  if(!box)return;
-  const x=box.x+box.width,y=box.y+box.height/2;
+  if(!selected)return;
+  const {x,y}=floorAnchor(selected);
   leader.setAttribute('d','M'+x+' '+y+'h37');
   $('#anchor').setAttribute('cx',x);$('#anchor').setAttribute('cy',y);
   $('#callout').setAttribute('transform','translate('+(x+37)+' '+(y-17.5)+')');
   $('#callout text').textContent=state.variant==='serenity'&&displayFloor===14?'PH':pad(displayFloor);
-  $('#level-slider').style.setProperty('--fill',((state.floor-1)/(currentHero().floors-1)*100)+'%');
 }
 function setFloor(floor){
   if(!Number.isInteger(floor)||floor<1||floor>floorLimit()||state.floor===floor)return;
   state.floor=floor;unitData=floorLayout(state.variant,floor).units;if(!unitData[state.unit])state.unit='A';
   history.replaceState(null,'',address(state.view,floor,state.unit,state.photo));
   if(state.view==='tower'){
-    $('.floor-select span',inspector).textContent='Floor '+pad(floor);
-    $('#level-slider').value=floor;
     markFloor();
   }else render();
 }
@@ -357,10 +379,6 @@ function showDialog(title,body,kind){
   $('#dialog-body').innerHTML=body;
   if(!modal.open)modal.showModal();
 }
-function showFloors(){
-  const buttons=Array.from({length:floorLimit()},(_,i)=>'<button class="floor-key" data-level="'+(i+1)+'" aria-pressed="'+(i+1===state.floor)+'" aria-label="Select floor '+(i+1)+'">'+pad(i+1)+'</button>');
-  showDialog('Choose a floor','<div class="floor-keys">'+buttons.join('')+'</div>','floors');
-}
 function showGallery(index){
   const items=galleryFor(unitData[state.unit].bhk);
   galleryIndex=(index+items.length)%items.length;
@@ -399,7 +417,6 @@ document.addEventListener('click',e=>{
   if(d.unit&&state.view==='plan'){if(window.YetbuiltCamera)window.YetbuiltCamera.toResidence(d.unit);else route('unit',state.floor,d.unit);return}
   if(d.mode){route(d.mode);return}
   if(d.floor){route('plan',Number(d.floor));return}
-  if(d.level){setFloor(Number(d.level));modal.close();return}
   if(d.goUnit||d.unit){if(state.view==='plan'&&window.YetbuiltCamera)window.YetbuiltCamera.toResidence(d.goUnit||d.unit);else route('unit',state.floor,d.goUnit||d.unit);return}
   if(d.photo){route('unit',state.floor,state.unit,d.photo);return}
   if(d.galleryIndex!==undefined){showGallery(Number(d.galleryIndex));return}
@@ -409,7 +426,6 @@ document.addEventListener('click',e=>{
   if(d.openHome && validHome(d.openHome)){modal.close();route('unit',Number(d.openHome.slice(0,2)),d.openHome[2]);return}
   if(d.remove && validHome(d.remove)){toggleSaved(d.remove);return}
   switch(d.op){
-    case 'levels':showFloors();break;
     case 'to-plan':if(window.YetbuiltCamera)window.YetbuiltCamera.toFloor(state.floor);else route('plan');break;
     case 'compare':showComparison();break;
     case 'save':toggleSaved(homeId());break;
@@ -422,7 +438,6 @@ document.addEventListener('keydown',e=>{
   const target=e.target.closest('[data-floor],[data-unit]');
   if(target&&(e.key==='Enter'||e.key===' ')){e.preventDefault();target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
 });
-document.addEventListener('input',e=>{if(e.target.id==='level-slider')setFloor(Number(e.target.value))});
 document.addEventListener('change',e=>{if(e.target.id==='choose-unit')route('unit',state.floor,e.target.value)});
 window.addEventListener('storage',e=>{
   if(e.key==='yetbuilt.saved'){
