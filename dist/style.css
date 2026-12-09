@@ -568,7 +568,7 @@ dialog[data-kind=amenities] .space-card span{left:17px;bottom:16px;font-size:cla
 .tower-hit:is(:hover,:focus-visible,.selected){fill:url(#level-glass);stroke:#effff7;stroke-opacity:.95;stroke-width:2.3;filter:drop-shadow(0 0 4px #effff767)}
 .aurora-spotlight{opacity:0;transition:opacity .18s ease;pointer-events:none}
 .stage[data-variant=aurora] .tower-map:has(.tower-hit.selected:is(:hover,:focus-visible)) .aurora-spotlight{opacity:.26}
-.stage[data-variant=aurora] .tower-hit:is(:hover,:focus-visible,.selected){fill:transparent;stroke:#effff7;stroke-opacity:.72;stroke-width:1.2;filter:none}
+.stage[data-variant=aurora] .tower-hit:is(:hover,:focus-visible,.selected){fill:transparent;stroke:none;filter:none}
 .stage.camera-travel .aurora-spotlight{opacity:0!important}
 @media(prefers-reduced-motion:reduce){.aurora-spotlight{transition:none}}
 .stage.camera-travel .tower-hit,.stage.camera-travel .floor-pointer{visibility:hidden;opacity:0;filter:none}
