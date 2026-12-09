@@ -28,11 +28,11 @@
     try{await decoded.decode()}catch{}
     if(request!==generation||!current)return;
     const body='<div class="immersive-media" aria-label="Drag to look around"><img src="'+assetPath(view[0]+'.webp')+'" alt="'+safe(space.title+' · '+view[1])+'"></div>'+
-      '<div class="space-hud glass"><div class="space-heading"><div><span>'+space.label+'</span><h2>'+space.title+'</h2></div><span class="space-count">'+(viewIndex+1)+' / '+space.views.length+'</span></div>'+
-      '<div class="space-actions"><button data-save-space aria-pressed="'+isSaved()+'">'+(isSaved()?'Saved':'Save view')+'</button><button data-share-space>Copy link</button><span class="space-feedback" role="status"></span></div><div class="space-angles">'+space.views.map((v,i)=>'<button data-angle="'+i+'" aria-pressed="'+(i===viewIndex)+'">'+v[1]+'</button>').join('')+'</div>'+
+      '<div class="space-hud glass"><div class="space-heading"><div><span>'+space.label+'</span>'+(['Canopy Residences','Exchange House'].includes(space.title)?'':'<h2>'+space.title+'</h2>')+'</div><span class="space-count">'+(viewIndex+1)+' / '+space.views.length+'</span></div>'+
+      '<div class="space-angles">'+space.views.map((v,i)=>'<button data-angle="'+i+'" aria-pressed="'+(i===viewIndex)+'">'+v[1]+'</button>').join('')+'</div>'+
       '<label class="space-zoom">Zoom<input type="range" min="100" max="160" value="100" aria-label="Space zoom"></label>'+
-      '<div class="space-navigation"><button data-space-prev aria-label="Previous view">‹</button><button data-space-reset>Reset view</button><button data-space-next aria-label="Next view">›</button></div>'+
-      (touring?'<div class="amenity-tour-controls"><button data-tour-prev aria-label="Previous amenity">‹</button><span>Amenity tour · '+(tourIndex+1)+' / '+tour.length+'</span><button data-tour-next aria-label="Next amenity">›</button></div>':'')+'</div>';
+      '<div class="space-navigation"><button data-space-prev aria-label="Previous view">'+icon('back')+'</button><button data-space-reset>Reset view</button><button data-space-next aria-label="Next view">'+icon('forward')+'</button></div>'+
+      (touring?'<div class="amenity-tour-controls"><button data-tour-prev aria-label="Previous amenity">'+icon('back')+'</button><span>Amenity tour · '+(tourIndex+1)+' / '+tour.length+'</span><button data-tour-next aria-label="Next amenity">'+icon('forward')+'</button></div>':'')+'</div>';
     showDialog(space.title,body,'immersive');zoom=1;pan=[0,0];
     const media=modal.querySelector('.immersive-media');
     media.addEventListener('pointerdown',e=>{if(e.button!==0)return;media.classList.add('is-dragging');drag={start:[e.clientX,e.clientY],pan:[...pan]};if(zoom===1){zoom=1.12;modal.querySelector('.space-zoom input').value=112}media.setPointerCapture(e.pointerId);e.preventDefault()});
@@ -59,8 +59,6 @@
     if(target.dataset.space){YetbuiltSpaces.open(target.dataset.space);return}
     if(target.hasAttribute('data-amenity-directory')){amenityDirectory();return}
     if(target.hasAttribute('data-amenity-tour')){YetbuiltSpaces.open('pool',{tour:true});return}
-    if(target.hasAttribute('data-save-space')){toggleSavedView(target);return}
-    if(target.hasAttribute('data-share-space')){copyLink();return}
     if(target.dataset.angle!==undefined){viewIndex=Number(target.dataset.angle);paint();return}
     if(target.hasAttribute('data-space-prev'))step(-1);
     if(target.hasAttribute('data-space-next'))step(1);
@@ -82,22 +80,6 @@
   function savedViews(){
     const list=stored('yetbuilt.savedViews',[]);
     return Array.isArray(list)?list.filter(v=>v&&catalog[v.key]&&Number.isInteger(v.index)&&catalog[v.key].views[v.index]):[];
-  }
-  function isSaved(){return savedViews().some(v=>v.key===current&&v.index===viewIndex)}
-  function toggleSavedView(button){
-    const saved=savedViews(),exists=isSaved();
-    persist('yetbuilt.savedViews',exists?saved.filter(v=>v.key!==current||v.index!==viewIndex):[...saved,{key:current,index:viewIndex}]);
-    button.textContent=exists?'Save view':'Saved';button.setAttribute('aria-pressed',String(!exists));
-  }
-  async function copyLink(){
-    const url=new URL(location.href);url.searchParams.set('space',current);url.searchParams.set('angle',viewIndex);
-    const feedback=modal.querySelector('.space-feedback');
-    try{await navigator.clipboard.writeText(url.href);if(feedback?.isConnected)feedback.textContent='Link copied'}
-    catch{
-      if(!feedback?.isConnected)return;
-      const input=document.createElement('input');input.readOnly=true;input.value=url.href;input.setAttribute('aria-label','View link');
-      feedback.replaceChildren(input);input.focus();input.select();
-    }
   }
   const initial=new URLSearchParams(location.search);
   if(catalog[initial.get('space')]){

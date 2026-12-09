@@ -8,11 +8,9 @@
     region('commerce','Exchange House','Commercial','','')
   ];
   const community=[
-    region('west','West wing','Residential','Homes overlooking the garden and swimming pool.','','tower'),
-    region('east','East wing','Residential','Residences overlooking the landscaped courtyard.','','tower'),
-    region('shops','Neighbourhood shops','Retail','Convenience retail and café spaces along the public edge.','Retail & café','district'),
-    region('garden','Central gardens','Amenity','Connected walking paths, shaded seating and planted lawns.'),
-    region('entry','Garden pavilion','Amenity','A sheltered gathering place between the two wings.')
+    region('west','West wing','Residential','','','tower'),
+    region('east','East wing','Residential','','','tower'),
+    region('shops','Neighbourhood shops','Retail','Convenience retail and café spaces along the public edge.','Retail & café','district')
   ];
   district.forEach(r=>r.points=sceneOutlines.district[r.id]||r.points);
   community.forEach(r=>r.points=sceneOutlines.community[r.id]||r.points);
@@ -82,7 +80,7 @@
     if(enter&&focused){focused=null;sceneFloor=null;markSceneFloor();camera([0,0,active.width,active.height])}
     const overview=active.key==='district'
       ?'<div class="scene-overview-heading"><h2 class="scene-title">'+escape(r.title)+'</h2></div>'
-      :'<div class="context">'+escape(r.type)+'</div><h2 class="scene-title">'+escape(r.title)+'</h2><p class="scene-copy">'+escape(r.description||'Add details in Yetbuilt Studio.')+'</p>'+(r.area?'<p class="scene-area">'+escape(r.area)+'</p>':'');
+      :'<div class="context">'+escape(r.type)+'</div><h2 class="scene-title">'+escape(r.title)+'</h2>'+(r.description?'<p class="scene-copy">'+escape(r.description)+'</p>':'')+(r.area?'<p class="scene-area">'+escape(r.area)+'</p>':'');
     inspector.innerHTML=overview+
       (floorPaths(r).length?'<button class="primary" data-enter-building>Explore floors</button>':'')+
       sceneRender(r);
@@ -244,7 +242,7 @@
     const parentLabel=active.key==='district'?'Site overview':active.title;
     const backButton='<button class="floor-back" data-overview aria-label="Back to '+escape(parentLabel)+'">'+icon('back')+'</button>';
     inspector.innerHTML=floorPicker(backButton,escape(r.title),count,sceneFloor,firstFloor(r))+
-      '<h2 class="scene-building-name">'+escape(r.title)+'</h2>'+
+      (active.key==='district'?'':'<h2 class="scene-building-name">'+escape(r.title)+'</h2>')+
       '<div id="scene-floor-content">'+floorSpaces(r)+'</div>';
     markSceneFloor();
   }
@@ -262,8 +260,7 @@
       const spaces=[
         ['office','Suite A','1,200 ft²'],['office','Suite B','960 ft²'],['office','Suite C','1,450 ft²']
       ];
-      return '<div class="floor-spaces">'+spaces.map(([key,label,area])=>'<button data-space="'+key+'" class="floor-space"><img src="'+assetPath('office.webp')+'" alt=""><span>'+label+'<small>'+area+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
-        '<div class="space-deck">'+YetbuiltSpaces.card('office','Workspace & terrace')+'</div>';
+      return '<div class="floor-spaces">'+spaces.map(([key,label,area])=>'<button data-space="'+key+'" class="floor-space"><img src="'+assetPath('office.webp')+'" alt=""><span>'+label+'<small>'+area+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>';
     }
     return '<div class="floor-spaces">'+Object.entries(YetbuiltPlans.layout(sceneFloor).units).map(([letter,u])=>'<button data-scene-home="'+letter+'" class="floor-space"><img src="'+photoPath('interior',u.bhk)+'" alt=""><span>Residence '+String(sceneFloor).padStart(2,'0')+letter+'<small>'+u.bhk+' BHK · '+area(u.carpet)+'</small></span><i aria-hidden="true">＋</i></button>').join('')+'</div>'+
       '<button class="glass-action" data-sample-plan>View floor plan</button>';
@@ -326,9 +323,8 @@
     if(e.target.matches('.scene-floor-hit')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
   });
   function sceneRender(r){
-    const key={garden:'garden',entry:'entry',shops:'cafe',commerce:'office',residence:'home',west:'groveHome',east:'groveHome'}[r.id];
-    const tour=active.key==='community'?'<div class="amenity-actions"><button class="glass-action" data-amenity-directory>All amenities</button><button class="glass-action" data-amenity-tour>Guided tour</button></div>':'';
-    return key?'<div class="space-deck">'+YetbuiltSpaces.card(key,key==='groveHome'?r.title:undefined)+'</div>'+tour:'';
+    const key={shops:'cafe',commerce:'office',residence:'home',west:'groveHome',east:'groveHome'}[r.id];
+    return key?'<div class="space-deck">'+YetbuiltSpaces.card(key,key==='groveHome'?r.title:key==='office'?'Workspace & terrace':undefined)+'</div>':'';
   }
   window.addEventListener('hashchange',sync);
   sync();

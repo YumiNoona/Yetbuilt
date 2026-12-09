@@ -93,7 +93,7 @@ new Function('window',readFileSync(join(assets,'data','building-floors.js'),'utf
 assert.deepEqual(browser.YetbuiltBuildingFloors,bands,'The inline and fetched scene maps must match');
 assert.deepEqual(bands.district,districtFloorPaths,'Regenerate the commercial floor maps');
 assert.deepEqual(bands.districtGolden,districtGoldenFloorPaths,'Regenerate the golden hour podium contours');
-for(const id of ['pool','court','play'])assert(!(id in outlines.community),id+' still has a map hotspot');
+for(const id of ['pool','court','play','garden','entry'])assert(!(id in outlines.community),id+' still has a map hotspot');
 assert.equal(bands.district.residence.length,16,'District tower has 16 visible balcony levels');
 assert.equal(bands.district.commerce.length,4,'Exchange House has four selectable office floors');
 assert(!outlines.district.retail,'The street-level promenade must remain outside the interaction map');

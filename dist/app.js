@@ -5,6 +5,7 @@ const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selec
 const icons = {
   bookmark:'<path d="M6 4h12v17l-6-4-6 4z"/>',
   back:'<path d="m14 6-6 6 6 6"/>',
+  forward:'<path d="m10 6 6 6-6 6"/>',
   bed:'<path d="M3 17V6m0 9h18v5m-18-3h18M6 10h4v3H6zm6 3V8h6q3 0 3 3v2z"/>',
   layers:'<path d="m3 8 9-5 9 5-9 5zm0 4 9 5 9-5M3 16l9 5 9-5"/>',
   building:'<rect x="4" y="3" width="16" height="18" rx="1"/><path d="M8 7h1m5 0h1m-7 4h1m5 0h1m-7 4h1m5 0h1m-5 6v-3h3v3"/>',
@@ -20,7 +21,7 @@ const icons = {
   moon:'<path d="M20.5 14.1A8.7 8.7 0 0 1 9.9 3.5 8.8 8.8 0 1 0 20.5 14.1Z"/>',
   expand:'<path d="M9 3H3v6m12-6h6v6M3 15v6h6m12-6v6h-6"/>',
   shrink:'<path d="M3 9h6V3m12 6h-6V3M3 15h6v6m12-6h-6v6"/>',
-  down:'<path d="m6 9 6 6 6-6"/>',up:'<path d="m6 15 6-6 6 6"/>',close:'<path d="m6 6 12 12M6 18 18 6"/>',
+  down:'<path d="m6 9 6 6 6-6"/>',up:'<path d="m6 15 6-6 6 6"/>',close:'<path d="m5 5 14 14M5 19 19 5"/>',
   eye:'<path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="2.5"/>',
   image:'<rect x="3" y="3" width="18" height="18" rx="2"/><circle cx="8" cy="8" r="1.5"/><path d="m4 18 5-5 3 2 5-6 4 5"/>'
 };
@@ -232,7 +233,7 @@ function renderInspector(){
       '<button class="primary" data-op="to-plan">'+icon('plan')+'Explore '+(isCommercial?'space':'floor')+' plan</button>'+
       (saved.length?'<div class="inspect-bar saved-panel-link">'+savedLink()+'</div>':'');
   }else if(state.view==='plan'){
-    html+='<div class="floor-panel-heading">'+floorHeading()+'<span>'+(levelName||Object.keys(unitData).length+' residences on this level')+'</span></div>'+
+    html+='<div class="floor-panel-heading">'+floorHeading()+(levelName?'<span>'+levelName+'</span>':'')+'</div>'+
       '<div class="home-list-label"><span>'+(isCommercial?'Space':'Residence')+'</span><div class="area-label"><span>Carpet area</span>'+measureToggle()+'</div></div>'+
       '<div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-select-unit="'+letter+'" aria-pressed="'+(letter===state.unit)+'" aria-label="Select '+(v.title||'residence '+homeId(letter))+'"><img src="'+unitPhoto(v)+'" alt=""><span class="home-name"><strong>'+(v.title||homeId(letter))+'</strong><small>'+(v.type||v.bhk+(v.bhk===4?' bedrooms · combined':' bedrooms'))+'</small></span><span class="home-area">'+area(v.carpet)+'</span></button>').join('')+'</div>'+
       '<div id="unit-preview"></div>'+
@@ -257,7 +258,8 @@ function towerScene(){
   const v=currentHero(),day=heroImage(state.variant,'day'),golden=heroImage(state.variant,'golden');
   const paths=Array.from({length:v.floors},(_,i)=>'<path class="tower-hit" d="'+heroBand(v.floors-i)+'" data-floor="'+(v.floors-i)+'" tabindex="0" role="button" aria-label="Open floor '+(v.floors-i)+'"/>').join('');
   const edge=state.variant==='canopy'?'<path id="balcony-edge" aria-hidden="true" pointer-events="none"/>':'';
-  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice" viewBox="0 0 '+v.width+' '+v.height+'"><defs><linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><image href="'+day+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/><image class="tower-golden-photo" href="'+golden+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/>'+paths+edge+
+  const cutouts=state.variant==='canopy'?Object.entries(window.YetbuiltResidentialFloors.canopyOcclusions).flatMap(([light,floors])=>Object.entries(floors).map(([floor,[left,right]])=>'<clipPath id="canopy-occlusion-'+light+'-'+floor+'" clipPathUnits="userSpaceOnUse"><rect width="'+(599+left)+'" height="'+v.height+'"/><rect x="'+(599+right)+'" width="'+(v.width-599-right)+'" height="'+v.height+'"/></clipPath>')).join(''):'';
+  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice" viewBox="0 0 '+v.width+' '+v.height+'"><defs>'+cutouts+'<linearGradient id="canopy-floor-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#d6fff1" stop-opacity=".12"/><stop offset="1" stop-color="#d6fff1" stop-opacity=".38"/></linearGradient><linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><image href="'+day+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/><image class="tower-golden-photo" href="'+golden+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/>'+paths+edge+
     '<g class="floor-pointer" aria-hidden="true"><path id="leader" fill="none" stroke="#f2fffa" stroke-width="1.4"/><circle id="anchor" r="3" fill="#fff"/><g id="callout"><rect width="61" height="35" rx="17.5" fill="#233a3d" fill-opacity=".86" stroke="#f6fff9" stroke-opacity=".6"/><text x="30.5" y="24" text-anchor="middle" fill="white"></text></g></g></g></svg><div class="light-wash" aria-hidden="true"></div>'+controls(true);
 }
 function frameTower(){
@@ -265,8 +267,10 @@ function frameTower(){
   if(!svg)return;
   const v=currentHero();
   svg.setAttribute('viewBox','0 0 '+v.width+' '+v.height);
+  markFloor();
 }
 new ResizeObserver(frameTower).observe(visual);
+new ResizeObserver(()=>markFloor()).observe($('.console'));
 const towerAnchors=new WeakMap();
 function floorAnchor(path){
   if(towerAnchors.has(path))return towerAnchors.get(path);
@@ -284,7 +288,12 @@ function floorAnchor(path){
 function markFloor(displayFloor=state.floor){
   const leader=$('#leader',visual);
   if(state.view!=='tower'||!leader)return;
-  $$('.tower-hit',visual).forEach(n=>n.classList.toggle('selected',Number(n.dataset.floor)===displayFloor));
+  $$('.tower-hit',visual).forEach(n=>{
+    const floor=Number(n.dataset.floor);
+    n.classList.toggle('selected',floor===displayFloor);
+    const cutout=state.variant==='canopy'&&window.YetbuiltResidentialFloors.canopyOcclusions[state.light][floor];
+    n.style.clipPath=cutout?'url(#canopy-occlusion-'+state.light+'-'+floor+')':'';
+  });
   const preview=$('#floor-preview',inspector);
   if(preview&&preview.dataset.floor!==String(displayFloor)){
     const key=state.variant+':'+displayFloor;
@@ -308,9 +317,15 @@ function markFloor(displayFloor=state.floor){
   const edge=$('#balcony-edge',visual);
   if(edge)edge.setAttribute('d',window.YetbuiltResidentialFloors.canopyTraces[state.light][displayFloor-1]);
   const {x,y}=edge?edge.getPointAtLength(edge.getTotalLength()):floorAnchor(selected);
-  leader.setAttribute('d','M'+x+' '+y+'h37');
+  // Keep the floor pill clear of the inspector when the facade sits close to it.
+  const matrix=selected.getScreenCTM(),panel=$('.console').getBoundingClientRect();
+  const screen=new DOMPoint(x,y).matrixTransform(matrix);
+  const boundary=panel.width&&screen.y>=panel.top-18&&screen.y<=panel.bottom+18?Math.min(innerWidth-12,panel.left-12):innerWidth-12;
+  const gap=Math.min(37,(boundary-screen.x)/Math.hypot(matrix.a,matrix.b)-61);
+  const labelX=gap>=8?x+gap:x-77,leaderEnd=gap>=8?labelX:labelX+61;
+  leader.setAttribute('d','M'+x+' '+y+'H'+leaderEnd);
   $('#anchor').setAttribute('cx',x);$('#anchor').setAttribute('cy',y);
-  $('#callout').setAttribute('transform','translate('+(x+37)+' '+(y-17.5)+')');
+  $('#callout').setAttribute('transform','translate('+labelX+' '+(y-17.5)+')');
   $('#callout text').textContent=state.variant==='serenity'&&displayFloor===14?'PH':pad(displayFloor);
 }
 function setFloor(floor){
@@ -371,6 +386,7 @@ function applyZoom(){
     const box=visual.querySelector('.tower-hit[data-floor="'+state.floor+'"]')?.getBBox();
     const cx=box?box.x+box.width/2:currentHero().width/2,cy=box?box.y+box.height/2:currentHero().height/2;
     $('#tower-world').setAttribute('transform','translate('+(cx*(1-z))+' '+(cy*(1-z))+') scale('+z+')');
+    markFloor();
   }else{
     const box=$('.plan-stage svg'),b=$('[data-unit="'+state.unit+'"]',box).getBBox();
     const w=1000/z,h=760/z;
@@ -415,7 +431,10 @@ document.addEventListener('focusin',hoverTarget);
 visual.addEventListener('focusin',e=>{
   if(state.view==='tower' && e.target.matches('.tower-hit'))setFloor(Number(e.target.dataset.floor));
 });
-visual.addEventListener('pointerover',e=>{if(state.view!=='tower'||stage.classList.contains('camera-travel'))return;const hit=e.target.closest('.tower-hit');if(hit)setFloor(Number(hit.dataset.floor))});
+visual.addEventListener('pointermove',e=>{
+  if(state.view!=='tower'||e.pointerType==='touch'||stage.classList.contains('camera-travel')||(!e.movementX&&!e.movementY))return;
+  const hit=e.target.closest('.tower-hit');if(hit)setFloor(Number(hit.dataset.floor));
+});
 document.addEventListener('click',e=>{
   const floorHit=e.target.closest('.tower-hit');if(floorHit){if(window.YetbuiltCamera)window.YetbuiltCamera.toFloor(Number(floorHit.dataset.floor));else route('plan',Number(floorHit.dataset.floor));return}
   const b=e.target.closest('button,[data-floor],[data-unit]');if(!b)return;

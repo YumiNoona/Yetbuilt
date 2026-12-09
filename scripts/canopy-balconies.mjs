@@ -58,13 +58,14 @@ const hitEdges = [ground,...lowerEdges,roofTop];
 // Floor 01 extends below the podium. A separate target covers the roof terrace.
 export const canopy = hitEdges.slice(1).map((top,i)=>band(top,hitEdges[i],{leftInset:3,rightInset:3}));
 
+// Reuse these foreground cutouts for the visible edge, floor fill and pointer target.
+export const canopyOcclusions={
+  day:{1:[285,329],2:[249,353],3:[247,366],4:[262,355]},
+  golden:{1:[268,302],2:[234,342],3:[236,341],4:[263,302]}
+};
 function visibleSpans(floor,light) {
   const spans=perFloor[floor-1];
-  // Foreground tree crowns obscure different parts of the lowest balconies.
-  const masks = light==='day'
-    ? {1:[285,329],2:[249,353],3:[247,366],4:[262,355]}
-    : {1:[268,302],2:[234,342],3:[236,341],4:[263,302]};
-  const mask=masks[floor];
+  const mask=canopyOcclusions[light][floor];
   if(!mask)return spans;
   const [left,right]=mask.map(x=>599+x);
   // Trim the trace at the occluder. Sample only these lower, almost level
