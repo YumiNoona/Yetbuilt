@@ -257,9 +257,9 @@ function controls(zoom){
 function towerScene(){
   const v=currentHero(),day=heroImage(state.variant,'day'),golden=heroImage(state.variant,'golden');
   const paths=Array.from({length:v.floors},(_,i)=>'<path class="tower-hit" d="'+heroBand(v.floors-i)+'" data-floor="'+(v.floors-i)+'" tabindex="0" role="button" aria-label="Open floor '+(v.floors-i)+'"/>').join('');
-  const edge=state.variant==='canopy'?'<path id="balcony-edge" aria-hidden="true" pointer-events="none"/>':'';
+  const edge=state.variant==='canopy'?'<path id="canopy-selection" aria-hidden="true" pointer-events="none"/><path id="balcony-edge" aria-hidden="true" pointer-events="none"/>':'';
   const cutouts=state.variant==='canopy'?Object.entries(window.YetbuiltResidentialFloors.canopyOcclusions).flatMap(([light,floors])=>Object.entries(floors).map(([floor,[left,right]])=>'<clipPath id="canopy-occlusion-'+light+'-'+floor+'" clipPathUnits="userSpaceOnUse"><rect width="'+(599+left)+'" height="'+v.height+'"/><rect x="'+(599+right)+'" width="'+(v.width-599-right)+'" height="'+v.height+'"/></clipPath>')).join(''):'';
-  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice" viewBox="0 0 '+v.width+' '+v.height+'"><defs>'+cutouts+'<linearGradient id="canopy-floor-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#d6fff1" stop-opacity=".12"/><stop offset="1" stop-color="#d6fff1" stop-opacity=".38"/></linearGradient><linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><image href="'+day+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/><image class="tower-golden-photo" href="'+golden+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/>'+paths+edge+
+  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice" viewBox="0 0 '+v.width+' '+v.height+'"><defs>'+cutouts+'<linearGradient id="canopy-floor-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#b4f2e7" stop-opacity=".16"/><stop offset="1" stop-color="#b4f2e7" stop-opacity=".28"/></linearGradient><linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><image href="'+day+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/><image class="tower-golden-photo" href="'+golden+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/>'+paths+edge+
     '<g class="floor-pointer" aria-hidden="true"><path id="leader" fill="none" stroke="#f2fffa" stroke-width="1.4"/><circle id="anchor" r="3" fill="#fff"/><g id="callout"><rect width="61" height="35" rx="17.5" fill="#233a3d" fill-opacity=".86" stroke="#f6fff9" stroke-opacity=".6"/><text x="30.5" y="24" text-anchor="middle" fill="white"></text></g></g></g></svg><div class="light-wash" aria-hidden="true"></div>'+controls(true);
 }
 function frameTower(){
@@ -315,7 +315,12 @@ function markFloor(displayFloor=state.floor){
   const selected=visual.querySelector('.tower-hit[data-floor="'+displayFloor+'"]');
   if(!selected)return;
   const edge=$('#balcony-edge',visual);
-  if(edge)edge.setAttribute('d',window.YetbuiltResidentialFloors.canopyTraces[state.light][displayFloor-1]);
+  if(edge){
+    edge.setAttribute('d',window.YetbuiltResidentialFloors.canopyTraces[state.light][displayFloor-1]);
+    const highlight=$('#canopy-selection',visual);
+    highlight.setAttribute('d',window.YetbuiltResidentialFloors.canopyHighlights[state.light][displayFloor-1]);
+    highlight.style.clipPath=selected.style.clipPath;
+  }
   const {x,y}=edge?edge.getPointAtLength(edge.getTotalLength()):floorAnchor(selected);
   // Keep the floor pill clear of the inspector when the facade sits close to it.
   const matrix=selected.getScreenCTM(),panel=$('.console').getBoundingClientRect();

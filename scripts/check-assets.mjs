@@ -87,6 +87,15 @@ for(const [light,traces] of Object.entries(residentialFloorPaths.canopyTraces)){
     assert(Math.min(...xs)<625 && Math.max(...xs)>1070,light+' Canopy floor '+(i+1)+' must reach both wings');
   }
 }
+for(const [light,highlights] of Object.entries(residentialFloorPaths.canopyHighlights)){
+  assert.equal(highlights.length,16,light+' Canopy selection count');
+  for(const [i,path] of highlights.entries()){
+    assert(/^M[MLQZ\d. ]+Z$/.test(path),light+' Canopy selection must have closed faces');
+    assert.equal((path.match(/Z/g)||[]).length,i<2?1:8,light+' Canopy selection must keep the facade bays separate');
+    const coords=path.match(/[\d.]+/g).map(Number);
+    assert(coords.every((v,k)=>v>=0&&v<=(k%2?941:1670)),light+' Canopy selection leaves the render');
+  }
+}
 const outlines=JSON.parse(readFileSync(join(assets,'data','scene-outlines.json'),'utf8'));
 const bands=JSON.parse(readFileSync(join(assets,'data','building-floors.json'),'utf8'));
 new Function('window',readFileSync(join(assets,'data','building-floors.js'),'utf8'))(browser);

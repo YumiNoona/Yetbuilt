@@ -48,7 +48,8 @@ const podium = [point(7,749),point(298,736),[...point(348,734),...point(389,737)
 const lobby = [point(7,761),point(299,750),[...point(350,748),...point(389,751)],point(483,759)];
 const perFloor = [[lobby],[podium],...slabs.map(slabSpans).reverse()];
 
-const roofTop = slabSpans([266,232,206,121,98,43,90,190]).flat();
+const roofSpans = slabSpans([266,232,206,121,98,43,90,190]);
+const roofTop = roofSpans.flat();
 const ground = [point(8,807),point(298,809),point(483,807)];
 // Put the slab lip inside its own pointer target, including the golden-hour offset.
 const lowerEdges = perFloor.slice(1).map(spans=>spans.flat().map(
@@ -100,4 +101,16 @@ function trace(floor,light) {
 }
 export const canopyTraces=Object.fromEntries(['day','golden'].map(light=>[
   light,perFloor.map((_,i)=>trace(i+1,light))
+]));
+
+// Visible selection faces are separate from the continuous pointer targets.
+// Keeping the bays separate leaves foreground columns and recessed seams clear.
+export const canopyHighlights=Object.fromEntries(['day','golden'].map(light=>[
+  light,perFloor.map((lower,i)=>{
+    const upper=perFloor[i+1]||roofSpans;
+    const faces=i===0?[band(perFloor[1][0],ground)]:i===1?[band(upper.flat(),lower[0])]:
+      lower.map((span,j)=>band(upper[j],span));
+    const path=faces.join('');
+    return light==='day'?path:path.replace(/([MLQ])([0-9. ]+)/g,(_,command,coords)=>command+coords.trim().split(/ +/).map((v,k)=>round(Number(v)-(k%2?0.4:1.2))).join(' '));
+  })
 ]));
