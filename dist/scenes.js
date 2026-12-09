@@ -4,7 +4,6 @@
   const region=(id,title,type,description,area='',action='')=>({id,title,type,points:[],description,area,action});
   const sceneOutlines=window.YetbuiltSceneOutlines;
   const district=[
-    region('residence','Canopy Residences','Residential','','','tower'),
     region('commerce','Exchange House','Commercial','','')
   ];
   const community=[
@@ -111,7 +110,7 @@
     document.querySelectorAll('[data-project]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.project===view));
     if(view==='district'||view==='community'){
       await floorsReady;if(sequence!==loadSequence)return;
-      drawScene({key:view,title:view==='district'?'Exchange House':'The Grove',subtitle:view==='district'?'Residential & commercial':'Two wings, one community',image:assetPath(view+'-day.webp')+'?v=2',golden:assetPath(view+'-golden.webp')+'?v=2',width:1672,height:941,regions:view==='district'?district:community});
+      drawScene({key:view,title:view==='district'?'Exchange House':'The Grove',subtitle:view==='district'?'Commercial spaces':'Two wings, one community',image:assetPath(view+'-day.webp')+'?v=2',golden:assetPath(view+'-golden.webp')+'?v=2',width:1672,height:941,regions:view==='district'?district:community});
       if(pendingReturn){const context=pendingReturn;pendingReturn=null;const r=active.regions.find(r=>r.id===context.id);if(r)focusBuilding(r,context.floor)}return;
     }
     if(view==='custom'){
@@ -309,8 +308,8 @@
       return;
     }
     if(e.target.closest('[data-overview]')&&active){showOverview(selected);return}
-    if(e.target.closest('[data-sample-plan]')){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,projectTitle:active.title,floor:sceneFloor,previousVariant:state.variant};state.variant='canopy';route('plan',sceneFloor);return}
-    const home=e.target.closest('[data-scene-home]');if(home){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,projectTitle:active.title,floor:sceneFloor,previousVariant:state.variant};state.variant='canopy';route('unit',sceneFloor,home.dataset.sceneHome);return}
+    if(e.target.closest('[data-sample-plan]')){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,projectTitle:active.title,floor:sceneFloor,previousVariant:state.variant};route('plan',sceneFloor);return}
+    const home=e.target.closest('[data-scene-home]');if(home){window.YetbuiltReturn={key:active.key,id:selected.id,title:selected.title,projectTitle:active.title,floor:sceneFloor,previousVariant:state.variant};route('unit',sceneFloor,home.dataset.sceneHome);return}
     if(e.target.closest('[data-enter-building]')&&selected){activate(selected);return}
   });
   document.addEventListener('keydown',e=>{
@@ -323,7 +322,7 @@
     if(e.target.matches('.scene-floor-hit')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
   });
   function sceneRender(r){
-    const key={shops:'cafe',commerce:'office',residence:'home',west:'groveHome',east:'groveHome'}[r.id];
+    const key={shops:'cafe',commerce:'office',west:'groveHome',east:'groveHome'}[r.id];
     return key?'<div class="space-deck">'+YetbuiltSpaces.card(key,key==='groveHome'?r.title:key==='office'?'Workspace & terrace':undefined)+'</div>':'';
   }
   window.addEventListener('hashchange',sync);

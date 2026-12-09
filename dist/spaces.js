@@ -13,8 +13,7 @@
     wellness:{title:'Wellness spa',label:'The Grove',views:[['wellness-spa','Spa retreat']]},
     lounge:{title:'Residents lounge',label:'The Grove',views:[['residents-lounge','Lounge interior']]},
     yoga:{title:'Yoga pavilion',label:'The Grove',views:[['yoga-deck','Garden pavilion']]},
-    balconies:{title:'Private balconies',label:'Canopy Residences',views:[['balcony-5','Wraparound terrace'],['balcony-3','Garden balcony'],['balcony-2','Breakfast balcony'],['balcony-sunset','Sunset terrace']]},
-    home:{title:'Canopy Residences',label:'Living spaces',views:[['interior-3','Living & dining'],['bedroom-3','Bedroom'],['balcony-v3','Balcony'],['balcony-5','Wraparound terrace'],['balcony-3','Garden balcony'],['balcony-2','Breakfast balcony'],['balcony-sunset','Sunset terrace']]},
+    balconies:{title:'Private balconies',label:'Residential',views:[['balcony-5','Wraparound terrace'],['balcony-3','Garden balcony'],['balcony-2','Breakfast balcony'],['balcony-sunset','Sunset terrace']]},
     groveHome:{title:'The Grove',label:'Living spaces',views:[['interior-3','Living & dining'],['bedroom-3','Bedroom'],['balcony-v3','Balcony'],['balcony-5','Terrace'],['balcony-3','Garden balcony'],['balcony-2','Breakfast balcony'],['balcony-sunset','Sunset terrace']]}
   };
   const tour=['pool','fitness','wellness','yoga','lounge','court','play','garden','cafe'];
@@ -28,7 +27,7 @@
     try{await decoded.decode()}catch{}
     if(request!==generation||!current)return;
     const body='<div class="immersive-media" aria-label="Drag to look around"><img src="'+assetPath(view[0]+'.webp')+'" alt="'+safe(space.title+' · '+view[1])+'"></div>'+
-      '<div class="space-hud glass"><div class="space-heading"><div><span>'+space.label+'</span>'+(['Canopy Residences','Exchange House'].includes(space.title)?'':'<h2>'+space.title+'</h2>')+'</div><span class="space-count">'+(viewIndex+1)+' / '+space.views.length+'</span></div>'+
+      '<div class="space-hud glass"><div class="space-heading"><div><span>'+space.label+'</span>'+(space.title==='Exchange House'?'':'<h2>'+space.title+'</h2>')+'</div><span class="space-count">'+(viewIndex+1)+' / '+space.views.length+'</span></div>'+
       '<div class="space-angles">'+space.views.map((v,i)=>'<button data-angle="'+i+'" aria-pressed="'+(i===viewIndex)+'">'+v[1]+'</button>').join('')+'</div>'+
       '<label class="space-zoom">Zoom<input type="range" min="100" max="160" value="100" aria-label="Space zoom"></label>'+
       '<div class="space-navigation"><button data-space-prev aria-label="Previous view">'+icon('back')+'</button><button data-space-reset>Reset view</button><button data-space-next aria-label="Next view">'+icon('forward')+'</button></div>'+

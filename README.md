@@ -13,10 +13,10 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 <div align="center">
 
-| Canopy Residences | Aurora Tower | Serenity |
-|:---:|:---:|:---:|
-| <img src="dist/assets/heroes/canopy-day.webp" width="220" alt="Canopy Residences daylight render"/> | <img src="dist/assets/heroes/aurora-day.webp" width="220" alt="Aurora Tower daylight render"/> | <img src="dist/assets/heroes/serenity-day.webp" width="220" alt="Serenity daylight render"/> |
-| 16 floors | 20 floors | 14 floors |
+| Aurora Tower | Serenity |
+|:---:|:---:|
+| <img src="dist/assets/heroes/aurora-day.webp" width="300" alt="Aurora Tower daylight render"/> | <img src="dist/assets/heroes/serenity-day.webp" width="300" alt="Serenity daylight render"/> |
+| 20 floors | 14 floors |
 
 </div>
 
@@ -24,22 +24,22 @@ YetBuilt transforms architectural renders into interactive digital experiences. 
 
 ## Explore YetBuilt
 
-- **Residential Exploration** â€” Choose Canopy Residences, Aurora Tower, or Serenity. Each standalone building opens in daylight, with a matched golden-hour view and floor selector. Serenity includes a villa penthouse and duplex 5 BHK. Explore six furnished floor layouts, including joined 4 BHK residences, with 24 distinct interior renders spanning 2â€“5 BHK homes.
+- **Residential Exploration** â€” Choose Aurora Tower or Serenity. Each standalone building opens in daylight, with a matched golden-hour view and floor selector. Serenity includes a villa penthouse and duplex 5 BHK. Explore six furnished floor layouts, including joined 4 BHK residences, with 24 distinct interior renders spanning 2â€“5 BHK homes.
 - **Commercial Buildings** â€” Navigate Aurora Tower's retail and office levels beneath its homes, or explore Exchange House office floors 02–05 in daylight and golden hour. The street-level storefront is scenery.
 - **Community Spaces** â€” Select a balcony level on either wing of The Grove or use the floor dropdown. The west wing has 11 mapped levels above the lobby and the east wing has 10. The courtyard also includes swimming pools, sports courts, play gardens, and shops.
+- **Aurora Floor Spotlight** — Hover or keyboard-focus a floor to keep it at normal brightness while the surrounding render dims slightly. Serenity retains its glass floor highlights.
 - **Camera Navigation** â€” Select a highlighted floor, move smoothly into its plan, and continue into a residence. The opening uses a short typographic introduction; no video is loaded.
 - **Room Gallery** â€” Swipe horizontally through three visible thumbnails and tap to open a clean full-image view. Swipe or use arrow keys to change views.
 - **Balcony Camera** â€” Open seven balcony outlooks from a dedicated control, switch each between matched daylight and golden-hour renders, then adjust pan, elevation, and zoom.
 - **Shortlist & Compare** â€” Save residences and compare apartment areas in square feet or square metres.
-- **Project Brochure** â€” Download a two-page PDF from the floor plan panel for sharing.
 - **Immersive Presentation** â€” Enjoy Sora typography, glass-style controls, responsive navigation, and an image-based day to golden-hour transition.
 
 ### Image library
 
-`dist/assets` groups the served media into `heroes`, `interiors`, `balconies`, `amenities`, `commercial`, `brochures`, `fonts`, `brand`, and `data`. The original widescreen PNG renders are in `source/heroes`; their **lossless WebP** copies power the paired building and site views. The supplied source frames are about 1672 Ã— 941 pixels, so the repository does not label them as native 12K renders. Higher-resolution replacements can use the same filenames and framing.
+`dist/assets` groups the served media into `heroes`, `interiors`, `balconies`, `amenities`, `commercial`, `fonts`, `brand`, and `data`. The original widescreen PNG renders are in `source/heroes`; their **lossless WebP** copies power the paired building and site views. The supplied source frames are about 1672 Ã— 941 pixels, so the repository does not label them as native 12K renders. Higher-resolution replacements can use the same filenames and framing.
 
 The Commercial and Community overviews support direct floor selection. Their slab edges are traced in `scripts/district-floor-contours.mjs` and `scripts/community-floor-contours.mjs`. Site hotspots live in `scripts/build-scene-maps.mjs`. Run `node scripts/build-scene-maps.mjs` after adjusting coordinates for a replacement render.
-Residential floor outlines are traced in `scripts/residential-floor-contours.mjs` and use the same map builder. On Windows, `powershell -ExecutionPolicy Bypass -File scripts/preview-canopy-map.ps1 -Floor 15` renders the selectable floor path over the source image. Add `-Golden` to inspect the golden-hour frame.
+Residential floor outlines for Aurora Tower and Serenity are traced in `scripts/residential-floor-contours.mjs` and use the same map builder.
 
 ## Create with Studio
 

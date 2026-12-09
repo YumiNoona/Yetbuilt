@@ -1,6 +1,6 @@
 import {writeFileSync} from 'node:fs';
 import {resolve} from 'node:path';
-import {districtFloorPaths,districtGoldenFloorPaths} from './district-floor-contours.mjs';
+import {districtFloorPaths} from './district-floor-contours.mjs';
 import {communityFloorPaths} from './community-floor-contours.mjs';
 import {residentialFloorPaths} from './residential-floor-contours.mjs';
 
@@ -9,7 +9,6 @@ const width=1672,height=941;
 const normalize=points=>points.map(([x,y])=>[+(x/width).toFixed(6),+(y/height).toFixed(6)]);
 const polygons={
   district:{
-    residence:[[337,150],[346,129],[492,44],[625,17],[646,21],[786,174],[791,739],[300,743],[302,644],[338,615]],
     commerce:[[994,609],[1000,589],[1260,477],[1390,464],[1557,490],[1538,620],[1458,736],[1005,774]]
   },
   community:{
@@ -23,7 +22,6 @@ const outlines=Object.fromEntries(Object.entries(polygons).map(([scene,regions])
 ]));
 const floors={
   district:districtFloorPaths,
-  districtGolden:districtGoldenFloorPaths,
   community:communityFloorPaths
 };
 const dir=resolve(import.meta.dirname,'../dist/assets/data');

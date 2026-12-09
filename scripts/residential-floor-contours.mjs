@@ -1,4 +1,3 @@
-import {canopy,canopyTraces,canopyOcclusions,canopyHighlights} from './canopy-balconies.mjs';
 import {band} from './floor-band.mjs';
 
 // Daylight render coordinates. Edges are ordered roof to street, while the
@@ -62,4 +61,4 @@ const serenity=[
   ...floors(upperSerenity,{leftInset:4,rightInset:4})
 ];
 
-export const residentialFloorPaths={canopy,aurora,serenity,canopyTraces,canopyOcclusions,canopyHighlights};
+export const residentialFloorPaths={aurora,serenity};

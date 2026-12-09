@@ -43,11 +43,13 @@ const floorPreviewCache=new Map();
 const pad = n => String(n).padStart(2,'0');
 const visual = $('#visual'), inspector = $('#inspector'), modal = $('#modal');
 const stage = $('#visual-card');
-const savedVariant=stored('yetbuilt.variant','canopy');
-const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, cameraAngle:0,balconyScene:0,balconyHome:'',variant:heroVariants[savedVariant]?savedVariant:'canopy',light:'day'};
-const floorLayout=(variant,floor)=>YetbuiltFloorOverride.layout(variant,floor)||YetbuiltPlans.layout(floor);
-const floorDrawing=(variant,floor)=>YetbuiltFloorOverride.drawing(variant,floor)||YetbuiltPlans.drawing(floor);
-const floorKind=()=>YetbuiltFloorOverride.layout(state.variant,state.floor)?.kind;
+const savedVariant=stored('yetbuilt.variant','aurora');
+const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, cameraAngle:0,balconyScene:0,balconyHome:'',variant:Object.hasOwn(heroVariants,savedVariant)?savedVariant:'aurora',light:'day'};
+if(savedVariant!==state.variant)persist('yetbuilt.variant',state.variant);
+const communityPlan=()=>window.YetbuiltReturn?.key==='community';
+const floorLayout=(variant,floor)=>!communityPlan()&&YetbuiltFloorOverride.layout(variant,floor)||YetbuiltPlans.layout(floor);
+const floorDrawing=(variant,floor)=>!communityPlan()&&YetbuiltFloorOverride.drawing(variant,floor)||YetbuiltPlans.drawing(floor);
+const floorKind=()=>floorLayout(state.variant,state.floor).kind;
 const floorLimit=()=>window.YetbuiltReturn?.key?window.YetbuiltBuildingFloors?.[window.YetbuiltReturn.key]?.[window.YetbuiltReturn.id]?.length||currentHero().floors:currentHero().floors;
 const commercialUnit=u=>u?.type==='Retail'||u?.type==='Office suite';
 const rooms = {interior:'Living room', bedroom:'Bedroom', balcony:'Balcony'};
@@ -87,7 +89,6 @@ let lightShiftTimer;
 lightToggle.onclick=()=>{
   state.light=state.light==='golden'?'day':'golden';
   syncLight();
-  if(state.variant==='canopy' && state.view==='tower')markFloor();
   stage.classList.remove('light-shifting');
   void stage.offsetWidth;
   stage.classList.add('light-shifting');
@@ -100,7 +101,7 @@ const variantSwitch=document.createElement('div');
 variantSwitch.className='variant-switch glass';
 variantSwitch.setAttribute('role','group');
 variantSwitch.setAttribute('aria-label','Choose building');
-variantSwitch.innerHTML=heroOrder.map(id=>'<button type="button" data-hero="'+id+'" aria-pressed="false">'+(id==='canopy'?'Canopy':id==='aurora'?'Aurora':'Serenity')+'</button>').join('');
+variantSwitch.innerHTML=heroOrder.map(id=>'<button type="button" data-hero="'+id+'" aria-pressed="false">'+(id==='aurora'?'Aurora':'Serenity')+'</button>').join('');
 $('.project-title').append(variantSwitch);
 function heroResidenceCount(v){
   const variant=heroOrder.find(id=>heroVariants[id]===v);
@@ -112,6 +113,7 @@ function heroResidenceCount(v){
 function syncHeroChrome(){
   const v=currentHero();
   stage.dataset.variant=state.variant;
+  stage.style.setProperty('--building-image','url("'+heroImage(state.variant,'day')+'")');
   if(!window.YetbuiltReturn){
     $('.project-title h1').textContent=v.name;
     $('.project-meta').innerHTML='<span>'+v.floors+' floors</span><i></i><span>'+heroResidenceCount(v)+' residences</span>';
@@ -236,8 +238,7 @@ function renderInspector(){
     html+='<div class="floor-panel-heading">'+floorHeading()+(levelName?'<span>'+levelName+'</span>':'')+'</div>'+
       '<div class="home-list-label"><span>'+(isCommercial?'Space':'Residence')+'</span><div class="area-label"><span>Carpet area</span>'+measureToggle()+'</div></div>'+
       '<div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-select-unit="'+letter+'" aria-pressed="'+(letter===state.unit)+'" aria-label="Select '+(v.title||'residence '+homeId(letter))+'"><img src="'+unitPhoto(v)+'" alt=""><span class="home-name"><strong>'+(v.title||homeId(letter))+'</strong><small>'+(v.type||v.bhk+(v.bhk===4?' bedrooms · combined':' bedrooms'))+'</small></span><span class="home-area">'+area(v.carpet)+'</span></button>').join('')+'</div>'+
-      '<div id="unit-preview"></div>'+
-      (state.variant==='canopy'&&(!window.YetbuiltReturn||window.YetbuiltReturn.id==='residence')?'<a class="brochure-link" href="assets/brochures/Canopy-Residences-brochure.pdf" download="Canopy-Residences-brochure.pdf" aria-label="Download Canopy Residences brochure">'+icon('download')+'Download brochure</a>':'');  }else{
+      '<div id="unit-preview"></div>';  }else{
     const id=homeId(),isSaved=saved.includes(id);
     html+=floorHeading()+'<div class="inspect-head"><h2 class="section-title unit-heading">'+(u.title||'Residence '+id)+'</h2>'+(isCommercial?'':'<button class="icon-btn save-btn" data-op="save" aria-label="'+(isSaved?'Remove from shortlist':'Save residence')+'" title="'+(isSaved?'Remove from shortlist':'Save residence')+'" aria-pressed="'+isSaved+'">'+icon('bookmark')+'</button>')+'</div>'+
       '<div class="res-config"><span>'+(isCommercial?u.type:icon('bed')+u.bhk+' BHK')+'</span><label><span class="sr-only">Switch '+(isCommercial?'space':'residence')+'</span><select id="choose-unit">'+Object.keys(unitData).map(letter=>'<option '+(letter===state.unit?'selected':'')+' value="'+letter+'">'+(unitData[letter].title||homeId(letter))+'</option>').join('')+'</select></label></div>'+
@@ -257,9 +258,9 @@ function controls(zoom){
 function towerScene(){
   const v=currentHero(),day=heroImage(state.variant,'day'),golden=heroImage(state.variant,'golden');
   const paths=Array.from({length:v.floors},(_,i)=>'<path class="tower-hit" d="'+heroBand(v.floors-i)+'" data-floor="'+(v.floors-i)+'" tabindex="0" role="button" aria-label="Open floor '+(v.floors-i)+'"/>').join('');
-  const edge=state.variant==='canopy'?'<path id="canopy-selection" aria-hidden="true" pointer-events="none"/><path id="balcony-edge" aria-hidden="true" pointer-events="none"/>':'';
-  const cutouts=state.variant==='canopy'?Object.entries(window.YetbuiltResidentialFloors.canopyOcclusions).flatMap(([light,floors])=>Object.entries(floors).map(([floor,[left,right]])=>'<clipPath id="canopy-occlusion-'+light+'-'+floor+'" clipPathUnits="userSpaceOnUse"><rect width="'+(599+left)+'" height="'+v.height+'"/><rect x="'+(599+right)+'" width="'+(v.width-599-right)+'" height="'+v.height+'"/></clipPath>')).join(''):'';
-  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice" viewBox="0 0 '+v.width+' '+v.height+'"><defs>'+cutouts+'<linearGradient id="canopy-floor-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#b4f2e7" stop-opacity=".16"/><stop offset="1" stop-color="#b4f2e7" stop-opacity=".28"/></linearGradient><linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><image href="'+day+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/><image class="tower-golden-photo" href="'+golden+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/>'+paths+edge+
+  const spotlight=state.variant==='aurora'?'<rect class="aurora-spotlight" width="'+v.width+'" height="'+v.height+'" mask="url(#aurora-spotlight-mask)" fill="#050b12" aria-hidden="true" pointer-events="none"/>':'';
+  const spotlightMask=state.variant==='aurora'?'<mask id="aurora-spotlight-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="'+v.width+'" height="'+v.height+'" style="mask-type:luminance"><rect width="'+v.width+'" height="'+v.height+'" fill="white"/><path id="aurora-spotlight-hole" fill="black"/></mask>':'';
+  return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice" viewBox="0 0 '+v.width+' '+v.height+'"><defs>'+spotlightMask+'<linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><image href="'+day+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/><image class="tower-golden-photo" href="'+golden+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/>'+spotlight+paths+
     '<g class="floor-pointer" aria-hidden="true"><path id="leader" fill="none" stroke="#f2fffa" stroke-width="1.4"/><circle id="anchor" r="3" fill="#fff"/><g id="callout"><rect width="61" height="35" rx="17.5" fill="#233a3d" fill-opacity=".86" stroke="#f6fff9" stroke-opacity=".6"/><text x="30.5" y="24" text-anchor="middle" fill="white"></text></g></g></g></svg><div class="light-wash" aria-hidden="true"></div>'+controls(true);
 }
 function frameTower(){
@@ -291,8 +292,6 @@ function markFloor(displayFloor=state.floor){
   $$('.tower-hit',visual).forEach(n=>{
     const floor=Number(n.dataset.floor);
     n.classList.toggle('selected',floor===displayFloor);
-    const cutout=state.variant==='canopy'&&window.YetbuiltResidentialFloors.canopyOcclusions[state.light][floor];
-    n.style.clipPath=cutout?'url(#canopy-occlusion-'+state.light+'-'+floor+')':'';
   });
   const preview=$('#floor-preview',inspector);
   if(preview&&preview.dataset.floor!==String(displayFloor)){
@@ -306,7 +305,7 @@ function markFloor(displayFloor=state.floor){
     plan?.querySelectorAll('[tabindex]').forEach(node=>node.removeAttribute('tabindex'));
   }
   syncFloorPicker(displayFloor);
-  const kind=YetbuiltFloorOverride.layout(state.variant,displayFloor)?.kind;
+  const kind=floorLayout(state.variant,displayFloor).kind;
   const name=kind==='penthouse'?'Villa penthouse':kind==='duplex'?'Duplex 5 BHK':kind==='retail'?'Retail promenade':kind==='office'?'Office suites':'';
   const identity=$('.floor-identity',inspector);
   if(identity){identity.textContent=name;identity.hidden=!name}
@@ -314,14 +313,8 @@ function markFloor(displayFloor=state.floor){
   if(explore)explore.innerHTML=icon('plan')+'Explore '+(kind==='retail'||kind==='office'?'space':'floor')+' plan';
   const selected=visual.querySelector('.tower-hit[data-floor="'+displayFloor+'"]');
   if(!selected)return;
-  const edge=$('#balcony-edge',visual);
-  if(edge){
-    edge.setAttribute('d',window.YetbuiltResidentialFloors.canopyTraces[state.light][displayFloor-1]);
-    const highlight=$('#canopy-selection',visual);
-    highlight.setAttribute('d',window.YetbuiltResidentialFloors.canopyHighlights[state.light][displayFloor-1]);
-    highlight.style.clipPath=selected.style.clipPath;
-  }
-  const {x,y}=edge?edge.getPointAtLength(edge.getTotalLength()):floorAnchor(selected);
+  $('#aurora-spotlight-hole',visual)?.setAttribute('d',selected.getAttribute('d'));
+  const {x,y}=floorAnchor(selected);
   // Keep the floor pill clear of the inspector when the facade sits close to it.
   const matrix=selected.getScreenCTM(),panel=$('.console').getBoundingClientRect();
   const screen=new DOMPoint(x,y).matrixTransform(matrix);
