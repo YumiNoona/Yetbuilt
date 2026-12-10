@@ -16,7 +16,7 @@
   }
   function editInventory(data,request,model,actor='Demo salesperson'){
     const item=data.inventory[request.id];if(!item)throw Error('Unknown Aurora space.');
-    if(request.version!==item.version)throw Error('This space changed in another tab. Review the latest availability and try again.');
+    if(request.version!==item.version)throw Error('This space changed. Review the latest availability and try again.');
     if(!model.statuses[request.status]||request.status==='mixed')throw Error('Choose an availability.');
     if(request.color!=null&&!model.color(request.color))throw Error('Enter a six-digit highlight color.');
     if(!Number.isFinite(request.opacity)||request.opacity<0||request.opacity>.65)throw Error('Opacity must be between 0 and 65%.');

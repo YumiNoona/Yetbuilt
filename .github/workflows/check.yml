@@ -14,9 +14,20 @@ jobs:
     runs-on: windows-latest
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm run build
+      - run: npm run build:crm
       - run: cargo test --locked --release --manifest-path studio/Cargo.toml
+      - run: cargo test --locked --release --manifest-path crm/Cargo.toml
       - run: cargo build --locked --release --manifest-path studio/Cargo.toml
+      - run: cargo build --locked --release --manifest-path crm/Cargo.toml
       - uses: actions/upload-artifact@v4
         with:
           name: YetBuilt-Studio-Windows-x64
           path: studio/target/release/yetbuilt-studio.exe
+      - uses: actions/upload-artifact@v4
+        with:
+          name: YetBuilt-CRM-Windows-x64
+          path: crm/target/release/yetbuilt-crm.exe

@@ -10,7 +10,7 @@ assert.equal(fs.readFileSync('dist/sales-catalog.js','utf8'),fs.readFileSync('st
 const data=store.seed(catalog,model),request=id=>({id,version:data.inventory[id].version,status:'sold',color:'#aa22ff',opacity:.3});
 const change=store.editInventory(data,request('F09'),model);
 assert.ok(Object.values(data.inventory).filter(v=>v.floor===9).every(v=>v.status==='sold'&&v.highlight_color==='#aa22ff'));
-assert.throws(()=>store.editInventory(data,{...request('F09'),version:1},model),/another tab/);
+assert.throws(()=>store.editInventory(data,{...request('F09'),version:1},model),/This space changed/);
 store.undoInventory(data,change);assert.equal(data.inventory['09A'].status,'available');
 const flatChange=store.editInventory(data,request('09A'),model);assert.equal(data.inventory.F09.status,'mixed');
 store.editInventory(data,request('09B'),model);assert.throws(()=>store.undoInventory(data,flatChange),/newer update/);

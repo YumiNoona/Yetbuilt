@@ -1,0 +1,38 @@
+name: Windows desktop release
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  windows:
+    runs-on: windows-latest
+    env:
+      CARGO_TARGET_DIR: ${{ github.workspace }}/studio/target
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npm run build
+      - run: node scripts/build-crm.mjs
+      - run: npm run check
+      - run: cargo test --locked --release --manifest-path studio/Cargo.toml
+      - run: cargo test --locked --release --manifest-path crm/Cargo.toml
+      - run: cargo build --locked --release --manifest-path studio/Cargo.toml
+      - run: cargo build --locked --release --manifest-path crm/Cargo.toml
+      - name: Package desktop apps
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force release | Out-Null
+          Copy-Item studio/target/release/yetbuilt-studio.exe "release/YetBuilt-Studio-$env:GITHUB_REF_NAME.exe"
+          Copy-Item studio/target/release/yetbuilt-crm.exe "release/YetBuilt-CRM-$env:GITHUB_REF_NAME.exe"
+      - name: Publish tagged executables
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -ne 0) { gh release create $env:GITHUB_REF_NAME --verify-tag --title "YetBuilt $env:GITHUB_REF_NAME" --notes "Rust desktop Studio and live Aurora CRM. Windows x64, WebView2 runtime." }
+          gh release upload $env:GITHUB_REF_NAME release/*.exe --clobber

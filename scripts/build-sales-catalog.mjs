@@ -10,4 +10,5 @@ for(let floor=1;floor<=20;floor++){
   for(const [unit,value] of Object.entries(config.units))items.push({id:prefix+unit,floor,unit,title:value.title||'Residence '+prefix+unit,kind:config.kind||'residence',bhk:value.bhk||null,carpet:value.carpet});
 }
 for(const folder of ['dist','studio/ui'])writeFileSync(resolve(root,folder,'sales-catalog.js'),'window.YetbuiltAuroraCatalog='+JSON.stringify(items)+';\n');
+writeFileSync(resolve(root,'cloud/catalog.json'),JSON.stringify(items,null,2)+'\n');
 console.log('Built Aurora sales catalog: '+items.length+' floor and space records.');

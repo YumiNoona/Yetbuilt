@@ -1,0 +1,13 @@
+{
+  "$schema": "https://schema.tauri.app/config/2",
+  "productName": "YetBuilt CRM",
+  "version": "1.0.0",
+  "identifier": "com.yetbuilt.crm",
+  "build": {"frontendDist": "ui"},
+  "app": {
+    "withGlobalTauri": true,
+    "windows": [{"label":"main","title":"YetBuilt CRM","width":1240,"height":860,"minWidth":720,"minHeight":540,"theme":"Dark","backgroundColor":"#121722","dragDropEnabled":false}],
+    "security": {"csp":"default-src 'self'; connect-src ipc: http://ipc.localhost wss://*.workers.dev; img-src 'self' data:; style-src 'self' 'unsafe-inline'; font-src 'self'; object-src 'none'; base-uri 'none'"}
+  },
+  "bundle": {"icon":["../studio/icons/icon.ico"]}
+}

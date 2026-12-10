@@ -6,3 +6,10 @@ studio/gen/
 Thumbs.db
 .openai/
 ~$*.pptx
+
+.wrangler/
+.dev.vars
+.env*
+crm/target/
+crm/ui/
+crm/gen/

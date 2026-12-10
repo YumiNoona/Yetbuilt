@@ -97,12 +97,39 @@ Checks validate the JavaScript entry points and run automatically through GitHub
 
 </div>
 
-## Aurora sales showcase
+## Live Aurora sales workspace
 
-The GitHub Pages demo adds an Aurora-only sales workspace at `crm.html`. Open the visitor view and CRM on the same origin in two tabs. Set a whole floor or one space to Available, Reserved, Booked, Sold or On hold; adjust its highlight color and opacity; the visitor view updates immediately. Inventory changes support undo and reject stale edits. Serenity is unchanged.
+The website stays on GitHub Pages. Aurora availability, colours, contacts, favourites and viewed spaces are shared through a Cloudflare Worker and one SQLite-backed Durable Object. WebSockets deliver saved inventory changes to all connected browsers and devices. Disconnected clients reconnect and fetch the current server snapshot. There is no browser-local inventory fallback. Serenity remains separate.
 
-The demo uses IndexedDB and BroadcastChannel, with fictional starting contacts. It syncs across tabs in the same browser, not across devices. GitHub Pages hosts static files; there is no shared hosted database or salesperson authentication. Use sample contact details. Visitors explicitly opt in before their contact details, viewed spaces and favourites appear in the local CRM, and can remove that contact and activity. The CRM supports lead stages, assignment, notes, activity, search, JSON export and a confirmed demo reset. Mobile users can drag the floor number or use its keyboard arrows to preview floors.
+Salespeople sign in at `crm.html` or in **YetBuilt CRM.exe** using their private access key. Public endpoints return inventory and colours; contact records, sales notes, exports and inventory writes require a salesperson session. Visitors explicitly agree before contact and activity sharing. Their token grants access only to their own contact, and never exposes internal sales notes. Visitors can favourite homes and remove their shared contact and activity. Mobile users can drag the floor number to preview a level.
 
-In Studio, choose a hotspot’s Appearance, set availability and color, then map it to an Aurora inventory space. **Sales demo** opens the website or CRM, previews mapped presets with a confirmation, or exports a preset file for CRM import. These demo edits remain local to the browser and do not change the deployed catalog for other visitors.
+Whole-floor and individual-space edits support Available, Reserved, Booked, Sold and On hold, custom colours and opacity. Version checks prevent stale writes, imports are transactional, and undo refuses to overwrite newer sales edits. The CRM has lead stages, assignment, notes, search, activity and export. SVG icons, reduced-motion-aware transitions and focus styles replace text symbols and hover tooltips.
 
-Run `npm start` (Node 22+) and open `http://127.0.0.1:8474/`; CRM is `/crm.html`. Run `npm run build` to regenerate the Aurora catalog and `npm run check` for validation. The Pages workflow publishes `dist` on pushes to main; repository Settings → Pages must use GitHub Actions as its source.
+Studio and CRM are Rust/Tauri Windows applications using system WebView2, with size optimization, thin LTO and stripped binaries. CRM performs authenticated HTTP requests in Rust, keeps its session token in native memory and reuses connections. Its embedded assets exclude architectural renders. Studio maps hotspots to Aurora inventory and exports colour/status presets for confirmed import into the shared CRM. The public website continues to run in ordinary desktop and mobile browsers.
+
+### Hosting and free limits
+
+The API is `https://yetbuilt-aurora-live.yetbuilt.workers.dev`. Workers Free includes 100,000 requests/day. SQLite-backed Durable Objects are available on that plan, including 5 GB of storage, 5 million rows read/day and 100,000 rows written/day. WebSocket hibernation avoids keeping the object running while idle. Quotas apply; exceeding free limits causes requests to fail. See [Cloudflare pricing](https://developers.cloudflare.com/durable-objects/platform/pricing/) and [Workers limits](https://developers.cloudflare.com/workers/platform/limits/).
+
+The deployed service stores changed records transactionally, restricts origins, rate limits requests and sign-in attempts, and caps retained activity. Credentials and contact data are never committed to GitHub. This is a small Aurora showcase; it does not promise unlimited hosting or a full identity/account-management system. A salesperson access key is a bearer credential. Sign out when finished; browser sessions end on reload and native sessions on app close.
+
+### Build and deployment
+
+Use Node 22+, Rust, Visual Studio C++ build tools and WebView2 on Windows:
+
+```powershell
+npm ci
+npm run build
+npm run build:crm
+npm run check
+cargo test --locked --release --manifest-path studio/Cargo.toml
+cargo test --locked --release --manifest-path crm/Cargo.toml
+cargo build --locked --release --manifest-path studio/Cargo.toml
+cargo build --locked --release --manifest-path crm/Cargo.toml
+```
+
+`npm start` serves the website at `http://127.0.0.1:8474` using the configured shared endpoint. `npm run cloud:dev` runs an isolated local Cloudflare service. `npm run test:live` starts a disposable local service and tests independent WebSocket clients, authentication boundaries, private data, consent, stale writes, atomic imports and undo.
+
+For a new service, sign in with Wrangler, run `node scripts/prepare-live-secrets.mjs`, deploy with `npm run cloud:deploy`, then upload the private secrets with `npx wrangler secret bulk .openai/aurora-live-secrets.json --config cloud/wrangler.jsonc`. The private owner key is saved in `.openai/Aurora Sales Access.txt`. Keep that file private. To add salespeople, append separate named SHA-256 access-key hashes to the private `SALES_ACCESS_KEYS` JSON array and upload that secret. Never put access keys or session secrets in frontend configuration. Configure only the public URL in `dist/sales-config.js`, then rebuild CRM assets.
+
+Main pushes deploy the website. Version tags build and attach Studio and CRM executables to GitHub Releases. The checked-in release executables are under `studio/release` and `crm/release`.

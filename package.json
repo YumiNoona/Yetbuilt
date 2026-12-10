@@ -4,11 +4,18 @@
   "private": true,
   "description": "Interactive property explorer and visual hotspot studio",
   "scripts": {
-    "check": "node --check dist/app.js && node --check dist/camera-transitions.js && node --check dist/hero-variants.js && node --check dist/floor-overrides.js && node --check dist/plan-variants.js && node --check dist/scenes.js && node --check dist/assets/data/scene-outlines.js && node --check studio/ui/editor.js && node --check studio/ui/studio-export.js && node --check studio/ui/appearance.js && node --check studio/ui/camera.js && node --check studio/ui/studio-controls.js && node --check studio/ui/desktop.js && node --check dist/project-store.js && node --check studio/ui/geometry-tools.js && node --check dist/experience.js && node --check dist/spaces.js && node --check dist/discovery.js && node scripts/check-assets.mjs && node scripts/check-studio.mjs && node --check dist/crm.js && node --check dist/sales-pilot.js && node --check dist/sales-store.js && node --check studio/ui/sales-demo.js && node scripts/check-sales.mjs",
+    "check": "node --check dist/app.js && node --check dist/camera-transitions.js && node --check dist/hero-variants.js && node --check dist/floor-overrides.js && node --check dist/plan-variants.js && node --check dist/scenes.js && node --check dist/assets/data/scene-outlines.js && node --check studio/ui/editor.js && node --check studio/ui/studio-export.js && node --check studio/ui/appearance.js && node --check studio/ui/camera.js && node --check studio/ui/studio-controls.js && node --check studio/ui/desktop.js && node --check dist/project-store.js && node --check studio/ui/geometry-tools.js && node --check dist/experience.js && node --check dist/spaces.js && node --check dist/discovery.js && node scripts/check-assets.mjs && node scripts/check-studio.mjs && node --check dist/crm.js && node --check dist/sales-pilot.js && node --check dist/sales-store.js && node --check studio/ui/sales-demo.js && node scripts/check-sales.mjs && node --check dist/sales-client.js && node --check dist/crm-icons.js && node --check cloud/worker.mjs && node scripts/check-live.mjs",
     "start": "node scripts/serve.mjs",
-    "build": "node scripts/build-sales-catalog.mjs"
+    "build": "node scripts/build-sales-catalog.mjs",
+    "build:crm": "node scripts/build-crm.mjs",
+    "test:live": "node scripts/check-live.mjs",
+    "cloud:deploy": "wrangler deploy --config cloud/wrangler.jsonc",
+    "cloud:dev": "wrangler dev --config cloud/wrangler.jsonc",
+    "build:icons": "node scripts/build-desktop-icons.mjs"
   },
   "devDependencies": {
-    "fake-indexeddb": "6.2.5"
+    "@resvg/resvg-js": "2.6.2",
+    "fake-indexeddb": "6.2.5",
+    "wrangler": "4.172.1"
   }
 }
