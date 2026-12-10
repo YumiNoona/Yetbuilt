@@ -1,20 +1,28 @@
 'use strict';
 (() => {
-  const model=YetbuiltSalesModel,store=YetbuiltLiveSales.create({staff:true}),icon=YetbuiltCRMIcon;
+  const model=YetbuiltSalesModel,store=YetbuiltLiveSales.create({staff:true});
   const $=s=>document.querySelector(s),escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const stages={new:'New',contacted:'Contacted',qualified:'Qualified',site_visit:'Site visit',won:'Won',lost:'Lost'};
   const statuses=Object.entries(model.statuses).filter(([status])=>status!=='mixed');
   const searchLabels={
+    dashboard:['Search activity','Search activity'],
     inventory:['Search inventory','Search floors or spaces'],
     leads:['Search leads','Search name, email or phone'],
     activity:['Search activity','Search activity']
   };
-  let data,tab='inventory',floor=9,query='',stageFilter='',statusFilter='',editor=null,pending=null,toastTimer,refreshSequence=0,lastPaneKey='';
+  let data,tab='dashboard',floor=9,allFloors=false,query='',stageFilter='',statusFilter='',editor=null,pending=null,toastTimer,refreshSequence=0,lastPaneKey='';
   const matches=text=>query.split(/\s+/).every(word=>text.toLowerCase().includes(word));
   const badge=row=>{const a=model.appearance(row,data.palette);return '<span class="status-badge" style="--status:'+a.color+'"><span class="status-dot"></span>'+escape(a.label)+'</span>'};
-  const date=value=>new Date(value).toLocaleString(undefined,{month:'short',day:'numeric',hour:'2-digit',minute:'2-digit'});
+  const dateFormat=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});
+  const date=value=>dateFormat.format(new Date(value));
   const number=value=>Number(value||0).toLocaleString();
-  const initials=name=>name.split(/\s+/).slice(0,2).map(v=>v[0]).join('');
+  const isView=event=>['floor_view','unit_view','unit_select'].includes(event.kind);
+  function duration(value){
+    if(!Number.isFinite(value))return '—';
+    const seconds=Math.floor(value/1000);
+    const hours=Math.floor(seconds/3600),minutes=Math.floor(seconds/60)%60;
+    return [hours&&hours+'h',minutes&&minutes+'m',(!hours&&seconds%60>0)&&seconds%60+'s'].filter(Boolean).join(' ')||'<1s';
+  }
   function error(target,value){const el=$(target);el.textContent=value?.message||String(value||'');el.hidden=!value}
   function toast(message,undo){
     clearTimeout(toastTimer);
@@ -47,24 +55,13 @@
   }
   function render(){
     if(!data)return;
-    const residences=Object.values(data.inventory).filter(r=>r.unit&&r.kind==='residence');
-    const leads=Object.values(data.leads);
-    const stats=[
-      ['Available homes',residences.filter(r=>r.status==='available').length,'of '+residences.length],
-      ['Active leads',leads.filter(l=>!['won','lost'].includes(l.stage)).length,''],
-      ['Saved favourites',leads.reduce((sum,l)=>sum+l.favorites.length,0),''],
-      ['Space views',data.events.filter(e=>e.kind.endsWith('_view')).length,'']
-    ];
-    $('#metrics').innerHTML=stats.map(([label,value,detail])=>
-      '<div class="metric"><span>'+label+'</span><strong>'+number(value)+'</strong>'+(detail?'<small>'+detail+'</small>':'')+'</div>'
-    ).join('');
-    $('.crm-tabs').style.setProperty('--tab',['inventory','leads','activity'].indexOf(tab));
-    document.querySelectorAll('[data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab)));
+    document.querySelectorAll('.crm-tabs [data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab)));
+    $('#workspace').dataset.view=tab;
     const search=$('#crm-search');
     search.setAttribute('aria-label',searchLabels[tab][0]);
     search.placeholder=searchLabels[tab][1];
     const viewState=tab==='inventory'
-      ? [tab,floor,query,statusFilter,data.palette,Object.values(data.inventory).map(row=>row.version)]
+      ? [tab,floor,allFloors,query,statusFilter,data.palette,Object.values(data.inventory).map(row=>row.version)]
       : [tab,query,stageFilter,data.revision];
     const paneKey=JSON.stringify(viewState);
     if(paneKey===lastPaneKey)return;
@@ -73,15 +70,41 @@
     // Restore keyboard focus when live inventory refreshes replace a row.
     const area=$('#workspace'),focused=document.activeElement;
     const focusKey=area.contains(focused)&&Object.entries(focused.dataset).find(([key])=>
-      ['floor','edit','statusFilter','stageFilter','lead'].includes(key)
+      ['floor','edit','statusFilter','stageFilter','lead','tab','showStatus'].includes(key)
     );
-    if(tab==='inventory')renderInventory();
+    if(tab==='dashboard')renderDashboard();
+    else if(tab==='inventory')renderInventory();
     else if(tab==='leads')renderLeads();
     else renderActivity();
     if(focusKey){
       const [key,value]=focusKey;
       Array.from(area.querySelectorAll('button')).find(button=>button.dataset[key]===value)?.focus({preventScroll:true});
     }
+  }
+  function renderDashboard(){
+    const homes=Object.values(data.inventory).filter(row=>row.unit&&row.kind==='residence');
+    const leads=Object.values(data.leads);
+    const counts={};
+    for(const row of homes)counts[row.status]=(counts[row.status]||0)+1;
+    const stats=[
+      ['Available homes',counts.available||0,'of '+homes.length],
+      ['Active leads',leads.filter(lead=>!['won','lost'].includes(lead.stage)).length,''],
+      ['Saved favourites',leads.reduce((sum,lead)=>sum+lead.favorites.length,0),''],
+      ['Space views',data.events.filter(event=>event.kind==='unit_view'||event.kind==='floor_view').length,'']
+    ];
+    const metrics=stats.map(([label,value,detail])=>
+      '<div class="metric"><span>'+label+'</span><strong>'+number(value)+'</strong>'+(detail?'<span class="metric-total">'+detail+'</span>':'')+'</div>'
+    ).join('');
+    const availability=statuses.map(([key,{label}])=>{
+      const count=counts[key]||0;
+      return '<button class="breakdown-row" type="button" data-show-status="'+key+'" style="--status:'+data.palette[key]+';--share:'+100*count/Math.max(1,homes.length)+'%">'+
+        '<span>'+label+'</span><strong>'+number(count)+'</strong><span class="breakdown-track" aria-hidden="true"></span></button>';
+    }).join('');
+    $('#workspace').innerHTML='<div class="dashboard"><section class="dashboard-banner" aria-labelledby="dashboard-title">'+
+      '<div><h1 id="dashboard-title">Aurora Tower</h1><a class="button visitor-link" href="./?building=aurora#tower/9" target="_blank" rel="noopener">View project</a></div></section>'+
+      '<section class="metrics" aria-label="Sales overview">'+metrics+'</section>'+
+      '<div class="dashboard-grid"><section class="dashboard-card"><header><h2>Recent activity</h2><button type="button" class="button" data-tab="activity">View all</button></header>'+
+      recentActivity(activities().slice(0,6))+'</section><section class="dashboard-card"><header><h2>Availability</h2></header>'+availability+'</section></div></div>';
   }
   function renderInventory(){
     const sidebarBefore=$('.floor-sidebar');
@@ -91,32 +114,32 @@
     const current=data.inventory[model.floorId(floor)];
     const searchResults=rows.filter(row=>row.unit&&(query
       ? matches([row.id,row.title,'Floor '+row.floor,'Floor '+String(row.floor).padStart(2,'0'),model.statuses[row.status].label].join(' '))
-      : row.floor===floor));
+      : allFloors||row.floor===floor));
     const units=searchResults.filter(row=>!statusFilter||row.status===statusFilter);
     const filters=[['','All'],...statuses.map(([status,value])=>[status,value.label])].map(([status,label])=>
       '<button type="button" data-status-filter="'+status+'" aria-pressed="'+(statusFilter===status)+'">'+label+'</button>'
     ).join('');
     const floors=levels.map(row=>{
       const appearance=model.appearance(row,data.palette);
-      return '<button type="button" class="floor-button" data-floor="'+row.floor+'" aria-pressed="'+(row.floor===floor)+'">'+
+      return '<button type="button" class="floor-button" data-floor="'+row.floor+'" aria-pressed="'+(!allFloors&&row.floor===floor)+'">'+
         '<span>'+escape(row.title)+'</span><small><span class="status-dot" style="--status:'+appearance.color+'"></span>'+
         escape(appearance.label.replace(' availability',''))+'</small></button>';
     }).join('');
-    const heading=query?'Search results':current.title;
+    const heading=query?'Search results':allFloors?'All floors':current.title;
     const count=units.length+' '+(units.length===1?'space':'spaces');
     const countLabel=count+(query?' found':statusFilter?' shown':'');
     const spaces=units.map(row=>
       '<button type="button" class="space-card" data-edit="'+row.id+'" style="--status:'+model.appearance(row,data.palette).color+'">'+
         '<span class="space-mark" aria-hidden="true">'+row.id+'</span><span><strong>'+escape(row.title)+'</strong>'+
-        '<small class="space-meta">'+(row.bhk?row.bhk+' BHK · ':'')+number(row.carpet)+' ft²</small>'+badge(row)+'</span>'+
-        '<span class="row-arrow" aria-hidden="true">'+icon('chevron')+'</span></button>'
+        '<span class="space-meta">'+(row.bhk?row.bhk+' BHK · ':'')+number(row.carpet)+' ft²</span>'+badge(row)+'</span></button>'
     ).join('');
     $('#workspace').innerHTML=
       '<div class="inventory-layout"><aside class="floor-sidebar" aria-label="Aurora floors">'+
-        '<p class="sidebar-label">Floors <span>'+levels.length+'</span></p>'+floors+'</aside>'+
+        '<p class="sidebar-label">Floors <span>'+levels.length+'</span></p>'+
+        '<button type="button" class="floor-button" data-all-floors aria-pressed="'+allFloors+'">All floors</button>'+floors+'</aside>'+
         '<div class="inventory-content"><div class="inventory-heading"><div><h2>'+escape(heading)+'</h2>'+
-        '<div class="heading-details"><span>'+countLabel+'</span>'+(!query?badge(current):'')+'</div></div>'+
-        (!query?'<button class="button" data-edit="'+current.id+'">'+icon('edit')+'Edit entire floor</button>':'')+'</div>'+
+        '<div class="heading-details"><span>'+countLabel+'</span>'+(!query&&!allFloors?badge(current):'')+'</div></div>'+
+        (!query&&!allFloors?'<button class="button" data-edit="'+current.id+'">Edit entire floor</button>':'')+'</div>'+
         '<div class="filter-chips" role="group" aria-label="Filter availability">'+filters+'</div>'+
         (spaces?'<div class="space-grid">'+spaces+'</div>':
           '<div class="empty"><p>No spaces match this view.</p><button class="button" data-clear-inventory>Clear filters</button></div>')+
@@ -138,7 +161,7 @@
     ).sort((a,b)=>Date.parse(b.last_seen)-Date.parse(a.last_seen));
     const viewedByLead=new Map();
     for(const event of data.events){
-      if(!event.kind.endsWith('_view'))continue;
+      if(!isView(event))continue;
       if(!viewedByLead.has(event.lead_id))viewedByLead.set(event.lead_id,new Set());
       viewedByLead.get(event.lead_id).add(event.item_id);
     }
@@ -148,27 +171,64 @@
     const rows=leads.map(lead=>{
       const id=escape(lead.id);
       return '<tr data-lead="'+id+'"><td><button class="lead-name" data-lead="'+id+'">'+
-        '<span class="avatar" aria-hidden="true">'+escape(initials(lead.name))+'</span>'+
         '<span><strong>'+escape(lead.name)+(lead.sample?'<span class="sample-tag">Sample</span>':'')+'</strong><small>'+escape(lead.email)+'</small></span></button></td>'+
         '<td data-label="Stage"><span class="stage-badge">'+escape(stages[lead.stage]||lead.stage)+'</span></td>'+
         '<td data-label="Favourites">'+lead.favorites.length+'</td><td data-label="Viewed spaces">'+(viewedByLead.get(lead.id)?.size||0)+'</td>'+
         '<td data-label="Assigned to">'+escape(lead.assigned_to||'Unassigned')+'</td>'+
-        '<td data-label="Last active">'+date(lead.last_seen)+'</td><td aria-hidden="true">'+icon('chevron')+'</td></tr>';
+        '<td data-label="Last active">'+date(lead.last_seen)+'</td></tr>';
     }).join('');
     $('#workspace').innerHTML='<div class="full-content"><div class="inventory-heading"><div><h2>Leads</h2><p>'+
       leads.length+' '+(leads.length===1?'lead':'leads')+'</p></div></div>'+
       '<div class="filter-chips" role="group" aria-label="Filter lead stage">'+filters+'</div>'+
-      (rows?'<table class="leads-table"><thead><tr><th>Visitor</th><th>Stage</th><th>Favourites</th><th>Viewed spaces</th><th>Assigned to</th><th>Last active</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>':
+      (rows?'<table class="leads-table"><thead><tr><th>Visitor</th><th>Stage</th><th>Favourites</th><th>Viewed spaces</th><th>Assigned to</th><th>Last active</th></tr></thead><tbody>'+rows+'</tbody></table>':
         '<p class="empty">'+(query||stageFilter?'No leads match this view.':'No leads yet.')+'</p>')+'</div>';
   }
   function activityText(event){
     const person=data.leads[event.lead_id],item=data.inventory[event.item_id];
-    const verbs={floor_view:'Viewed',unit_view:'Viewed',favorite_added:'Saved',favorite_removed:'Removed favourite',contact_request:'Shared contact details'};
-    return {title:(person?.name||event.actor||'Salesperson')+' · '+(verbs[event.kind]||({inventory:'Updated availability',undone:'Undid availability update',palette:'Updated highlight colour'}[event.kind]||'Updated demo')),detail:item?.title||data.inventory[event.item_id]?.title||event.item_id||'Aurora Tower'};
+    const actions={
+      floor_view:'Opened floor plan',unit_view:'Opened residence',unit_select:'Selected residence',
+      favorite_added:'Saved residence',favorite_removed:'Removed favourite',contact_request:'Shared contact details',
+      inventory:'Updated availability',undone:'Restored availability',palette:'Updated highlight colour'
+    };
+    return {
+      name:person?.name||event.actor||'Sales',
+      action:actions[event.kind]||'Updated workspace',
+      space:item?.title||model.statuses[event.item_id]?.label||event.item_id||'Aurora Tower',
+      browser:event.browser||'—',
+      device:[event.device,event.os].filter(Boolean).join(' · ')||'—'
+    };
+  }
+  function activities(){
+    return [...data.events,...data.audit]
+      .filter(event=>matches(Object.values(activityText(event)).join(' ')))
+      .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
+  }
+  function timestamp(event){
+    return '<time datetime="'+escape(event.created_at)+'">'+date(event.created_at)+'</time>';
+  }
+  function recentActivity(events,showVisitor=true){
+    if(!events.length)return '<p class="empty">No activity'+(query?' matches this search.':' yet.')+'</p>';
+    return '<ul class="activity-list">'+events.map(event=>{
+      const text=activityText(event);
+      const meta=[text.browser,text.device].filter(value=>value!=='—').join(' · ');
+      return '<li class="activity-item"><div><strong>'+escape(showVisitor?text.name+' · '+text.action:text.action)+'</strong>'+
+        '<p>'+escape(text.space)+(meta?' · '+escape(meta):'')+'</p></div><div class="activity-when">'+timestamp(event)+
+        (Number.isFinite(event.duration_ms)?'<span>'+escape(duration(event.duration_ms))+'</span>':'')+'</div></li>';
+    }).join('')+'</ul>';
   }
   function renderActivity(){
-    const events=[...data.events,...data.audit].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).filter(e=>matches(JSON.stringify(activityText(e))));
-    $('#workspace').innerHTML='<div class="full-content"><div class="inventory-heading"><div><h2>Recent activity</h2></div></div><div class="activity-list">'+(events.length?events.slice(0,150).map(e=>{const text=activityText(e);return '<div class="activity-item"><span class="activity-icon" aria-hidden="true">'+icon(e.kind.startsWith('favorite')?'bookmark':e.kind.endsWith('_view')?'activity':'check')+'</span><div><strong>'+escape(text.title)+'</strong><p>'+escape(text.detail)+'</p></div><time datetime="'+e.created_at+'">'+date(e.created_at)+'</time></div>'}).join(''):'<p class="empty">'+(query?'No activity matches this search.':'No activity yet.')+'</p>')+'</div></div>';
+    const events=activities();
+    const rows=events.slice(0,150).map(event=>{
+      const text=activityText(event);
+      const name=event.lead_id&&data.leads[event.lead_id]?
+        '<button class="text-button" type="button" data-lead="'+escape(event.lead_id)+'">'+escape(text.name)+'</button>':escape(text.name);
+      return '<tr><td data-label="Person">'+name+'</td><td data-label="Activity"><strong>'+escape(text.action)+'</strong><span>'+escape(text.space)+'</span></td>'+
+        '<td data-label="When">'+timestamp(event)+'</td><td data-label="Time viewed">'+escape(duration(event.duration_ms))+'</td>'+
+        '<td data-label="Browser">'+escape(text.browser)+'</td><td data-label="Device">'+escape(text.device)+'</td></tr>';
+    }).join('');
+    $('#workspace').innerHTML='<div class="full-content"><div class="inventory-heading"><h2>Activity</h2></div>'+
+      (rows?'<table class="activity-table"><thead><tr><th>Person</th><th>Activity</th><th>When</th><th>Time viewed</th><th>Browser</th><th>Device</th></tr></thead><tbody>'+rows+'</tbody></table>':
+        '<p class="empty">'+(query?'No activity matches this search.':'No activity yet.')+'</p>')+'</div>';
   }
   function openEditor(mode,id){
     editor={mode,id,row:mode==='inventory'?structuredClone(data.inventory[id]):mode==='lead'?structuredClone(data.leads[id]):null};
@@ -190,7 +250,7 @@
       body.innerHTML=
         '<section><h3>Availability</h3><div class="status-choices" role="group" aria-label="Availability">'+choices+'</div>'+
         '</section>'+
-        '<details class="appearance-details"><summary><span>'+icon('palette')+'Highlight appearance</span>'+icon('down')+'</summary>'+
+        '<details class="appearance-details"><summary>Highlight appearance</summary>'+
         '<div class="appearance-controls"><label class="preset-check"><input id="use-preset" type="checkbox" '+(!row.highlight_color?'checked':'')+'>Use availability colour</label>'+
         '<div class="color-row"><input id="edit-color-picker" type="color" value="'+appearance.color+'" aria-label="Pick highlight colour">'+
         '<input id="edit-color" type="text" value="'+appearance.color+'" maxlength="7" aria-label="Highlight hex colour"></div>'+
@@ -199,8 +259,25 @@
         '<input id="edit-opacity" type="range" min="0" max="65" value="'+opacity+'"></label>'+
         '<div id="colour-preview" class="preview-highlight" style="--status:'+appearance.color+';--preview-opacity:'+appearance.opacity+'">'+escape(appearance.label)+' · '+escape(row.title)+'</div></div></details>';
     }else if(mode==='lead'){
-      const lead=editor.row,events=data.events.filter(e=>e.lead_id===id),viewed=[...new Set(events.filter(e=>e.kind.endsWith('_view')).map(e=>e.item_id))];editor.stage=lead.stage;
-      body.innerHTML='<section><div class="lead-contact"><a href="mailto:'+escape(lead.email)+'">'+escape(lead.email)+'</a><a href="tel:'+escape(lead.phone.replace(/[^+0-9]/g,''))+'">'+escape(lead.phone)+'</a></div></section><section><h3>Follow-up stage</h3><div class="status-choices">'+Object.entries(stages).map(([s,label])=>'<button type="button" data-lead-stage="'+s+'" aria-pressed="'+(lead.stage===s)+'" style="--status:#b7c8ff">'+label+'</button>').join('')+'</div><label style="margin-top:20px">Assigned salesperson<input id="lead-assignee" maxlength="80" value="'+escape(lead.assigned_to)+'"></label><label>Notes<textarea id="lead-notes" maxlength="4000">'+escape(lead.notes)+'</textarea></label></section><section><h3>Favourites · '+lead.favorites.length+'</h3><div class="interest-list">'+(lead.favorites.length?lead.favorites.map(key=>'<button type="button" data-interest="'+key+'">'+escape(key)+' · '+escape(model.statuses[data.inventory[key]?.status||'available'].label)+'</button>').join(''):'')+'</div></section><section><h3>Viewed spaces · '+viewed.length+'</h3><div class="interest-list">'+(viewed.length?viewed.map(key=>'<button type="button" data-interest="'+key+'">'+escape(data.inventory[key]?.title||key)+'</button>').join(''):'')+'</div></section><section><h3>Recent activity</h3>'+events.slice(0,12).map(e=>'<div class="activity-item"><div><strong>'+escape(activityText(e).title.split(' · ').slice(1).join(' · '))+'</strong><p>'+escape(activityText(e).detail)+' · '+date(e.created_at)+'</p></div></div>').join('')+'</section>';
+      const lead=editor.row,events=data.events.filter(event=>event.lead_id===id);
+      const views=events.filter(isView),viewed=[...new Set(views.map(event=>event.item_id))];
+      const durations=views.filter(event=>Number.isFinite(event.duration_ms));
+      const viewTime=durations.length?durations.reduce((sum,event)=>sum+event.duration_ms,0):null;
+      editor.stage=lead.stage;
+      const stagesHtml=Object.entries(stages).map(([key,label])=>
+        '<button type="button" data-lead-stage="'+key+'" aria-pressed="'+(lead.stage===key)+'">'+label+'</button>'
+      ).join('');
+      const interests=ids=>ids.map(key=>'<button type="button" data-interest="'+escape(key)+'">'+escape(data.inventory[key]?.title||key)+'</button>').join('');
+      body.innerHTML='<section><div class="lead-contact"><a href="mailto:'+escape(lead.email)+'">'+escape(lead.email)+'</a>'+
+        '<a href="tel:'+escape(lead.phone.replace(/[^+0-9]/g,''))+'">'+escape(lead.phone)+'</a></div>'+
+        '<dl class="lead-totals"><div><dt>Time viewed</dt><dd>'+escape(duration(viewTime))+'</dd></div>'+
+        '<div><dt>Last active</dt><dd>'+date(lead.last_seen)+'</dd></div></dl></section>'+
+        '<section><h3>Follow-up stage</h3><div class="status-choices">'+stagesHtml+'</div>'+
+        '<label class="assignee">Assigned salesperson<input id="lead-assignee" maxlength="80" value="'+escape(lead.assigned_to)+'"></label>'+
+        '<label>Notes<textarea id="lead-notes" maxlength="4000">'+escape(lead.notes)+'</textarea></label></section>'+
+        '<section><h3>Favourites · '+lead.favorites.length+'</h3><div class="interest-list">'+interests(lead.favorites)+'</div></section>'+
+        '<section><h3>Viewed spaces · '+viewed.length+'</h3><div class="interest-list">'+interests(viewed)+'</div></section>'+
+        '<section><h3>Recent activity</h3>'+recentActivity(events.slice(0,20),false)+'</section>';
     }else body.innerHTML=Object.entries(model.statuses).map(([s,v])=>'<div class="palette-row"><span>'+v.label+'</span><label><input type="color" data-palette="'+s+'" value="'+data.palette[s]+'" aria-label="'+v.label+' colour"></label></div>').join('');
     $('#edit-dialog').showModal();
   }
@@ -242,10 +319,14 @@
     }catch(err){error('#editor-error',err)}finally{button.disabled=false}
   };
   document.addEventListener('click',e=>{
+    const visitorLink=e.target.closest('.visitor-link');
+    if(visitorLink&&window.__TAURI__){e.preventDefault();window.__TAURI__.core.invoke('crm_open_visitor');return}
     const button=e.target.closest('button'),lead=e.target.closest('[data-lead]');
     if(lead){openEditor('lead',lead.dataset.lead);return}if(!button)return;
-    if(button.dataset.tab){tab=button.dataset.tab;clearSearch();render();return}
-    if(button.dataset.floor){floor=Number(button.dataset.floor);clearSearch();render();return}
+    if(button.dataset.tab){if(tab!=='dashboard'||button.dataset.tab!=='activity')clearSearch();tab=button.dataset.tab;render();return}
+    if(button.dataset.showStatus){tab='inventory';allFloors=true;statusFilter=button.dataset.showStatus;clearSearch();render();return}
+    if(button.hasAttribute('data-all-floors')){allFloors=true;clearSearch();render();return}
+    if(button.dataset.floor){floor=Number(button.dataset.floor);allFloors=false;clearSearch();render();return}
     if(button.dataset.statusFilter!==undefined){statusFilter=button.dataset.statusFilter;render();return}
     if(button.hasAttribute('data-clear-inventory')){statusFilter='';clearSearch();render();$('#crm-search').focus();return}
     if(button.dataset.edit){openEditor('inventory',button.dataset.edit);return}
@@ -263,7 +344,7 @@
     }
     if(button.dataset.color){editor.customColour=true;$('#use-preset').checked=false;previewColor(button.dataset.color);return}
     if(button.dataset.leadStage){editor.stage=button.dataset.leadStage;document.querySelectorAll('[data-lead-stage]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));return}
-    if(button.dataset.interest){const row=data.inventory[button.dataset.interest];if(row){$('#edit-dialog').close();floor=row.floor;tab='inventory';statusFilter='';clearSearch();render()}return}
+    if(button.dataset.interest){const row=data.inventory[button.dataset.interest];if(row){$('#edit-dialog').close();floor=row.floor;allFloors=false;tab='inventory';statusFilter='';clearSearch();render()}return}
   });
   document.addEventListener('input',e=>{if(e.target.id==='edit-color-picker'||e.target.id==='edit-color'){editor.customColour=true;$('#use-preset').checked=false;previewColor(e.target.value)}if(e.target.id==='edit-opacity'){
       $('#opacity-label').textContent=e.target.value+'%';
@@ -283,6 +364,7 @@
   function authChanged(){
     const person=store.identity();
     $('#sales-login').hidden=!!person;
+    $('#login-header').hidden=!!person;
     $('#sales-content').hidden=!person;
     if(person){
       $('#sales-person').textContent=person.name;
@@ -295,7 +377,8 @@
     lastPaneKey='';
     clearTimeout(toastTimer);
     $('#crm-toast').hidden=true;
-    $('#metrics').replaceChildren();
+    tab='dashboard';
+    floor=9;allFloors=false;stageFilter='';statusFilter='';clearSearch();
     $('#workspace').innerHTML='<p class="empty">Loading Aurora inventory…</p>';
     error('#workspace-error',null);
     if($('#confirm-dialog').open)$('#confirm-dialog').close();
@@ -307,7 +390,7 @@
   function showPassword(show){
     password.type=show?'text':'password';
     passwordToggle.setAttribute('aria-label',show?'Hide password':'Show password');
-    passwordToggle.innerHTML=icon(show?'eyeOff':'eye');
+    passwordToggle.textContent=show?'Hide':'Show';
   }
   passwordToggle.onclick=()=>showPassword(password.type==='password');
   $('#login-form').onsubmit=async e=>{

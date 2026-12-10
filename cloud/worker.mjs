@@ -46,7 +46,7 @@ export class AuroraWorkspace extends DurableObject {
         actor=identity?.role==='visitor'?identity:{sub:crypto.randomUUID(),role:'visitor'};
         token=await issue(actor,this.env.SESSION_SECRET);
       }
-      const next=structuredClone(this.data),result=mutate(next,command,args,actor);next.revision++;
+      const next=structuredClone(this.data),result=mutate(next,command,args,actor,request.headers);next.revision++;
       this.persist(flatten(this.data),next);this.data=next;
       for(const socket of this.ctx.getWebSockets())try{socket.send(JSON.stringify({revision:next.revision}))}catch{try{socket.close(1011,'Reconnect')}catch{}}
       return json(command==='register'?{person:result,token}:{result,revision:next.revision});

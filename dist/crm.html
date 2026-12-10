@@ -4,23 +4,18 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
   <meta name="color-scheme" content="dark">
-  <meta name="theme-color" content="#11151d">
-  <title>Aurora · Sales workspace</title>
+  <meta name="theme-color" content="#171917">
+  <title>Aurora · YetBuilt CRM</title>
   <link rel="icon" href="assets/brand/yetbuilt.svg">
-  <link rel="stylesheet" href="crm.css?v=4">
+  <link rel="stylesheet" href="crm.css?v=5">
 </head>
 <body>
-  <header class="crm-header">
-    <div class="header-inner">
-      <div class="crm-brand"><img src="assets/brand/yetbuilt.svg" alt=""><span>YetBuilt <span class="brand-product">CRM</span></span></div>
-      <div class="header-actions">
-        <span class="sync-badge" role="status" hidden><span class="sync-dot"></span><span id="connection-label"></span></span>
-        <a class="button visitor-link" href="./?building=aurora#tower/9" target="_blank" rel="noopener">Visitor view <span data-crm-icon="external"></span></a>
-      </div>
-    </div>
+  <header id="login-header" class="login-header">
+    <span class="crm-brand">YetBuilt <span>CRM</span></span>
+    <a class="button visitor-link" href="./?building=aurora#tower/9" target="_blank" rel="noopener">Visitor view</a>
   </header>
-  <main class="crm-main">
-    <section id="sales-login" class="login-panel" aria-labelledby="login-heading">
+  <main id="sales-login" class="login-screen">
+    <section class="login-panel" aria-labelledby="login-heading">
       <h1 id="login-heading">Sales sign-in</h1>
       <form id="login-form" method="post">
         <label for="sales-id">Sales ID</label>
@@ -28,44 +23,49 @@
         <label for="sales-password">Password</label>
         <div class="password-control">
           <input id="sales-password" name="password" type="password" autocomplete="current-password" maxlength="256" required>
-          <button id="password-toggle" type="button" class="icon-button" aria-label="Show password" aria-controls="sales-password" data-crm-icon="eye"></button>
+          <button id="password-toggle" type="button" class="button" aria-label="Show password" aria-controls="sales-password">Show</button>
         </div>
         <p id="login-error" class="error" role="alert" hidden></p>
-        <button class="button primary" type="submit">Sign in <span data-crm-icon="enter"></span></button>
+        <button class="button primary" type="submit">Sign in</button>
       </form>
     </section>
-    <div id="sales-content" hidden>
-      <div class="page-heading">
-        <h1>Aurora Tower</h1>
-        <details class="workspace-menu">
-          <summary class="button"><span data-crm-icon="more"></span>Actions</summary>
-          <div class="menu-popover">
-            <button id="palette-button"><span data-crm-icon="palette"></span>Highlight colours</button>
-            <button id="import-button"><span data-crm-icon="upload"></span>Import Studio presets</button>
-            <button id="export-button"><span data-crm-icon="download"></span>Export workspace</button>
-            <div class="menu-account"><span id="sales-person"></span><button id="logout-button"><span data-crm-icon="logout"></span>Sign out</button></div>
-          </div>
-        </details>
-      </div>
-      <section id="metrics" class="metrics" aria-label="Sales overview"></section>
-      <div class="workspace-bar">
-        <nav class="crm-tabs" aria-label="Sales views" style="--tab:0">
-          <button data-tab="inventory" aria-pressed="true"><span data-crm-icon="inventory"></span>Inventory</button>
-          <button data-tab="leads" aria-pressed="false"><span data-crm-icon="users"></span>Leads</button>
-          <button data-tab="activity" aria-pressed="false"><span data-crm-icon="activity"></span>Activity</button>
-        </nav>
-        <label class="search-field"><span data-crm-icon="search"></span><input id="crm-search" type="search" aria-label="Search inventory" placeholder="Search floors or spaces" autocomplete="off"></label>
-      </div>
+  </main>
+  <div id="sales-content" class="crm-shell" hidden>
+    <aside class="crm-sidebar">
+      <span class="crm-brand">YetBuilt <span>CRM</span></span>
+      <nav class="crm-tabs" aria-label="Sales views">
+        <button data-tab="dashboard" aria-pressed="true">Dashboard</button>
+        <button data-tab="inventory" aria-pressed="false">Inventory</button>
+        <button data-tab="leads" aria-pressed="false">Leads</button>
+        <button data-tab="activity" aria-pressed="false">Activity</button>
+      </nav>
+      <div class="sidebar-account"><span id="sales-person"></span><button type="button" id="logout-button" class="button">Sign out</button></div>
+    </aside>
+    <main class="crm-page">
+      <header class="workspace-bar">
+        <label class="search-field"><input id="crm-search" type="search" aria-label="Search activity" placeholder="Search activity" autocomplete="off"></label>
+        <div class="header-actions">
+          <span class="sync-badge" role="status" hidden><span class="sync-dot"></span><span id="connection-label"></span></span>
+          <details class="workspace-menu">
+            <summary class="button">Settings</summary>
+            <div class="menu-popover">
+              <button id="palette-button">Highlight colours</button>
+              <button id="import-button">Import Studio presets</button>
+              <button id="export-button">Export workspace</button>
+            </div>
+          </details>
+        </div>
+      </header>
       <p id="workspace-error" class="error workspace-error" role="alert" hidden></p>
       <section id="workspace" class="workspace" aria-label="Sales workspace"><p class="empty">Loading Aurora inventory…</p></section>
-    </div>
-  </main>
+    </main>
+  </div>
   <dialog id="edit-dialog" class="editor-dialog" aria-labelledby="editor-title">
     <form id="edit-form">
-      <div class="editor-heading"><h2 id="editor-title"></h2><button type="button" class="icon-button" data-close aria-label="Close details"><span data-crm-icon="close"></span></button></div>
+      <div class="editor-heading"><h2 id="editor-title"></h2><button type="button" class="button" data-close>Close</button></div>
       <div id="editor-body" class="editor-body"></div>
       <p id="editor-error" class="error" role="alert" hidden></p>
-      <div class="editor-actions"><button type="button" class="button" data-close>Cancel</button><button type="submit" class="button primary"><span data-crm-icon="check"></span>Save changes</button></div>
+      <div class="editor-actions"><button type="button" class="button" data-close>Cancel</button><button type="submit" class="button primary">Save changes</button></div>
     </form>
   </dialog>
   <dialog id="confirm-dialog" class="confirm-dialog" aria-labelledby="confirm-title">
@@ -80,8 +80,7 @@
   <input id="appearance-file" type="file" accept="application/json,.json" hidden>
   <script src="sales-model.js"></script>
   <script src="sales-config.js"></script>
-  <script src="sales-client.js?v=2"></script>
-  <script src="crm-icons.js?v=3"></script>
-  <script src="crm.js?v=4"></script>
+  <script src="sales-client.js?v=3"></script>
+  <script src="crm.js?v=5"></script>
 </body>
 </html>

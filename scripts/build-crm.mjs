@@ -1,10 +1,11 @@
 import {mkdirSync,copyFileSync,readFileSync,writeFileSync} from 'node:fs';
 import vm from 'node:vm';
 mkdirSync('crm/ui/assets/brand',{recursive:true});mkdirSync('crm/ui/assets/fonts',{recursive:true});
-for(const file of ['crm.css','crm.js','crm-icons.js','sales-model.js','sales-catalog.js','sales-config.js','sales-client.js'])copyFileSync('dist/'+file,'crm/ui/'+file);
+mkdirSync('crm/ui/assets/heroes',{recursive:true});
+for(const file of ['crm.css','crm.js','sales-model.js','sales-config.js','sales-client.js'])copyFileSync('dist/'+file,'crm/ui/'+file);
 let html=readFileSync('dist/crm.html','utf8').replaceAll('href="./"','href="https://yuminoona.github.io/Yetbuilt/"').replaceAll('href="./?building=aurora#tower/9"','href="https://yuminoona.github.io/Yetbuilt/?building=aurora#tower/9"');
 writeFileSync('crm/ui/index.html',html);
-for(const file of ['assets/brand/yetbuilt.svg','assets/fonts/sora.woff2'])copyFileSync('dist/'+file,'crm/ui/'+file);
+for(const file of ['assets/brand/yetbuilt.svg','assets/fonts/sora.woff2','assets/heroes/aurora-crm.webp'])copyFileSync('dist/'+file,'crm/ui/'+file);
 const context={window:{}};vm.runInNewContext(readFileSync('dist/sales-config.js','utf8'),context);
 const url=new URL(context.window.YetbuiltSalesConfig.url);
 if(url.protocol!=='https:'||url.username||url.password)throw Error('Configure the live HTTPS endpoint before building CRM.');

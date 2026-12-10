@@ -444,7 +444,7 @@ document.addEventListener('click',e=>{
   const floorHit=e.target.closest('.tower-hit');if(floorHit){if(window.YetbuiltCamera)window.YetbuiltCamera.toFloor(Number(floorHit.dataset.floor));else route('plan',Number(floorHit.dataset.floor));return}
   const b=e.target.closest('button,[data-floor],[data-unit]');if(!b)return;
   const d=b.dataset;
-  if(d.selectUnit){state.unit=d.selectUnit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();return}
+  if(d.selectUnit){state.unit=d.selectUnit;history.replaceState(null,'',address('plan',state.floor,state.unit,state.photo));updatePlan();window.YetbuiltAuroraPilot?.selectUnit();return}
   if(d.unit&&state.view==='plan'){if(window.YetbuiltCamera)window.YetbuiltCamera.toResidence(d.unit);else route('unit',state.floor,d.unit);return}
   if(d.mode){route(d.mode);return}
   if(d.floor){route('plan',Number(d.floor));return}

@@ -8,11 +8,11 @@
     const changed=()=>listeners.forEach(fn=>fn());
     function endpoint(){const url=new URL(config.url);if(url.username||url.password||!(url.protocol==='https:'||url.protocol==='http:'&&['localhost','127.0.0.1','[::1]'].includes(url.hostname)))throw Error('Live service not configured.');return url.href.replace(/\/$/,'')}
     const readVisitor=()=>{try{return localStorage.getItem(visitorKey)||''}catch{return ''}};
-    async function request(path,body){
+    async function request(path,body,keepalive=false){
       let result;
       if(native)result=await root.__TAURI__.core.invoke('crm_http',{path,body:body??null});
       else{
-        const token=staff?staffToken:readVisitor(),response=await fetch(endpoint()+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000)});
+        const token=staff?staffToken:readVisitor(),response=await fetch(endpoint()+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body),cache:'no-store',signal:AbortSignal.timeout(15000),keepalive});
         result=await response.json();
         if(!response.ok){if(response.status===401&&staff){staffToken='';staffIdentity=null;root.dispatchEvent(new Event('yetbuilt:sales-auth'))}throw Error(result.error||'Could not reach the live service.')}
       }
@@ -59,7 +59,8 @@
       async login(id,password){const result=await request('/sales/login',{id,password});staffToken=result.token||'';staffIdentity=result.staff;root.dispatchEvent(new Event('yetbuilt:sales-auth'));return result.staff},
       async logout(){staffToken='';staffIdentity=null;if(native)await root.__TAURI__.core.invoke('crm_logout');root.dispatchEvent(new Event('yetbuilt:sales-auth'))},
       updateInventory:args=>write('inventory',args),undoInventory:id=>write('undo',{id}),setPalette:(status,color)=>write('palette',{status,color}),updateLead:args=>write('lead',args),importAppearance:args=>write('appearance',args),
-      async register(id,details,favorites){const result=await visitor('register',{details,favorites});localStorage.setItem(visitorKey,result.token);return result.person},record:(id,kind,item)=>visitor('record',{kind,item}),favorite:(id,item,saved)=>visitor('favorite',{item,saved}),
+      async register(id,details,favorites){const result=await visitor('register',{details,favorites});localStorage.setItem(visitorKey,result.token);return result.person},
+      record:(view,keepalive)=>request('/visitor/record',view,keepalive),favorite:(id,item,saved)=>visitor('favorite',{item,saved}),
       async withdraw(){await visitor('withdraw',{});localStorage.removeItem(visitorKey)},
       close(){closed=true;clearTimeout(retry);clearInterval(heartbeat);socket?.close();document.removeEventListener('visibilitychange',resume);root.removeEventListener('online',resume)}
     };

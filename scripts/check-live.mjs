@@ -11,7 +11,7 @@ const account=JSON.stringify([await passwordAccount(loginId,password)]);
 const child=spawn(process.execPath,['node_modules/wrangler/bin/wrangler.js','dev','--config','cloud/wrangler.jsonc','--port',String(port),'--persist-to',dir,'--var','ALLOWED_ORIGINS:'+JSON.parse(readFileSync('cloud/wrangler.jsonc','utf8')).vars.ALLOWED_ORIGINS,'--var','SESSION_SECRET:'+secret,'--var','SALES_ACCOUNTS:'+account],{stdio:['ignore','pipe','pipe'],windowsHide:true,env:{...process.env,WRANGLER_SEND_METRICS:'false'}});
 let output='';const ready=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Live test service startup timed out: '+output.slice(-1500))),60000);const onData=chunk=>{output+=chunk;if(output.includes('Ready on')){clearTimeout(timeout);resolve()}};child.stdout.on('data',onData);child.stderr.on('data',onData);child.on('exit',code=>{clearTimeout(timeout);reject(Error('Live service exited '+code+': '+output.slice(-1500)))})});
 const sockets=[];
-async function call(path,body,token){const response=await fetch('http://127.0.0.1:'+port+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,data:await response.json()}}
+async function call(path,body,token,headers={}){const response=await fetch('http://127.0.0.1:'+port+path,{method:body===undefined?'GET':'POST',headers:{...headers,...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,data:await response.json()}}
 function client(){const ws=new WebSocket('ws://127.0.0.1:'+port+'/live');sockets.push(ws);return new Promise((resolve,reject)=>{ws.addEventListener('message',()=>resolve(ws),{once:true});ws.addEventListener('error',reject,{once:true})})}
 function next(ws){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Cross-client live update did not arrive')),5000);ws.addEventListener('message',e=>{clearTimeout(timer);resolve(JSON.parse(e.data))},{once:true})})}
 try{
@@ -41,11 +41,29 @@ try{
   assert.equal((await call('/sales/snapshot',undefined,visitor)).status,401);
   assert.equal((await call('/sales/inventory',update,visitor)).status,403);
   await call('/visitor/record',{kind:'unit_view',item:'09A'},visitor);
+  const view={kind:'unit_select',item:'09B',view_id:crypto.randomUUID(),duration_ms:0};
+  const phone={'User-Agent':'Mozilla/5.0 (iPhone; CPU iPhone OS 18_5 like Mac OS X) AppleWebKit/605.1.15 Version/18.5 Mobile/15E148 Safari/604.1'};
+  assert.equal((await call('/visitor/record',view)).status,401);
+  assert.equal((await call('/visitor/record',view,visitor)).status,403,'Enhanced analytics needs updated consent');
+  const consent=await call('/visitor/register',{details:{name:'Alex',email:'alex@example.com',phone:'+910000000004',consent:true,activity_details:true},favorites:['09A']},visitor);
+  assert.equal(consent.data.person.id,id);
+  assert.equal((await call('/visitor/record',view,visitor,phone)).status,200);
+  assert.equal((await call('/visitor/record',{...view,duration_ms:13743},visitor,phone)).status,200);
+  assert.equal((await call('/visitor/record',{...view,duration_ms:800},visitor,phone)).status,200);
+  assert.equal((await call('/visitor/record',{...view,item:'09C'},visitor,phone)).status,409);
+  assert.equal((await call('/visitor/record',{...view,duration_ms:-1},visitor,phone)).status,400);
   await call('/visitor/favorite',{item:'09B',saved:true},visitor);
   const own=(await call('/snapshot',undefined,visitor)).data.leads[id];assert.ok(!('notes' in own)&&!('assigned_to' in own),'Visitor snapshots must exclude sales notes');
   const staff=await call('/sales/snapshot',undefined,token);assert.equal(staff.data.leads[id].favorites.length,2);assert.ok(staff.data.events.some(e=>e.kind==='unit_view'&&e.lead_id===id));
+  const views=staff.data.events.filter(event=>event.view_id===view.view_id);
+  assert.equal(views.length,1,'Progress updates retain a single view');
+  assert.deepEqual([views[0].duration_ms,views[0].browser,views[0].device,views[0].os],[13743,'Safari','Phone','iOS']);
+  assert.deepEqual((await call('/snapshot',undefined,visitor)).data.events,[],'Analytics stays private');
   const before=staff.data;const imported=await call('/sales/appearance',{format:'yetbuilt-aurora-appearance',version:1,palette:[{status:'sold',color:'#112233'}],items:[{id:'F09',status:'available',color:null,opacity:.2},{id:'missing',status:'available',color:null,opacity:.2}]},token);assert.equal(imported.status,400);assert.deepEqual((await call('/sales/snapshot',undefined,token)).data,before,'Invalid imports must be atomic');
   await call('/sales/undo',{id:sale.data.result},token);assert.equal((await call('/snapshot')).data.inventory.F09.status,'available');
-  await call('/visitor/withdraw',{},visitor);assert.equal((await call('/sales/snapshot',undefined,token)).data.leads[id],undefined);
+  await call('/visitor/withdraw',{},visitor);
+  const afterWithdrawal=(await call('/sales/snapshot',undefined,token)).data;
+  assert.equal(afterWithdrawal.leads[id],undefined);
+  assert.ok(!afterWithdrawal.events.some(event=>event.lead_id===id));
   console.log('Live service passed: independent WebSocket clients, shared sales, auth boundaries, private contacts, consent, activity, stale edits, atomic imports and undo.');
 }finally{for(const ws of sockets)ws.close();if(process.platform==='win32')spawnSync('taskkill',['/pid',String(child.pid),'/t','/f'],{windowsHide:true,stdio:'ignore'});else{child.kill();await new Promise(resolve=>{if(child.exitCode!==null)resolve();else child.once('exit',resolve)})}try{if(dirname(resolve(dir))===resolve(tmpdir())&&basename(dir).startsWith('yetbuilt-live-'))rmSync(dir,{recursive:true,force:true,maxRetries:3,retryDelay:100})}catch{}}

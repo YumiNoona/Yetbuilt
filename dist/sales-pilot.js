@@ -3,7 +3,7 @@
   const model=YetbuiltSalesModel,store=YetbuiltLiveSales.create();
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const enabled=()=>state.variant==='aurora'&&!window.YetbuiltReturn&&['tower','plan','unit'].includes(state.view);
-  let data,soldByFloor=new Map(),frame=0,trackTimer,lastView='',drag=null;
+  let data,soldByFloor=new Map(),frame=0,drag=null,visit=null,selected=null;
   let visitor=stored('yetbuilt.aurora.visitor',{id:null,consented:false});
   function appearance(record){
     const value=model.appearance(record,data.palette);
@@ -16,6 +16,7 @@
   }
   function paint(){
     frame=0;const on=enabled();stage.dataset.salesPilot=on?'aurora':'';
+    syncVisit();
     if(!on){document.querySelector('#mobile-floor-tag')?.remove();stage.classList.remove('has-floor-scrubber');return}
     if(!data)return;
     const record=data.inventory[state.view==='tower'?model.floorId(state.floor):homeId()];
@@ -67,7 +68,7 @@
       }
       contact.querySelector('span').textContent=visitor.consented&&data.leads[visitor.id]?'Your contact details':'Contact sales';
     }
-    paintScrubber(record);track();
+    paintScrubber(record);
   }
   function refresh(){if(!frame)frame=requestAnimationFrame(paint)}
   async function snapshot(){
@@ -82,12 +83,49 @@
       refresh();
     }catch(e){console.error('Aurora live inventory:',e.message)}
   }
-  function track(){
-    if(!visitor.consented||!data.leads[visitor.id])return;
-    const kind=state.view==='unit'?'unit_view':'floor_view',item=kind==='unit_view'?homeId():model.floorId(state.floor),key=kind+':'+item;
-    if(key===lastView)return;clearTimeout(trackTimer);
-    trackTimer=setTimeout(()=>{if(!enabled()||!visitor.consented)return;lastView=key;store.record(visitor.id,kind,item).catch(e=>console.error(e.message))},700);
+  function saveVisit(view,keepalive=false){
+    const duration=Math.min(4*60*60*1000,Math.round(view.elapsed+(view.since===null?0:performance.now()-view.since)));
+    const next=view.detailed?duration:0;
+    if(next<=view.sent)return;
+    const previous=view.sent;
+    view.sent=next;
+    const report={kind:view.kind,item:view.item};
+    if(view.detailed)Object.assign(report,{view_id:view.id,duration_ms:duration,tablet:navigator.maxTouchPoints>1});
+    store.record(report,keepalive).catch(()=>{
+      if(view.sent===next)view.sent=previous;
+    });
   }
+  function pauseVisit(){
+    if(!visit||visit.since===null)return;
+    visit.elapsed+=performance.now()-visit.since;
+    visit.since=null;
+    saveVisit(visit,true);
+  }
+  function syncVisit(){
+    const person=visitor.consented?data?.leads[visitor.id]:null;
+    const inPlan=enabled()&&state.view==='plan';
+    const inUnit=enabled()&&state.view==='unit';
+    if(!inPlan||selected?.floor!==state.floor)selected=null;
+    if(visit&&visit.person!==person?.id)visit=null;
+    if(!person||!inPlan&&!inUnit){pauseVisit();visit=null;return}
+    const detailed=person.activity_details===true;
+    const selection=inPlan&&detailed?selected:null;
+    const kind=inUnit?'unit_view':selection?'unit_select':'floor_view';
+    const item=inUnit?homeId():selection?.item||model.floorId(state.floor);
+    if(visit&&(visit.kind!==kind||visit.item!==item||visit.detailed!==detailed)){
+      pauseVisit();visit=null;
+    }
+    if(document.hidden){pauseVisit();return}
+    if(!visit){
+      visit={kind,item,person:person.id,id:crypto.randomUUID(),detailed,elapsed:0,since:performance.now(),sent:-1};
+      saveVisit(visit);
+    }else if(visit.since===null)visit.since=performance.now();
+  }
+  const selectUnit=()=>{
+    if(!enabled()||state.view!=='plan')return;
+    selected={floor:state.floor,item:homeId()};
+    syncVisit();
+  };
   function paintScrubber(record){
     const touch=matchMedia('(pointer:coarse)').matches||innerWidth<=820;
     let tag=visual.querySelector('#mobile-floor-tag');
@@ -110,19 +148,24 @@
   }
   function showContact(){
     const person=visitor.consented?data.leads[visitor.id]:null;
-    const form='<p class="sales-dialog-note">Share your details and shortlist with the Aurora sales team.</p><form id="sales-contact-form"><label>Name<input name="name" autocomplete="name" maxlength="80" required value="'+escape(person?.name||'')+'" placeholder="Your name"></label><div class="sales-contact-pair"><label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="24" required value="'+escape(person?.phone||'')+'" placeholder="Phone number"></label><label>Email<input name="email" type="email" autocomplete="email" maxlength="160" required value="'+escape(person?.email||'')+'" placeholder="you@example.com"></label></div><label class="sales-consent"><input name="consent" type="checkbox" required '+(person?'checked':'')+'>Share my contact details, viewed spaces and favourites with the Aurora sales team.</label><p id="sales-contact-error" role="alert" hidden></p><div class="sales-form-actions"><button type="button" data-pilot-sample>Use sample visitor</button><button type="submit" class="primary">'+(person?'Update details':'Share details')+'</button></div>'+(person?'<button type="button" class="sales-withdraw" data-pilot-withdraw>Remove my contact and activity</button>':'')+'</form>';
+    const form='<p class="sales-dialog-note">Share your details and shortlist with the Aurora sales team.</p><form id="sales-contact-form"><label>Name<input name="name" autocomplete="name" maxlength="80" required value="'+escape(person?.name||'')+'" placeholder="Your name"></label><div class="sales-contact-pair"><label>Phone<input name="phone" type="tel" autocomplete="tel" maxlength="24" required value="'+escape(person?.phone||'')+'" placeholder="Phone number"></label><label>Email<input name="email" type="email" autocomplete="email" maxlength="160" required value="'+escape(person?.email||'')+'" placeholder="you@example.com"></label></div><label class="sales-consent"><input name="consent" type="checkbox" required '+(person?.activity_details?'checked':'')+'>Share my contact details, Aurora activity, viewing times, browser, device and favourites with the sales team.</label><p id="sales-contact-error" role="alert" hidden></p><div class="sales-form-actions"><button type="button" data-pilot-sample>Use sample visitor</button><button type="submit" class="primary">'+(person?'Update details':'Share details')+'</button></div>'+(person?'<button type="button" class="sales-withdraw" data-pilot-withdraw>Remove my contact and activity</button>':'')+'</form>';
     showDialog(person?'Your demo details':'Contact Aurora sales',form,'sales-contact');
-    $('#sales-contact-form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;const values=new FormData(e.target);try{const id=visitor.id||crypto.randomUUID();const registered=await store.register(id,{name:values.get('name'),phone:values.get('phone'),email:values.get('email'),consent:values.get('consent')==='on'},saved);visitor={id:registered.id,consented:true};persist('yetbuilt.aurora.visitor',visitor);lastView='';await snapshot();showDialog('Shared with Aurora sales','<p class="sales-dialog-note">Your saved homes and next viewed spaces are shared with the Aurora sales team.</p>','sales-success');refresh()}catch(error){const el=$('#sales-contact-error');el.textContent=error.message;el.hidden=false}finally{button.disabled=false}};
+    $('#sales-contact-form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;const values=new FormData(e.target);try{const id=visitor.id||crypto.randomUUID();const registered=await store.register(id,{name:values.get('name'),phone:values.get('phone'),email:values.get('email'),consent:values.get('consent')==='on',activity_details:true},saved);visitor={id:registered.id,consented:true};persist('yetbuilt.aurora.visitor',visitor);await snapshot();showDialog('Shared with Aurora sales','<p class="sales-dialog-note">Your saved homes and next viewed spaces are shared with the Aurora sales team.</p>','sales-success');refresh()}catch(error){const el=$('#sales-contact-error');el.textContent=error.message;el.hidden=false}finally{button.disabled=false}};
   }
   document.addEventListener('click',async e=>{
     if(!enabled())return;const target=e.target.closest('button');if(!target)return;
     if(target.hasAttribute('data-pilot-contact')&&data){showContact();return}
     if(target.hasAttribute('data-pilot-sample')){const form=$('#sales-contact-form');form.elements.name.value='Alex Morgan';form.elements.phone.value='+91 00000 00004';form.elements.email.value='alex@example.com';return}
-    if(target.hasAttribute('data-pilot-withdraw')){try{await store.withdraw(visitor.id);visitor={id:null,consented:false};persist('yetbuilt.aurora.visitor',visitor);clearTimeout(trackTimer);lastView='';modal.close();refresh();$('#notice').textContent='Your contact and activity were removed. Favourites remain on this device.'}catch(error){$('#sales-contact-error').textContent=error.message;$('#sales-contact-error').hidden=false}}
+    if(target.hasAttribute('data-pilot-withdraw')){try{await store.withdraw(visitor.id);visitor={id:null,consented:false};persist('yetbuilt.aurora.visitor',visitor);visit=null;selected=null;modal.close();refresh();$('#notice').textContent='Your contact and activity were removed. Favourites remain on this device.'}catch(error){$('#sales-contact-error').textContent=error.message;$('#sales-contact-error').hidden=false}}
   });
   window.addEventListener('yetbuilt:favorite',e=>{if(e.detail.variant!=='aurora')return;refresh();if(visitor.consented)store.favorite(visitor.id,e.detail.id,e.detail.favorite).catch(error=>console.error(error.message))});
   window.addEventListener('storage',e=>{if(e.key==='yetbuilt.aurora.visitor'){visitor=stored(e.key,{id:null,consented:false});refresh()}});
-  window.addEventListener('hashchange',refresh);window.addEventListener('resize',refresh);
-  window.YetbuiltAuroraPilot={refresh};
+  window.addEventListener('hashchange',()=>{selected=null;refresh()});window.addEventListener('resize',refresh);
+  document.addEventListener('visibilitychange',syncVisit);
+  window.addEventListener('pagehide',pauseVisit);
+  window.addEventListener('pageshow',syncVisit);
+  window.addEventListener('online',()=>{if(visit?.since!=null)saveVisit(visit)});
+  setInterval(()=>{if(visit?.since!=null&&!document.hidden)saveVisit(visit)},30000);
+  window.YetbuiltAuroraPilot={refresh,selectUnit};
   store.subscribe(snapshot);store.ready().then(snapshot).catch(error=>console.error('Aurora demo:',error.message));
 })();
