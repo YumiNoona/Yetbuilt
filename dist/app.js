@@ -259,7 +259,11 @@ function towerScene(){
   const v=currentHero(),day=heroImage(state.variant,'day'),golden=heroImage(state.variant,'golden');
   const paths=Array.from({length:v.floors},(_,i)=>'<path class="tower-hit" d="'+heroBand(v.floors-i)+'" data-floor="'+(v.floors-i)+'" tabindex="0" role="button" aria-label="Open floor '+(v.floors-i)+'"/>').join('');
   const spotlight=state.variant==='aurora'?'<rect class="aurora-spotlight" width="'+v.width+'" height="'+v.height+'" mask="url(#aurora-spotlight-mask)" fill="#050b12" aria-hidden="true" pointer-events="none"/>':'';
-  const spotlightMask=state.variant==='aurora'?'<radialGradient id="aurora-spotlight-falloff"><stop stop-color="black"/><stop offset=".6" stop-color="black"/><stop offset=".76" stop-color="#656565"/><stop offset=".9" stop-color="#d8d8d8"/><stop offset="1" stop-color="white"/></radialGradient><mask id="aurora-spotlight-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="'+v.width+'" height="'+v.height+'" style="mask-type:luminance"><rect width="'+v.width+'" height="'+v.height+'" fill="white"/><rect id="aurora-spotlight-hole" width="0" height="0" fill="url(#aurora-spotlight-falloff)"/></mask>':'';
+  const spotlightMask=state.variant==='aurora'?
+    '<linearGradient id="aurora-spotlight-falloff" x1="0%" y1="0%" x2="0%" y2="100%"><stop stop-color="white"/><stop offset=".12" stop-color="black"/><stop offset=".88" stop-color="black"/><stop offset="1" stop-color="white"/></linearGradient>'+
+    '<linearGradient id="aurora-spotlight-length"><stop stop-color="black"/><stop offset=".18" stop-color="white"/><stop offset=".82" stop-color="white"/><stop offset="1" stop-color="black"/></linearGradient>'+
+    '<mask id="aurora-spotlight-ends" maskUnits="objectBoundingBox" maskContentUnits="objectBoundingBox" x="0" y="0" width="1" height="1" style="mask-type:luminance"><rect width="1" height="1" fill="url(#aurora-spotlight-length)"/></mask>'+
+    '<mask id="aurora-spotlight-mask" maskUnits="userSpaceOnUse" maskContentUnits="userSpaceOnUse" x="0" y="0" width="'+v.width+'" height="'+v.height+'" style="mask-type:luminance"><rect width="'+v.width+'" height="'+v.height+'" fill="white"/><rect id="aurora-spotlight-hole" width="0" height="0" fill="url(#aurora-spotlight-falloff)" mask="url(#aurora-spotlight-ends)"/></mask>':'';
   return '<svg class="tower-map" role="group" aria-label="Interactive building elevation" preserveAspectRatio="xMidYMid slice" viewBox="0 0 '+v.width+' '+v.height+'"><defs>'+spotlightMask+'<linearGradient id="level-glass" x1="0%" x2="0%" y1="0%" y2="100%"><stop stop-color="#ebfff9" stop-opacity=".54"/><stop offset=".55" stop-color="#c2e8df" stop-opacity=".22"/><stop offset="1" stop-color="#f9fff2" stop-opacity=".43"/></linearGradient></defs><g id="tower-world"><image href="'+day+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/><image class="tower-golden-photo" href="'+golden+'" width="'+v.width+'" height="'+v.height+'" aria-hidden="true"/>'+spotlight+paths+
     '<g class="floor-pointer" aria-hidden="true"><path id="leader" fill="none" stroke="#f2fffa" stroke-width="1.4"/><circle id="anchor" r="3" fill="#fff"/><g id="callout"><rect width="61" height="35" rx="17.5" fill="#233a3d" fill-opacity=".86" stroke="#f6fff9" stroke-opacity=".6"/><text x="30.5" y="24" text-anchor="middle" fill="white"></text></g></g></g></svg><div class="light-wash" aria-hidden="true"></div>'+controls(true);
 }
@@ -316,10 +320,10 @@ function markFloor(displayFloor=state.floor){
   const spotlight=$('#aurora-spotlight-hole',visual);
   if(spotlight){
     const band=selected.getBBox();
-    // Keep the light local to the floor and feather it into the surrounding view.
-    const width=Math.max(280,band.width*2),height=Math.max(64,band.height*3);
+    // Straight floor-height band with a small vertical feather and fading ends.
+    const width=Math.max(280,band.width*2),height=band.height+8;
     spotlight.setAttribute('x',band.x+band.width*.55-width/2);
-    spotlight.setAttribute('y',band.y+band.height/2-height/2);
+    spotlight.setAttribute('y',band.y-4);
     spotlight.setAttribute('width',width);
     spotlight.setAttribute('height',height);
   }
