@@ -67,7 +67,7 @@ The compiled application is `studio/target/release/yetbuilt-studio.exe`.
 
 ## Run Locally
 
-YetBuilt is a lightweight static application with no package dependencies.
+YetBuilt is a static application with no runtime package dependencies. Run `npm ci` to install the development test dependency.
 
 ```bash
 git clone https://github.com/YumiNoona/Yetbuilt.git
@@ -79,7 +79,7 @@ npm start
 
 Open **http://localhost:8474** in your browser.
 
-The start command requires Python 3. Alternatively, any static server can serve the `dist` directory.
+The start command requires Node.js 22 or newer. Any static server can also serve the `dist` directory.
 
 ### Run Checks
 
@@ -96,3 +96,13 @@ Checks validate the JavaScript entry points and run automatically through GitHub
 **Made With 💙 By Veil**
 
 </div>
+
+## Aurora sales showcase
+
+The GitHub Pages demo adds an Aurora-only sales workspace at `crm.html`. Open the visitor view and CRM on the same origin in two tabs. Set a whole floor or one space to Available, Reserved, Booked, Sold or On hold; adjust its highlight color and opacity; the visitor view updates immediately. Inventory changes support undo and reject stale edits. Serenity is unchanged.
+
+The demo uses IndexedDB and BroadcastChannel, with fictional starting contacts. It syncs across tabs in the same browser, not across devices. GitHub Pages hosts static files; there is no shared hosted database or salesperson authentication. Use sample contact details. Visitors explicitly opt in before their contact details, viewed spaces and favourites appear in the local CRM, and can remove that contact and activity. The CRM supports lead stages, assignment, notes, activity, search, JSON export and a confirmed demo reset. Mobile users can drag the floor number or use its keyboard arrows to preview floors.
+
+In Studio, choose a hotspot’s Appearance, set availability and color, then map it to an Aurora inventory space. **Sales demo** opens the website or CRM, previews mapped presets with a confirmation, or exports a preset file for CRM import. These demo edits remain local to the browser and do not change the deployed catalog for other visitors.
+
+Run `npm start` (Node 22+) and open `http://127.0.0.1:8474/`; CRM is `/crm.html`. Run `npm run build` to regenerate the Aurora catalog and `npm run check` for validation. The Pages workflow publishes `dist` on pushes to main; repository Settings → Pages must use GitHub Actions as its source.

@@ -264,3 +264,5 @@ dialog form>.primary{float:right}
 .scene-order button:not(#set-start){width:auto;height:35px;border-radius:10px;gap:7px;font-size:12px}
 .gallery-heading{border-top:0;padding-top:0;margin:23px 0 14px}
 #scene-fields>.scene-actions{padding-top:18px;margin-top:22px}
+
+.sales-color-field{display:flex;gap:8px;align-items:center}.sales-color-field input[type=color]{width:44px;height:38px;padding:4px;flex:none}.sales-demo-actions{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:20px 0}.sales-demo-note,#sales-demo-message{font-size:12px;line-height:1.7;color:var(--muted,#b8bfd2)}#sales-demo-dialog{width:min(520px,90vw)}#sales-inventory-link{width:100%}

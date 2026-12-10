@@ -3,6 +3,7 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 const icons = {
+  mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
   bookmark:'<path d="M6 4h12v17l-6-4-6 4z"/>',
   back:'<path d="m14 6-6 6 6 6"/>',
   forward:'<path d="m10 6 6 6-6 6"/>',
@@ -43,9 +44,10 @@ const floorPreviewCache=new Map();
 const pad = n => String(n).padStart(2,'0');
 const visual = $('#visual'), inspector = $('#inspector'), modal = $('#modal');
 const stage = $('#visual-card');
-const savedVariant=stored('yetbuilt.variant','aurora');
+const requestedVariant=new URLSearchParams(location.search).get('building');
+const savedVariant=requestedVariant||stored('yetbuilt.variant','aurora');
 const state = {view:'tower', floor:12, unit:'A', photo:'interior', zoom:1, cameraAngle:0,balconyScene:0,balconyHome:'',variant:Object.hasOwn(heroVariants,savedVariant)?savedVariant:'aurora',light:'day'};
-if(savedVariant!==state.variant)persist('yetbuilt.variant',state.variant);
+if(requestedVariant||savedVariant!==state.variant)persist('yetbuilt.variant',state.variant);
 const communityPlan=()=>window.YetbuiltReturn?.key==='community';
 const floorLayout=(variant,floor)=>!communityPlan()&&YetbuiltFloorOverride.layout(variant,floor)||YetbuiltPlans.layout(floor);
 const floorDrawing=(variant,floor)=>!communityPlan()&&YetbuiltFloorOverride.drawing(variant,floor)||YetbuiltPlans.drawing(floor);
@@ -128,6 +130,7 @@ variantSwitch.addEventListener('click',async e=>{
     try{await image.decode()}catch{}
   }));
   state.variant=id;state.floor=Math.min(state.floor,currentHero().floors);state.zoom=1;
+  const nextSaved=stored(savedKey(),[]);saved=Array.isArray(nextSaved)?[...new Set(nextSaved.filter(validHome))]:[];
   state.light='day';syncLight();
   unitData=floorLayout(state.variant,state.floor).units;
   if(!unitData[state.unit])state.unit='A';
@@ -138,7 +141,8 @@ variantSwitch.addEventListener('click',async e=>{
   setTimeout(()=>stage.classList.remove('hero-changing'),650);
 });
 syncHeroChrome();
-const initialSaved = stored('yetbuilt.saved',stored('atlas.saved',[]));
+const savedKey=()=>state.variant==='aurora'?'yetbuilt.aurora.saved':'yetbuilt.saved';
+const initialSaved = stored(savedKey(),state.variant==='aurora'?[]:stored('atlas.saved',[]));
 let saved = Array.isArray(initialSaved) ? [...new Set(initialSaved.filter(validHome))] : [];
 let metric = stored('yetbuilt.metric',stored('atlas.metric',false))===true;
 const homeId = (unit=state.unit) => pad(state.floor)+unit;
@@ -248,6 +252,7 @@ function renderInspector(){
       '';
   }
   inspector.innerHTML=html;
+  window.YetbuiltAuroraPilot?.refresh();
   if(state.view==='plan')updatePlan();
   if(state.view==='unit')requestAnimationFrame(()=>{const strip=$('.room-strip',inspector),active=$('.room-strip [aria-pressed="true"]',inspector);if(strip&&active)strip.scrollLeft=active.offsetLeft-strip.offsetLeft-strip.clientWidth/2+active.clientWidth/2});
 }
@@ -322,6 +327,7 @@ function markFloor(displayFloor=state.floor){
   $('#anchor').setAttribute('cx',x);$('#anchor').setAttribute('cy',y);
   $('#callout').setAttribute('transform','translate('+labelX+' '+(y-17.5)+')');
   $('#callout text').textContent=state.variant==='serenity'&&displayFloor===14?'PH':pad(displayFloor);
+  window.YetbuiltAuroraPilot?.refresh();
 }
 function setFloor(floor){
   if(!Number.isInteger(floor)||floor<1||floor>floorLimit()||state.floor===floor)return;
@@ -336,6 +342,7 @@ function updatePlan(){
   $$('[data-unit]',visual).forEach(el=>{const on=el.dataset.unit===state.unit;el.classList.toggle('is-active',on);el.setAttribute('aria-pressed',on)});
   $$('.unit-option',inspector).forEach(el=>{const on=el.dataset.selectUnit===state.unit;el.classList.toggle('on',on);el.setAttribute('aria-pressed',on)});
   $('#unit-preview').innerHTML='<button class="primary" data-go-unit="'+state.unit+'">View '+(unitData[state.unit].title||'residence '+homeId())+'</button>';
+  window.YetbuiltAuroraPilot?.refresh();
 }function hoverTarget(e){
   const unit=e.target.closest('[data-unit],[data-go-unit]');
   if(state.view==='plan'&&unit){
@@ -404,7 +411,8 @@ function showGallery(index){
 function toggleSaved(id){
   const removing=saved.includes(id);
   saved=removing?saved.filter(x=>x!==id):saved.concat(id);
-  persist('yetbuilt.saved',saved);
+  persist(savedKey(),saved);
+  window.dispatchEvent(new CustomEvent('yetbuilt:favorite',{detail:{variant:state.variant,id,favorite:!removing}}));
   $('#notice').textContent='Residence '+id+(removing?' removed from shortlist':' saved to shortlist');
   renderInspector();
   if(modal.open && modal.dataset.kind==='compare')showComparison();
@@ -461,8 +469,8 @@ document.addEventListener('keydown',e=>{
 });
 document.addEventListener('change',e=>{if(e.target.id==='choose-unit')route('unit',state.floor,e.target.value)});
 window.addEventListener('storage',e=>{
-  if(e.key==='yetbuilt.saved'){
-    const list=stored('yetbuilt.saved',[]);
+  if(e.key===savedKey()){
+    const list=stored(savedKey(),[]);
     saved=Array.isArray(list)?[...new Set(list.filter(validHome))]:[];
     renderInspector();if(modal.open&&modal.dataset.kind==='compare')showComparison();
   }

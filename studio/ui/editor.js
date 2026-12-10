@@ -65,6 +65,7 @@ function validAppearance(value){
 }
 function validProject(p){
   if(!p||typeof p.title!=='string'||p.title.length>80)return false;
+  if(p.salesDemoUrl!=null&&(typeof p.salesDemoUrl!=='string'||p.salesDemoUrl.length>300))return false;
   if(p.availabilityPresets!=null&&(!Array.isArray(p.availabilityPresets)||p.availabilityPresets.length>12||p.availabilityPresets.some(v=>!v||typeof v.label!=='string'||!v.label.trim()||v.label.length>32||!appearance.validColor(v.color))))return false;
   if(p.brochure&&(!p.brochure.name||typeof p.brochure.name!=='string'||typeof p.brochure.data!=='string'||!/^data:application\/pdf;base64,/.test(p.brochure.data)))return false;
   const scenes=Array.isArray(p.scenes)?p.scenes:[p];
@@ -79,7 +80,7 @@ function validProject(p){
     if(s.gallery&&!Array.isArray(s.gallery))return false;
     if(s.gallery?.length>60||s.gallery?.some(g=>!g||typeof g.image!=='string'||!/^data:image\/(png|jpeg|webp);base64,/.test(g.image)))return false;
     regions+=s.regions.length;
-    return s.regions.every(r=>r&&typeof r.title==='string'&&r.title.length<=80&&typeof r.type==='string'&&r.type.length<=40&&Array.isArray(r.points)&&validBends(r)&&validAppearance(r.appearance)&&r.points.length>=3&&r.points.length<=300&&r.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=1)));
+    return s.regions.every(r=>r&&typeof r.title==='string'&&r.title.length<=80&&typeof r.type==='string'&&r.type.length<=40&&Array.isArray(r.points)&&validBends(r)&&validAppearance(r.appearance)&&(r.salesId==null||window.YetbuiltAuroraCatalog.some(item=>item.id===r.salesId))&&r.points.length>=3&&r.points.length<=300&&r.points.every(p=>Array.isArray(p)&&p.length===2&&p.every(v=>Number.isFinite(v)&&v>=0&&v<=1)));
   })&&regions<=5000;
 }
 function setPanel(next){panel=next;$('.inspector-tabs').dataset.active=next;$$('[data-panel]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.panel===panel)));$('#scene-properties').hidden=panel!=='scene';$('#hotspot-properties').hidden=panel!=='hotspots'}
@@ -174,6 +175,7 @@ function renderAppearance(){
   const colors=['#40c995','#f1bc57','#b293f5','#f27785','#69b9f3','#a6b8f5','#ffffff'];
   $('#highlight-swatch-list').innerHTML=colors.map(color=>'<button data-highlight-color="'+color+'" style="--swatch:'+color+'" aria-label="Use '+color+'" aria-pressed="'+(resolved.color===color)+'"></button>').join('');
   $('#highlight-color').value=resolved.color;
+  $('#highlight-color-picker').value=resolved.color;
   $('#highlight-opacity').value=Math.round(resolved.opacity*100);
   $('#highlight-opacity').style.setProperty('--range-fill',Math.round(resolved.opacity/.8*100)+'%');
   $('#highlight-opacity-value').textContent=Math.round(resolved.opacity*100)+'%';
@@ -281,6 +283,9 @@ function renderInspector(){
   const r=current();$('#properties').hidden=!r;$('#panel-help').hidden=!!scene.regions.length;$('#clear-selection').hidden=!r;
   $('#hotspot-heading').textContent=r?(r.title||'Untitled hotspot'):'Hotspots';
   if(r){
+    $('#residence-fields').hidden=!['Residence','Shop'].includes(r.type);
+    $('#bedroom-field').hidden=r.type==='Shop';
+    window.YetbuiltStudioSales?.refresh();
     $('#point-count').textContent=r.points.length+' points';
     $('#edit-bends').setAttribute('aria-pressed',String(tool==='bend'));
     $('#region-radius').value=r.radius??5;

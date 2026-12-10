@@ -77,6 +77,45 @@ async fn preview_tour(app: tauri::AppHandle, id: Uuid, contents: String) -> Resu
         .map_err(|e| e.to_string())?;
     Ok(())
 }
+fn sales_demo_url(value: &str) -> Result<tauri::Url, String> {
+    let url = tauri::Url::parse(value).map_err(|_| "Invalid website URL")?;
+    let local = matches!(url.host_str(), Some("localhost" | "127.0.0.1" | "[::1]"));
+    if !url.username().is_empty()
+        || url.password().is_some()
+        || !(url.scheme() == "https" || url.scheme() == "http" && local)
+    {
+        return Err("Use HTTPS or HTTP on localhost".into());
+    }
+    Ok(url)
+}
+#[tauri::command]
+fn open_sales_demo(url: String) -> Result<(), String> {
+    let url = sales_demo_url(&url)?;
+    std::process::Command::new("explorer.exe")
+        .arg(url.as_str())
+        .spawn()
+        .map_err(|e| e.to_string())?;
+    Ok(())
+}
+#[cfg(test)]
+mod sales_tests {
+    use super::sales_demo_url;
+    #[test]
+    fn validates_external_demo_links() {
+        assert!(
+            sales_demo_url("https://yuminoona.github.io/Yetbuilt/crm.html#import=demo").is_ok()
+        );
+        assert!(sales_demo_url("http://127.0.0.1:8475/crm.html").is_ok());
+        for value in [
+            "javascript:alert(1)",
+            "file:///C:/Windows",
+            "http://example.com",
+            "https://user:password@example.com",
+        ] {
+            assert!(sales_demo_url(value).is_err());
+        }
+    }
+}
 #[tauri::command]
 fn editor_ready(ready: State<'_, AtomicBool>) {
     ready.store(true, Ordering::Release);
@@ -112,6 +151,7 @@ fn main() {
             remove_project,
             export_file,
             preview_tour,
+            open_sales_demo,
             editor_ready,
             finish_close
         ])

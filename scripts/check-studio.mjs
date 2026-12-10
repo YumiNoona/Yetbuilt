@@ -6,7 +6,7 @@ const read=name=>readFileSync(new URL('../studio/ui/'+name,import.meta.url),'utf
 const dom=read('index.html');
 const ids=[...dom.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'Duplicate editor control');
-for(const match of read('editor.js').matchAll(/\$\('#([\w-]+)'\)/g)){
+for(const match of (read('editor.js')+'\n'+read('sales-demo.js')).matchAll(/\$\('#([\w-]+)'\)/g)){
   assert(ids.includes(match[1]),'Missing editor control '+match[1]);
 }
 const context=vm.createContext({window:{}});
