@@ -70,7 +70,7 @@
     // Restore keyboard focus when live inventory refreshes replace a row.
     const area=$('#workspace'),focused=document.activeElement;
     const focusKey=area.contains(focused)&&Object.entries(focused.dataset).find(([key])=>
-      ['floor','edit','statusFilter','stageFilter','lead','tab','showStatus'].includes(key)
+      ['floor','allFloors','edit','statusFilter','stageFilter','lead','tab','showStatus'].includes(key)
     );
     if(tab==='dashboard')renderDashboard();
     else if(tab==='inventory')renderInventory();
@@ -107,8 +107,8 @@
       recentActivity(activities().slice(0,6))+'</section><section class="dashboard-card"><header><h2>Availability</h2></header>'+availability+'</section></div></div>';
   }
   function renderInventory(){
-    const sidebarBefore=$('.floor-sidebar');
-    const scroll=sidebarBefore&&[sidebarBefore.scrollLeft,sidebarBefore.scrollTop];
+    const previousRail=$('.floor-options');
+    const scroll=previousRail&&[previousRail.scrollLeft,previousRail.scrollTop];
     const rows=Object.values(data.inventory);
     const levels=rows.filter(row=>!row.unit).sort((a,b)=>b.floor-a.floor);
     const current=data.inventory[model.floorId(floor)];
@@ -119,40 +119,36 @@
     const filters=[['','All'],...statuses.map(([status,value])=>[status,value.label])].map(([status,label])=>
       '<button type="button" data-status-filter="'+status+'" aria-pressed="'+(statusFilter===status)+'">'+label+'</button>'
     ).join('');
-    const floors=levels.map(row=>{
-      const appearance=model.appearance(row,data.palette);
-      return '<button type="button" class="floor-button" data-floor="'+row.floor+'" aria-pressed="'+(!allFloors&&row.floor===floor)+'">'+
-        '<span>'+escape(row.title)+'</span><small><span class="status-dot" style="--status:'+appearance.color+'"></span>'+
-        escape(appearance.label.replace(' availability',''))+'</small></button>';
-    }).join('');
+    const floors=levels.map(row=>
+      '<button type="button" class="floor-button" data-floor="'+row.floor+'" aria-pressed="'+(!allFloors&&row.floor===floor)+'">'+
+      escape(row.title)+'</button>'
+    ).join('');
     const heading=query?'Search results':allFloors?'All floors':current.title;
     const count=units.length+' '+(units.length===1?'space':'spaces');
-    const countLabel=count+(query?' found':statusFilter?' shown':'');
     const spaces=units.map(row=>
-      '<button type="button" class="space-card" data-edit="'+row.id+'" style="--status:'+model.appearance(row,data.palette).color+'">'+
-        '<span class="space-mark" aria-hidden="true">'+row.id+'</span><span><strong>'+escape(row.title)+'</strong>'+
-        '<span class="space-meta">'+(row.bhk?row.bhk+' BHK · ':'')+number(row.carpet)+' ft²</span>'+badge(row)+'</span></button>'
+      '<button type="button" class="space-card" data-edit="'+escape(row.id)+'"><span><strong>'+escape(row.title)+'</strong>'+
+        '<span class="space-meta">'+(row.bhk?row.bhk+' BHK · ':'')+number(row.carpet)+' ft²</span></span>'+badge(row)+'</button>'
     ).join('');
     $('#workspace').innerHTML=
-      '<div class="inventory-layout"><aside class="floor-sidebar" aria-label="Aurora floors">'+
-        '<p class="sidebar-label">Floors <span>'+levels.length+'</span></p>'+
-        '<button type="button" class="floor-button" data-all-floors aria-pressed="'+allFloors+'">All floors</button>'+floors+'</aside>'+
-        '<div class="inventory-content"><div class="inventory-heading"><div><h2>'+escape(heading)+'</h2>'+
-        '<div class="heading-details"><span>'+countLabel+'</span>'+(!query&&!allFloors?badge(current):'')+'</div></div>'+
+      '<div class="inventory-layout"><nav class="floor-sidebar" aria-label="Aurora floors">'+
+        '<button type="button" class="floor-button" data-all-floors aria-pressed="'+allFloors+'">All floors</button>'+
+        '<div class="floor-options">'+floors+'</div></nav>'+
+        '<section class="inventory-content" aria-labelledby="inventory-title"><div class="inventory-heading"><div><h2 id="inventory-title">'+escape(heading)+'</h2>'+
+        '<p>'+count+'</p></div>'+
         (!query&&!allFloors?'<button class="button" data-edit="'+current.id+'">Edit entire floor</button>':'')+'</div>'+
-        '<div class="filter-chips" role="group" aria-label="Filter availability">'+filters+'</div>'+
+        '<div class="filter-chips inventory-filters" role="group" aria-label="Filter availability">'+filters+'</div>'+
         (spaces?'<div class="space-grid">'+spaces+'</div>':
           '<div class="empty"><p>No spaces match this view.</p><button class="button" data-clear-inventory>Clear filters</button></div>')+
-      '</div></div>';
-    const sidebar=$('.floor-sidebar');
-    const selected=sidebar.querySelector('[aria-pressed=true]');
+      '</section></div>';
+    const rail=$('.floor-options');
+    const selected=rail.querySelector('[aria-pressed=true]');
     if(scroll){
-      sidebar.scrollLeft=scroll[0];
-      sidebar.scrollTop=scroll[1];
+      rail.scrollLeft=scroll[0];
+      rail.scrollTop=scroll[1];
     }else if(selected){
-      const panel=sidebar.getBoundingClientRect(),item=selected.getBoundingClientRect();
-      sidebar.scrollLeft+=(item.left+item.width/2)-(panel.left+panel.width/2);
-      sidebar.scrollTop+=(item.top+item.height/2)-(panel.top+panel.height/2);
+      const panel=rail.getBoundingClientRect(),item=selected.getBoundingClientRect();
+      rail.scrollLeft+=(item.left+item.width/2)-(panel.left+panel.width/2);
+      rail.scrollTop+=(item.top+item.height/2)-(panel.top+panel.height/2);
     }
   }
   function renderLeads(){

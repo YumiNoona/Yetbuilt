@@ -35,7 +35,6 @@
       badge(button.querySelector('.home-name')||button,row);
       if(row)button.setAttribute('aria-label','Select '+row.title+' · '+appearance(row).label);
     }
-    let holder=inspector.querySelector('#sales-selected-status');if(!holder){holder=document.createElement('div');holder.id='sales-selected-status';const before=inspector.querySelector('#floor-preview,.home-list-label,.res-config');if(before)before.before(holder);else inspector.append(holder)}badge(holder,record);
     for(const button of inspector.querySelectorAll('[data-pick-scene-floor]')){
       const floor=Number(button.dataset.pickSceneFloor);
       const row=data.inventory[model.floorId(floor)];
@@ -57,6 +56,13 @@
       label.textContent=a.label;if(resized)markFloor();
     }
     if(state.view==='unit'){
+      let holder=inspector.querySelector('#sales-selected-status');
+      if(!holder){
+        holder=document.createElement('div');
+        holder.id='sales-selected-status';
+        inspector.querySelector('.res-config')?.before(holder);
+      }
+      badge(holder,record);
       let contact=inspector.querySelector('[data-pilot-contact]');
       if(!contact){
         contact=document.createElement('button');
