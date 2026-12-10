@@ -24,14 +24,17 @@ export class AuroraWorkspace extends DurableObject {
         const pair=new WebSocketPair(),[client,server]=Object.values(pair);this.ctx.acceptWebSocket(server,[ip]);server.send(JSON.stringify({revision:this.data.revision}));return new Response(null,{status:101,webSocket:client});
       }
       const bearer=request.headers.get('Authorization')?.replace(/^Bearer /,'');
-      const identity=await verify(bearer,this.env.SESSION_SECRET);
+      const claims=await verify(bearer,this.env.SESSION_SECRET);
+      const identity=claims?.role==='staff'&&claims.auth!=='password'?null:claims;
       if(path==='/snapshot'&&request.method==='GET')return json(visibleData(this.data,identity));
       if(path==='/sales/snapshot'&&request.method==='GET'){if(identity?.role!=='staff')return json({error:'Sign in to the sales workspace.'},401);return json(visibleData(this.data,identity));}
       if(request.method!=='POST')return json({error:'Route not found.'},404);
       if(Number(request.headers.get('Content-Length'))>200000)return json({error:'Request too large.'},413);
       const text=await request.text();if(new TextEncoder().encode(text).length>200000)return json({error:'Request too large.'},413);let args;try{args=JSON.parse(text)}catch{return json({error:'Invalid request.'},400)}
       if(path==='/sales/login'){
-        this.rate('login:'+ip,8,600);const staff=await authenticate(args.accessKey,this.env.SALES_ACCESS_KEYS);if(!staff)return json({error:'Access key not recognised.'},401);
+        this.rate('login:'+ip,8,600);
+        const staff=await authenticate(args?.id,args?.password,this.env.SALES_ACCOUNTS);
+        if(!staff)return json({error:'Incorrect ID or password.'},401);
         return json({token:await issue(staff,this.env.SESSION_SECRET),staff:{id:staff.sub,name:staff.name}});
       }
       const command=path.split('/').pop();

@@ -8,9 +8,29 @@ export async function verify(value,secret){
   if(!value)return null;
   try{const [payload,signature,extra]=value.split('.');if(!payload||!signature||extra)return null;if(!await crypto.subtle.verify('HMAC',await key(secret),decode(signature),encoder.encode(payload)))return null;const claims=JSON.parse(new TextDecoder().decode(decode(payload)));if(claims.aud!=='yetbuilt-aurora'||claims.exp<=Date.now()/1000||!['staff','visitor'].includes(claims.role)||typeof claims.sub!=='string')return null;return claims}catch{return null}
 }
-export async function authenticate(accessKey,accounts){
-  if(typeof accessKey!=='string'||accessKey.length<32||accessKey.length>200)return null;
-  const hash=await digest(accessKey);
-  for(const person of JSON.parse(accounts||'[]')){if(typeof person.hash!=='string'||person.hash.length!==64)continue;let different=0;for(let n=0;n<64;n++)different|=person.hash.charCodeAt(n)^hash.charCodeAt(n);if(!different)return {sub:person.id,role:'staff',name:person.name}}
-  return null;
+export const passwordIterations=100000;
+export const normalizeId=id=>typeof id==='string'&&id.length<=80?id.trim().toLowerCase():'';
+
+async function passwordHash(password,salt){
+  const key=await crypto.subtle.importKey('raw',encoder.encode(password),'PBKDF2',false,['deriveBits']);
+  const bits=await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',salt,iterations:passwordIterations},key,256);
+  return new Uint8Array(bits);
+}
+
+export async function passwordAccount(id,password){
+  const username=normalizeId(id);
+  if(!username||typeof password!=='string'||password.length<10||password.length>256)throw Error('Set CRM_ID and a CRM_PASSWORD of 10 to 256 characters.');
+  const salt=crypto.getRandomValues(new Uint8Array(16));
+  return {id:username,name:id.trim(),salt:encode(salt),hash:encode(await passwordHash(password,salt))};
+}
+
+export async function authenticate(id,password,accounts){
+  const username=normalizeId(id);
+  if(!username||typeof password!=='string'||!password||password.length>256)return null;
+  const people=JSON.parse(accounts||'[]');
+  const person=people.find(entry=>entry.id===username);
+  const salt=person?decode(person.salt):new Uint8Array(16);
+  const actual=await passwordHash(password,salt);
+  if(!person||!crypto.subtle.timingSafeEqual(actual,decode(person.hash)))return null;
+  return {sub:person.id,role:'staff',name:person.name,auth:'password'};
 }

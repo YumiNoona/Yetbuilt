@@ -159,7 +159,7 @@
       leads.length+' '+(leads.length===1?'lead':'leads')+'</p></div></div>'+
       '<div class="filter-chips" role="group" aria-label="Filter lead stage">'+filters+'</div>'+
       (rows?'<table class="leads-table"><thead><tr><th>Visitor</th><th>Stage</th><th>Favourites</th><th>Viewed spaces</th><th>Assigned to</th><th>Last active</th><th></th></tr></thead><tbody>'+rows+'</tbody></table>':
-        '<p class="empty">'+(query||stageFilter?'No leads match this view.':'Visitors who share their details will appear here.')+'</p>')+'</div>';
+        '<p class="empty">'+(query||stageFilter?'No leads match this view.':'No leads yet.')+'</p>')+'</div>';
   }
   function activityText(event){
     const person=data.leads[event.lead_id],item=data.inventory[event.item_id];
@@ -168,11 +168,11 @@
   }
   function renderActivity(){
     const events=[...data.events,...data.audit].sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at)).filter(e=>matches(JSON.stringify(activityText(e))));
-    $('#workspace').innerHTML='<div class="full-content"><div class="inventory-heading"><div><h2>Recent activity</h2></div></div><div class="activity-list">'+(events.length?events.slice(0,150).map(e=>{const text=activityText(e);return '<div class="activity-item"><span class="activity-icon" aria-hidden="true">'+icon(e.kind.startsWith('favorite')?'bookmark':e.kind.endsWith('_view')?'activity':'check')+'</span><div><strong>'+escape(text.title)+'</strong><p>'+escape(text.detail)+'</p></div><time datetime="'+e.created_at+'">'+date(e.created_at)+'</time></div>'}).join(''):'<p class="empty">'+(query?'No activity matches this search.':'Visitor and inventory activity will appear here.')+'</p>')+'</div></div>';
+    $('#workspace').innerHTML='<div class="full-content"><div class="inventory-heading"><div><h2>Recent activity</h2></div></div><div class="activity-list">'+(events.length?events.slice(0,150).map(e=>{const text=activityText(e);return '<div class="activity-item"><span class="activity-icon" aria-hidden="true">'+icon(e.kind.startsWith('favorite')?'bookmark':e.kind.endsWith('_view')?'activity':'check')+'</span><div><strong>'+escape(text.title)+'</strong><p>'+escape(text.detail)+'</p></div><time datetime="'+e.created_at+'">'+date(e.created_at)+'</time></div>'}).join(''):'<p class="empty">'+(query?'No activity matches this search.':'No activity yet.')+'</p>')+'</div></div>';
   }
   function openEditor(mode,id){
     editor={mode,id,row:mode==='inventory'?structuredClone(data.inventory[id]):mode==='lead'?structuredClone(data.leads[id]):null};
-    error('#editor-error',null);$('#editor-context').textContent=mode==='inventory'?'AURORA INVENTORY':mode==='lead'?'VISITOR DETAILS':'AURORA APPEARANCE';
+    error('#editor-error',null);
     $('#editor-title').textContent=editor.row?.title||editor.row?.name||'Highlight colours';
     const body=$('#editor-body');
     if(mode==='inventory'){
@@ -189,7 +189,7 @@
       }).join('');
       body.innerHTML=
         '<section><h3>Availability</h3><div class="status-choices" role="group" aria-label="Availability">'+choices+'</div>'+
-        (row.unit?'':'<p class="fine-print">Changes apply to every space on this floor.</p>')+'</section>'+
+        '</section>'+
         '<details class="appearance-details"><summary><span>'+icon('palette')+'Highlight appearance</span>'+icon('down')+'</summary>'+
         '<div class="appearance-controls"><label class="preset-check"><input id="use-preset" type="checkbox" '+(!row.highlight_color?'checked':'')+'>Use availability colour</label>'+
         '<div class="color-row"><input id="edit-color-picker" type="color" value="'+appearance.color+'" aria-label="Pick highlight colour">'+
@@ -200,8 +200,8 @@
         '<div id="colour-preview" class="preview-highlight" style="--status:'+appearance.color+';--preview-opacity:'+appearance.opacity+'">'+escape(appearance.label)+' · '+escape(row.title)+'</div></div></details>';
     }else if(mode==='lead'){
       const lead=editor.row,events=data.events.filter(e=>e.lead_id===id),viewed=[...new Set(events.filter(e=>e.kind.endsWith('_view')).map(e=>e.item_id))];editor.stage=lead.stage;
-      body.innerHTML='<section><div class="lead-contact"><a href="mailto:'+escape(lead.email)+'">'+escape(lead.email)+'</a><a href="tel:'+escape(lead.phone.replace(/[^+0-9]/g,''))+'">'+escape(lead.phone)+'</a></div><p class="fine-print">'+(lead.sample?'Fictional showcase contact':'Shared with Aurora sales')+' · Added '+date(lead.created_at)+'</p></section><section><h3>Follow-up stage</h3><div class="status-choices">'+Object.entries(stages).map(([s,label])=>'<button type="button" data-lead-stage="'+s+'" aria-pressed="'+(lead.stage===s)+'" style="--status:#b7c8ff">'+label+'</button>').join('')+'</div><label style="margin-top:20px">Assigned salesperson<input id="lead-assignee" maxlength="80" value="'+escape(lead.assigned_to)+'" placeholder="e.g. Priya Kapoor"></label><label>Notes<textarea id="lead-notes" maxlength="4000" placeholder="Next steps, preferences or a site visit…">'+escape(lead.notes)+'</textarea></label></section><section><h3>Favourites · '+lead.favorites.length+'</h3><div class="interest-list">'+(lead.favorites.length?lead.favorites.map(key=>'<button type="button" data-interest="'+key+'">'+escape(key)+' · '+escape(model.statuses[data.inventory[key]?.status||'available'].label)+'</button>').join(''):'<span class="fine-print">No saved residences yet.</span>')+'</div></section><section><h3>Viewed spaces · '+viewed.length+'</h3><div class="interest-list">'+(viewed.length?viewed.map(key=>'<button type="button" data-interest="'+key+'">'+escape(data.inventory[key]?.title||key)+'</button>').join(''):'<span class="fine-print">Browsing activity appears after contact sharing.</span>')+'</div></section><section><h3>Recent activity</h3>'+events.slice(0,12).map(e=>'<div class="activity-item"><div><strong>'+escape(activityText(e).title.split(' · ').slice(1).join(' · '))+'</strong><p>'+escape(activityText(e).detail)+' · '+date(e.created_at)+'</p></div></div>').join('')+'</section>';
-    }else body.innerHTML='<p class="fine-print">These preset colours update Aurora for everyone. Spaces with a custom colour keep their override.</p>'+Object.entries(model.statuses).map(([s,v])=>'<div class="palette-row"><span>'+v.label+'</span><label><input type="color" data-palette="'+s+'" value="'+data.palette[s]+'" aria-label="'+v.label+' colour"></label></div>').join('');
+      body.innerHTML='<section><div class="lead-contact"><a href="mailto:'+escape(lead.email)+'">'+escape(lead.email)+'</a><a href="tel:'+escape(lead.phone.replace(/[^+0-9]/g,''))+'">'+escape(lead.phone)+'</a></div></section><section><h3>Follow-up stage</h3><div class="status-choices">'+Object.entries(stages).map(([s,label])=>'<button type="button" data-lead-stage="'+s+'" aria-pressed="'+(lead.stage===s)+'" style="--status:#b7c8ff">'+label+'</button>').join('')+'</div><label style="margin-top:20px">Assigned salesperson<input id="lead-assignee" maxlength="80" value="'+escape(lead.assigned_to)+'"></label><label>Notes<textarea id="lead-notes" maxlength="4000">'+escape(lead.notes)+'</textarea></label></section><section><h3>Favourites · '+lead.favorites.length+'</h3><div class="interest-list">'+(lead.favorites.length?lead.favorites.map(key=>'<button type="button" data-interest="'+key+'">'+escape(key)+' · '+escape(model.statuses[data.inventory[key]?.status||'available'].label)+'</button>').join(''):'')+'</div></section><section><h3>Viewed spaces · '+viewed.length+'</h3><div class="interest-list">'+(viewed.length?viewed.map(key=>'<button type="button" data-interest="'+key+'">'+escape(data.inventory[key]?.title||key)+'</button>').join(''):'')+'</div></section><section><h3>Recent activity</h3>'+events.slice(0,12).map(e=>'<div class="activity-item"><div><strong>'+escape(activityText(e).title.split(' · ').slice(1).join(' · '))+'</strong><p>'+escape(activityText(e).detail)+' · '+date(e.created_at)+'</p></div></div>').join('')+'</section>';
+    }else body.innerHTML=Object.entries(model.statuses).map(([s,v])=>'<div class="palette-row"><span>'+v.label+'</span><label><input type="color" data-palette="'+s+'" value="'+data.palette[s]+'" aria-label="'+v.label+' colour"></label></div>').join('');
     $('#edit-dialog').showModal();
   }
   function previewColor(value){
@@ -251,16 +251,25 @@
     if(button.dataset.edit){openEditor('inventory',button.dataset.edit);return}
     if(button.dataset.stageFilter!==undefined){stageFilter=button.dataset.stageFilter;render();return}
     if(button.hasAttribute('data-close')){$('#edit-dialog').close();return}
-    if(button.dataset.status){editor.status=button.dataset.status;document.querySelectorAll('[data-status]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));if($('#use-preset').checked)previewColor(data.palette[editor.status]);$('#colour-preview').textContent=model.statuses[editor.status].label+' · '+editor.row.title;return}
-    if(button.dataset.color){$('#use-preset').checked=false;previewColor(button.dataset.color);return}
+    if(button.dataset.status){
+      editor.status=button.dataset.status;
+      document.querySelectorAll('[data-status]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));
+      const presetBox=$('#use-preset');
+      if(!editor.customColour)presetBox.checked=editor.status!==editor.row.status||!editor.row.highlight_color;
+      if(presetBox.checked)previewColor(data.palette[editor.status]);
+      else if(!editor.customColour)previewColor(editor.row.highlight_color);
+      $('#colour-preview').textContent=model.statuses[editor.status].label+' · '+editor.row.title;
+      return;
+    }
+    if(button.dataset.color){editor.customColour=true;$('#use-preset').checked=false;previewColor(button.dataset.color);return}
     if(button.dataset.leadStage){editor.stage=button.dataset.leadStage;document.querySelectorAll('[data-lead-stage]').forEach(b=>b.setAttribute('aria-pressed',String(b===button)));return}
     if(button.dataset.interest){const row=data.inventory[button.dataset.interest];if(row){$('#edit-dialog').close();floor=row.floor;tab='inventory';statusFilter='';clearSearch();render()}return}
   });
-  document.addEventListener('input',e=>{if(e.target.id==='edit-color-picker'||e.target.id==='edit-color'){$('#use-preset').checked=false;previewColor(e.target.value)}if(e.target.id==='edit-opacity'){
+  document.addEventListener('input',e=>{if(e.target.id==='edit-color-picker'||e.target.id==='edit-color'){editor.customColour=true;$('#use-preset').checked=false;previewColor(e.target.value)}if(e.target.id==='edit-opacity'){
       $('#opacity-label').textContent=e.target.value+'%';
       $('#colour-preview').style.setProperty('--preview-opacity',Number(e.target.value)/100);
     }});
-  document.addEventListener('change',e=>{if(e.target.id==='use-preset'&&e.target.checked)previewColor(data.palette[editor.status]||data.palette.available)});
+  document.addEventListener('change',e=>{if(e.target.id!=='use-preset')return;editor.customColour=true;if(e.target.checked)previewColor(data.palette[editor.status]||data.palette.available)});
   $('#crm-search').oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
   $('#palette-button').onclick=()=>{closeMenu();$('.workspace-menu summary').focus();if(data)openEditor('palette')};
   $('#logout-button').onclick=()=>{closeMenu();store.logout()};
@@ -277,9 +286,10 @@
     $('#sales-content').hidden=!person;
     if(person){
       $('#sales-person').textContent=person.name;
-      refresh();
+      syncState();
       return;
     }
+    $('.sync-badge').hidden=true;
     refreshSequence++;
     data=null;
     lastPaneKey='';
@@ -293,15 +303,33 @@
     pending=null;
   }
   window.addEventListener('yetbuilt:sales-auth',authChanged);
-  $('#login-form').onsubmit=async e=>{e.preventDefault();const button=e.submitter;button.disabled=true;error('#login-error',null);try{await store.login($('#sales-access-key').value);$('#sales-access-key').value='';checkImport()}catch(err){error('#login-error',err)}finally{button.disabled=false}};
+  const password=$('#sales-password'),passwordToggle=$('#password-toggle');
+  function showPassword(show){
+    password.type=show?'text':'password';
+    passwordToggle.setAttribute('aria-label',show?'Hide password':'Show password');
+    passwordToggle.innerHTML=icon(show?'eyeOff':'eye');
+  }
+  passwordToggle.onclick=()=>showPassword(password.type==='password');
+  $('#login-form').onsubmit=async e=>{
+    e.preventDefault();
+    const button=e.submitter;
+    button.disabled=true;
+    error('#login-error',null);
+    try{
+      await store.login($('#sales-id').value.trim(),password.value);
+      password.value='';showPassword(false);checkImport();
+    }catch(err){error('#login-error',err)}
+    finally{button.disabled=false}
+  };
   function syncState(){
-    const state=store.connection();
-    const label={live:'Live',connecting:'Connecting',reconnecting:'Reconnecting',unconfigured:'Setup required'}[state];
+    const state=store.connection(),signedIn=!!store.identity();
+    const label={connecting:'Connecting',reconnecting:'Reconnecting',unconfigured:'Service unavailable'}[state]||'';
     if($('#connection-label').textContent!==label)$('#connection-label').textContent=label;
     $('.sync-dot').dataset.state=state;
-    if(store.identity())refresh();
+    $('.sync-badge').hidden=!signedIn||!label;
+    if(signedIn)refresh();
   }
   store.subscribe(syncState);
   function checkImport(){if(location.hash.startsWith('#import=')){try{const source=location.hash.slice(8);if(source.length>100000)throw Error('The Studio preset is too large.');const payload=JSON.parse(decodeURIComponent(source));history.replaceState(null,'',location.pathname+location.search);previewImport(payload)}catch(e){toast(e.message)}}}
-  store.ready().then(syncState).catch(e=>{error('#login-error',e);$('#connection-label').textContent='Setup required'});
+  store.ready().then(syncState).catch(e=>error('#login-error',e));
 })();

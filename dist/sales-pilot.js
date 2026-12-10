@@ -3,32 +3,49 @@
   const model=YetbuiltSalesModel,store=YetbuiltLiveSales.create();
   const escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const enabled=()=>state.variant==='aurora'&&!window.YetbuiltReturn&&['tower','plan','unit'].includes(state.view);
-  let data,frame=0,trackTimer,lastView='',drag=null;
+  let data,soldByFloor=new Map(),frame=0,trackTimer,lastView='',drag=null;
   let visitor=stored('yetbuilt.aurora.visitor',{id:null,consented:false});
+  function appearance(record){
+    const value=model.appearance(record,data.palette);
+    const sold=record?.status==='mixed'&&!record.unit?soldByFloor.get(record.floor):0;
+    return sold?{...value,label:sold+' sold',color:data.palette.sold}:value;
+  }
   function badge(parent,record){
     if(!parent||!record)return;let tag=parent.querySelector(':scope > .sales-status');if(!tag){tag=document.createElement('span');tag.className='sales-status';parent.append(tag)}
-    const a=model.appearance(record,data.palette);tag.textContent=a.label;tag.style.setProperty('--sales-color',a.color);
+    const a=appearance(record);tag.textContent=a.label;tag.style.setProperty('--sales-color',a.color);
   }
   function paint(){
     frame=0;const on=enabled();stage.dataset.salesPilot=on?'aurora':'';
     if(!on){document.querySelector('#mobile-floor-tag')?.remove();stage.classList.remove('has-floor-scrubber');return}
     if(!data)return;
-    const record=data.inventory[state.view==='unit'?homeId():model.floorId(state.floor)];
-    for(const path of visual.querySelectorAll('.tower-hit')){const row=data.inventory[model.floorId(Number(path.dataset.floor))],a=model.appearance(row,data.palette);path.style.setProperty('--sales-highlight',a.color);path.style.setProperty('--sales-opacity',a.opacity);path.dataset.availability=row.status;path.setAttribute('aria-label','Open floor '+row.floor+' · '+a.label)}
+    const record=data.inventory[state.view==='tower'?model.floorId(state.floor):homeId()];
+    for(const path of visual.querySelectorAll('.tower-hit')){
+      const row=data.inventory[model.floorId(Number(path.dataset.floor))];
+      if(!row)continue;
+      const a=appearance(row);
+      path.style.setProperty('--sales-highlight',a.color);
+      path.style.setProperty('--sales-opacity',a.opacity);
+      path.dataset.availability=row.status;
+      path.setAttribute('aria-label','Open floor '+row.floor+' · '+a.label);
+    }
     for(const group of visual.querySelectorAll('.plan-apartment[data-unit]')){const row=data.inventory[model.unitId(state.floor,group.dataset.unit)];if(!row)continue;const a=model.appearance(row,data.palette);group.style.setProperty('--sales-highlight',a.color);group.style.setProperty('--sales-opacity',a.opacity);group.dataset.availability=row.status;group.setAttribute('aria-label',row.title+' · '+a.label)}
-    for(const button of inspector.querySelectorAll('.unit-option'))badge(button.querySelector('.home-name')||button,data.inventory[model.unitId(state.floor,button.dataset.selectUnit)]);
+    for(const button of inspector.querySelectorAll('.unit-option')){
+      const row=data.inventory[model.unitId(state.floor,button.dataset.selectUnit)];
+      badge(button.querySelector('.home-name')||button,row);
+      if(row)button.setAttribute('aria-label','Select '+row.title+' · '+appearance(row).label);
+    }
     let holder=inspector.querySelector('#sales-selected-status');if(!holder){holder=document.createElement('div');holder.id='sales-selected-status';const before=inspector.querySelector('#floor-preview,.home-list-label,.res-config');if(before)before.before(holder);else inspector.append(holder)}badge(holder,record);
     for(const button of inspector.querySelectorAll('[data-pick-scene-floor]')){
       const floor=Number(button.dataset.pickSceneFloor);
       const row=data.inventory[model.floorId(floor)];
       if(!row)continue;
-      const appearance=model.appearance(row,data.palette);
-      button.style.setProperty('--sales-color',appearance.color);
+      const status=appearance(row);
+      button.style.setProperty('--sales-color',status.color);
       button.dataset.availability=row.status;
-      button.setAttribute('aria-label','Select floor '+pad(floor)+' · '+appearance.label);
+      button.setAttribute('aria-label','Select floor '+pad(floor)+' · '+status.label);
     }
     const callout=visual.querySelector('#callout');if(callout){
-      const a=model.appearance(record,data.palette),rect=callout.querySelector('rect'),width=Math.ceil(82+a.label.length*6.2),resized=Number(rect.getAttribute('width'))!==width;
+      const a=appearance(record),rect=callout.querySelector('rect'),width=Math.ceil(82+a.label.length*6.2),resized=Number(rect.getAttribute('width'))!==width;
       rect.setAttribute('width',String(width));rect.setAttribute('stroke',a.color);rect.setAttribute('fill','#132b32');rect.setAttribute('fill-opacity','.97');rect.setAttribute('stroke-opacity','1');
       callout.style.setProperty('--sales-color',a.color);callout.parentNode.style.setProperty('--sales-color',a.color);callout.querySelector('text').setAttribute('x','24');
       let label=callout.querySelector('.sales-callout-status');if(!label){
@@ -53,7 +70,18 @@
     paintScrubber(record);track();
   }
   function refresh(){if(!frame)frame=requestAnimationFrame(paint)}
-  async function snapshot(){try{data=await store.snapshot();refresh()}catch(e){console.error('Aurora demo storage:',e.message)}}
+  async function snapshot(){
+    try{
+      const next=await store.snapshot();
+      if(data&&next.revision<data.revision)return;
+      data=next;
+      soldByFloor=new Map();
+      for(const row of Object.values(data.inventory)){
+        if(row.unit&&row.status==='sold')soldByFloor.set(row.floor,(soldByFloor.get(row.floor)||0)+1);
+      }
+      refresh();
+    }catch(e){console.error('Aurora live inventory:',e.message)}
+  }
   function track(){
     if(!visitor.consented||!data.leads[visitor.id])return;
     const kind=state.view==='unit'?'unit_view':'floor_view',item=kind==='unit_view'?homeId():model.floorId(state.floor),key=kind+':'+item;
@@ -76,7 +104,7 @@
       tag.addEventListener('keydown',e=>{const moves={ArrowUp:1,ArrowRight:1,ArrowDown:-1,ArrowLeft:-1};if(moves[e.key]){e.preventDefault();setFloor(Math.max(1,Math.min(20,state.floor+moves[e.key])))}else if(e.key==='Home'||e.key==='End'){e.preventDefault();setFloor(e.key==='Home'?1:20)}else if(e.key==='Enter'){e.preventDefault();window.YetbuiltCamera?.toFloor(state.floor)||route('plan',state.floor)}});
       tag.addEventListener('click',e=>{e.preventDefault();e.stopPropagation()});
     }
-    const callout=visual.querySelector('#callout').getBoundingClientRect(),rect=visual.getBoundingClientRect(),a=model.appearance(record,data.palette);
+    const callout=visual.querySelector('#callout').getBoundingClientRect(),rect=visual.getBoundingClientRect(),a=appearance(record);
     tag.querySelector('strong').textContent=pad(state.floor);tag.querySelector('.scrubber-availability').textContent=a.label;tag.setAttribute('aria-valuenow',String(state.floor));tag.setAttribute('aria-valuetext','Floor '+state.floor+' · '+a.label);tag.style.setProperty('--sales-color',a.color);
     tag.style.left=Math.max(8,Math.min(rect.width-tag.offsetWidth-8,callout.left-rect.left))+'px';tag.style.top=Math.max(8,Math.min(rect.height-54,callout.top-rect.top-5))+'px';
   }

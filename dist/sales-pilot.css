@@ -17,3 +17,17 @@
 .sales-contact-action{display:flex;align-items:center;justify-content:center;gap:8px;width:100%;min-height:42px;margin-top:16px;padding:9px 14px;border:1px solid #effff647;border-radius:24px;background:#effff611;color:#f4fff9;font-size:12px;transition:background .18s ease}
 .sales-contact-action:hover{background:#effff625}
 .sales-contact-action svg{width:16px;height:16px}
+
+.stage[data-sales-pilot=aurora] .plan-apartment[data-availability]:not([data-availability=available]) .plan-hit,
+.stage[data-sales-pilot=aurora] .plan-apartment[data-availability]:not([data-availability=available]) .plan-balcony-hit {
+  fill: var(--sales-highlight);
+  fill-opacity: clamp(.24, var(--sales-opacity, .2), .55);
+  stroke: color-mix(in srgb, var(--sales-highlight), #241824 37%);
+  stroke-width: 2;
+  stroke-linejoin: round;
+  vector-effect: non-scaling-stroke;
+}
+.stage[data-sales-pilot=aurora] .plan-apartment[data-availability]:not([data-availability=available]):is(:hover, :focus-visible, [aria-pressed=true]) :is(.plan-hit, .plan-balcony-hit) {
+  fill-opacity: clamp(.32, var(--sales-opacity, .2), .65);
+  stroke-width: 3;
+}
