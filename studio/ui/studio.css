@@ -34,17 +34,33 @@ button:focus-visible,summary:focus-visible,:is(input,textarea,select):focus-visi
 .header-actions,.scene-order,.scene-actions,.shape-row,.history-tools,#zoom-controls{display:flex;align-items:center;gap:6px}
 .header-actions{font-size:13px}.header-actions button,.header-actions summary{min-height:33px}.header-actions .primary{padding-inline:14px}.header-actions .primary .icon{width:15px;height:15px;fill:currentColor;stroke-width:1}
 .subtle,.header-actions summary,.round-add,.scene-actions button,.scene-order button,.shape-row button,.section-heading button,.link-scene{border:1px solid var(--line);background:var(--control);box-shadow:inset 0 1px 0 #ffffff0b}
-.header-actions details{position:relative}.header-actions summary{display:grid;place-items:center;border-radius:50%;width:34px;list-style:none}
+.header-actions details{position:relative}
+.header-actions summary{display:flex;align-items:center;gap:6px;padding:0 10px;border-radius:10px;list-style:none;white-space:nowrap}
+.header-actions summary::-webkit-details-marker{display:none}
+.header-actions summary .icon{width:14px;height:14px;transition:transform .18s ease}
+.header-actions details[open] summary{background:#becff526;border-color:#cfddff3a}
+.header-actions details[open] summary .icon{transform:rotate(180deg)}
 .header-actions details>div,#canvas-menu,dialog,#sketch-actions{background:linear-gradient(130deg,#41495feb,#222739f5);border:1px solid #b3c2ec40;border-radius:15px;box-shadow:var(--rim),0 14px 36px #05081254;backdrop-filter:blur(28px) saturate(1.25)}
-.header-actions details>div,#canvas-menu{padding:5px}.header-actions details>div{position:absolute;top:41px;right:0;width:216px}
+.header-actions details>div,#canvas-menu{padding:6px}
+.header-actions details>div{position:absolute;top:41px;right:0;width:min(238px,calc(100vw - 24px));max-height:calc(100dvh - 80px);overflow:auto}
+.project-actions hr{border:0;border-top:1px solid var(--line);margin:4px 7px}
+#file-menu[open] .project-actions,#canvas-menu:not([hidden]),.select-popup:not([hidden]){animation:studio-pop-in .16s cubic-bezier(.18,.75,.3,1) both}
+@keyframes studio-pop-in{from{opacity:0;transform:translateY(-4px) scale(.985)}to{opacity:1;transform:none}}
 .header-actions details button,#canvas-menu button{width:100%;justify-content:flex-start;text-align:left;font-size:13px;gap:10px}.header-actions details .icon,#canvas-menu .icon{color:var(--muted);width:16px;height:16px}
-.studio{height:calc(100dvh - 62px);position:relative;overflow:hidden}
+.studio{
+  height:calc(100dvh - 62px);position:relative;overflow:hidden;
+  --scenes-width:208px;--inspector-width:304px;
+  --scenes-dock:calc(var(--scenes-width) + 28px);--inspector-dock:calc(var(--inspector-width) + 28px);
+  --canvas-midpoint:calc(50% + (var(--scenes-dock) - var(--inspector-dock))/2);
+}
+.studio:is(.scenes-collapsed,.is-empty){--scenes-dock:16px}
+.studio:is(.inspector-collapsed,.is-empty){--inspector-dock:16px}
 .panel-switches{position:absolute;top:12px;left:12px;right:12px;display:flex;justify-content:space-between;pointer-events:none;z-index:7}
 .panel-switches button{pointer-events:auto;width:36px;height:36px;border:1px solid var(--line);background:linear-gradient(145deg,#66718d88,#282f46cf);backdrop-filter:blur(20px);box-shadow:inset 0 1px #e0e9ff18;border-radius:12px}
 .panel-switches button[aria-expanded=false]{background:#91a5e036;border-color:#b8cbff65}
-.scene-rail{position:absolute;top:56px;left:12px;width:208px;max-height:calc(100% - 70px);z-index:5}
-.studio-panel{position:absolute;top:56px;bottom:14px;right:12px;width:304px;z-index:5}
-.scene-rail,.studio-panel{transition:transform .18s ease,opacity .18s ease}
+.scene-rail{position:absolute;top:56px;left:12px;width:var(--scenes-width);max-height:calc(100% - 70px);z-index:5}
+.studio-panel{position:absolute;top:56px;bottom:14px;right:12px;width:var(--inspector-width);z-index:5}
+.scene-rail,.studio-panel{transition:transform .22s cubic-bezier(.22,.8,.25,1),opacity .16s ease}
 .scenes-collapsed .scene-rail{transform:translateX(calc(-100% - 20px));opacity:0;pointer-events:none}
 .inspector-collapsed .studio-panel{transform:translateX(calc(100% + 20px));opacity:0;pointer-events:none}
 .is-empty .panel-switches{display:none}
@@ -56,6 +72,9 @@ button:focus-visible,summary:focus-visible,:is(input,textarea,select):focus-visi
 #scene-count,#region-count,#gallery-count{font-size:10px;line-height:16px;font-weight:600;color:#d1d8ec;display:inline-block;min-width:16px;text-align:center;border-radius:6px;background:#adbfec1a}
 .round-add,.scene-order button:not(#set-start){width:28px;height:28px;padding:4px;border-radius:50%}
 .scene-list{min-height:0;overflow:auto;display:grid;align-content:start;gap:9px;padding:1px 9px 9px}
+.rail-search{padding:0 9px 10px}
+.rail-search input{width:100%;min-width:0;padding:8px 9px;border:1px solid var(--line);border-radius:9px;background:#141926aa;color:var(--text);font-size:12px}
+.scene-search-empty{color:var(--muted);padding:8px 5px}
 .scene-list,.inspector-page,#canvas-menu,dialog{scrollbar-width:thin;scrollbar-color:#8f9db44d transparent}
 .scene-card{display:block;min-width:0;width:100%;text-align:left;padding:5px;border:1px solid var(--line);border-radius:13px;background:#13182744}
 .scene-card.selected{background:linear-gradient(150deg,#b0c4ff28,#8b9ede14);border-color:#a7baff88;box-shadow:inset 0 1px #dbe5ff24}
@@ -100,6 +119,7 @@ button:focus-visible,summary:focus-visible,:is(input,textarea,select):focus-visi
 #sketch-actions .primary{color:#e8f6ff;background:linear-gradient(150deg,#3c6681,#2e536c);border-color:#8db6d05c;box-shadow:inset 0 1px #ffffff14}
 #sketch-actions button:enabled:hover{background-color:#7188b629}
 #sketch-actions :focus-visible{outline-color:#a8c9e8}
+.drawing-tools,#sketch-actions{left:var(--canvas-midpoint);transition:left .22s cubic-bezier(.22,.8,.25,1)}
 .inspector-tabs,.hotspot-section-tabs{
   position:relative;isolation:isolate;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
   align-items:stretch;gap:0;flex:none;padding:4px;border:1px solid #aec7e51b;
@@ -237,12 +257,12 @@ dialog form input{width:100%;padding:10px;border:1px solid #b9cfff38;border-radi
 dialog form>.primary{float:right}
 .scene-rail .rail-foot{flex:none;margin-top:0}
 @media(max-width:1180px){
-  .scene-rail{width:180px}.studio-panel{width:278px}
+  .studio{--scenes-width:180px;--inspector-width:278px}
   .inspector-page{padding:14px 12px}.tool-group button{width:36px;padding:7px}.history-tools button{padding:4px}
   .scene-actions button{padding:6px 5px}.section-heading{gap:4px}.section-heading h2{font-size:14px}.section-heading h2>.icon{display:none}
 }
 @media(max-width:950px){
-  .scene-rail{width:154px}.studio-panel{width:258px}.rail-heading{padding:0 9px}
+  .studio{--scenes-width:154px;--inspector-width:258px}.rail-heading{padding:0 9px}
   .studio-header{padding:0 12px}.drawing-tools{gap:2px;padding:4px}.tool-group button{width:34px;padding:6px}.history-tools{gap:0;padding-left:3px}
   .inspector-tabs{margin-inline:8px}.inspector-page{padding:12px 10px}.section-heading button,.scene-actions button{font-size:11px}
   #zoom-controls button{padding:4px 6px}#focus-canvas .button-label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
@@ -250,7 +270,10 @@ dialog form>.primary{float:right}
 @media(max-height:600px){.render-print{width:176px;margin-bottom:22px}.workspace-top{height:38px}}
 @media(prefers-reduced-transparency:reduce){.ambience{display:none}.scene-rail,.studio-panel,#canvas-menu,.header-actions details>div,dialog{background:#262b3d;backdrop-filter:none}.drawing-tools,#sketch-actions{background:#27384b;backdrop-filter:none}}
 
-@media(prefers-reduced-motion:reduce){.scene-rail,.studio-panel,.inspector-tabs::before,.hotspot-section-tabs::before,.inspector-tabs button,.hotspot-section-tabs button{transition:none}}
+@media(prefers-reduced-motion:reduce){
+  .scene-rail,.studio-panel,.drawing-tools,#sketch-actions,.inspector-tabs::before,.hotspot-section-tabs::before,.inspector-tabs button,.hotspot-section-tabs button,.header-actions summary .icon{transition:none}
+  #file-menu[open] .project-actions,#canvas-menu:not([hidden]),.select-popup:not([hidden]){animation:none}
+}
 
 #scene-fields>label{margin-bottom:19px}
 .inspector-cover{margin-bottom:22px;border:1px solid #bed1e61a;border-radius:13px}

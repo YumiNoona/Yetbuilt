@@ -1,12 +1,7 @@
 'use strict';
 (() => {
   const safe=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-  const trigger=document.createElement('button');
-  trigger.className='home-entry glass';
-  trigger.setAttribute('aria-label','Home');
-  trigger.title='Home · Residential overview';
-  trigger.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M3.5 10.5 12 3.5l8.5 7V20a1 1 0 0 1-1 1h-5.5v-6h-4v6H4.5a1 1 0 0 1-1-1z"/><path d="M8.5 10.5h1.5"/></svg>';
-  document.querySelector('.stage-header').prepend(trigger);
+  const trigger=document.querySelector('[data-tour-search]');
   let savedOnly=false;
   function results(){
     const query=document.querySelector('#space-search').value.trim().toLowerCase();
@@ -16,13 +11,15 @@
     document.querySelector('#discovery-count').textContent=matches.length+(matches.length===1?' view':' views');
   }
   function open(){
+    const menu=trigger.closest('#tour-menu');
+    if(tourPopoverOpen(menu))setTourPopover(menu,false);
     YetbuiltSpaces.cancelPending();savedOnly=false;
     showDialog('Find a space','<div class="discovery-search"><input id="space-search" type="search" placeholder="Search rooms, gardens, workspace…" aria-label="Search spaces" autocomplete="off"><button id="saved-filter" aria-pressed="false">Saved views</button></div><p id="discovery-count"></p><div id="discovery-results"></div>','discovery');
     document.querySelector('#space-search').oninput=results;
     document.querySelector('#saved-filter').onclick=e=>{savedOnly=!savedOnly;e.currentTarget.setAttribute('aria-pressed',String(savedOnly));results()};
     results();document.querySelector('#space-search').focus();
   }
-  trigger.onclick=()=>document.querySelector('[data-project="tower"]').click();
+  trigger.onclick=open;
   document.addEventListener('keydown',e=>{
     if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='k'){e.preventDefault();open()}
     if(e.key==='/'&&!e.target.closest('input,textarea,select')&&!modal.open){e.preventDefault();open()}

@@ -173,8 +173,6 @@ td { white-space: nowrap }
 @media(max-width:440px){.stage-header{justify-content:center}.studio-entry{top:65px;right:14px}.view-switch button{padding:8px 15px}.scene-map{top:20%;height:65%}}
 @font-face{font-family:Sora;src:url(assets/fonts/sora.woff2) format("woff2");font-weight:100 800;font-display:swap}
 :root{--font:Sora,Arial,sans-serif;--sans:Sora,Arial,sans-serif}
-.stage-header{opacity:0;transform:translateY(-18px);transition:opacity .35s,transform .35s;z-index:10}
-.stage-header.nav-visible,.stage-header:hover,.stage-header:has(:focus-visible){opacity:1;transform:none}
 .studio-entry{width:42px;height:42px;padding:0!important;display:grid;place-items:center;border-radius:50%;top:25px}
 .studio-entry svg{width:21px;height:21px}
 .scene-map{inset:0!important;width:100%!important;height:100%!important}
@@ -425,13 +423,20 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 .stage[data-light=golden] [data-floor-building=west] { transform:matrix(1.0175,-.01,0,1.011,-12.1,.9) }
 .stage[data-light=golden] [data-floor-building=east] { transform:matrix(1.03,-.01,0,1.005,-42.9,15) }
 .scene-floor-picker { position:relative }
-.scene-floor-options:not([hidden]) {
-  position:absolute; z-index:4; top:calc(100% + 5px); left:0; right:0;
-  display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px;
-  max-height:min(285px,44dvh); overflow:auto; overscroll-behavior:contain;
-  padding:9px; border:1px solid #daeee057; border-radius:16px;
-  background:#253e43; box-shadow:0 8px 24px #0c232a55;
+.scene-floor-options {
+  position:fixed; inset:auto; left:var(--floor-menu-x); top:var(--floor-menu-edge);
+  width:var(--floor-menu-width); max-height:var(--floor-menu-limit); margin:0;
+  grid-template-columns:repeat(4,minmax(0,1fr)); gap:6px; padding:10px;
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:none;
+  border:1px solid #caecdc4d; border-radius:18px; color:#f2fff8;
+  background:#183236f0; box-shadow:0 14px 34px #0c232a70;
+  backdrop-filter:blur(18px);
 }
+.scene-floor-options[data-placement=above] { top:auto; bottom:var(--floor-menu-edge) }
+.scene-floor-options:is(:popover-open,[data-tour-open]) { display:grid }
+.scene-floor-options .floor-key { min-height:42px; padding:6px 4px; border:0; border-radius:10px; font-variant-numeric:tabular-nums }
+.scene-floor-options .floor-key:focus-visible { outline-offset:-2px }
+.scene-floor-picker .floor-select svg { transition:transform .2s ease }
 .scene-floor-picker [aria-expanded=true] svg { transform:rotate(180deg) }
 .scene-floor-options .floor-key[aria-pressed=true] { background:#d9eee1; color:#1d3831 }
 
@@ -460,14 +465,13 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 .floor-preview svg{display:block;width:100%;height:100%;max-width:100%;filter:none;pointer-events:none}
 .floor-preview .plan-hit,.floor-preview .plan-balcony-hit{display:none}
 @media(max-aspect-ratio:6/5){.floor-preview{height:clamp(160px,28vh,230px)}}
-@media(hover:hover){.stage-header:not(.nav-visible):not(:has(:focus-visible)) .view-switch,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .home-entry,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .light-toggle{pointer-events:none}}
 
 /* Each daylight and golden-hour pair shares a calibrated facade map. */
 .tower-golden-photo{opacity:0;transition:opacity 1.15s cubic-bezier(.4,0,.18,1);pointer-events:none}
 .stage[data-light=golden] .tower-golden-photo{opacity:1}
 .scene-golden-photo{opacity:0;transition:opacity 1.15s cubic-bezier(.4,0,.18,1);pointer-events:none}
 .stage[data-light=golden] .scene-golden-photo{opacity:1}
-.stage.hero-changing .tower-map{animation:hero-change .62s cubic-bezier(.22,1,.36,1) both}
+.stage.hero-changing .tower-map{animation:hero-change .45s cubic-bezier(.22,1,.36,1) both}
 @keyframes hero-change{from{opacity:.42;transform:scale(1.018)}to{opacity:1;transform:scale(1)}}
 .variant-switch{display:inline-flex;gap:3px;margin-top:17px;padding:4px;border-radius:26px;pointer-events:auto;text-shadow:none}
 .variant-switch button{border:0;border-radius:20px;background:transparent;color:#f0f8f4;font:inherit;font-size:12px;line-height:1;min-height:40px;padding:9px 13px;cursor:pointer;white-space:nowrap}
@@ -501,17 +505,6 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 .room-strip button span{display:block;max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:11px}
 .room-strip button[aria-pressed=true]{background:transparent}
 
-/* Touch screens can reveal the hidden navigation from a small top handle. */
-.nav-handle{display:none}
-@media(hover:none){
-  .stage-header,.stage-header:hover{opacity:0;transform:translateY(-18px)}
-  .stage-header.nav-visible,.stage-header:has(:focus-visible){opacity:1;transform:none}
-  .stage-header:not(.nav-visible):not(:has(:focus-visible)) .view-switch,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .home-entry,.stage-header:not(.nav-visible):not(:has(:focus-visible)) .light-toggle{pointer-events:none}
-  .nav-handle{position:absolute;z-index:11;top:5px;left:50%;transform:translateX(-50%);width:52px;height:24px;display:grid;place-items:center;border-radius:0 0 16px 16px;color:#fff;transition:opacity .25s}
-  .nav-handle svg{width:15px;height:15px}
-  .stage:has(.stage-header.nav-visible) .nav-handle{opacity:0;pointer-events:none}
-}
-@media(max-width:650px){.stage-header .light-toggle{right:14px;top:66px}}
 @media(prefers-reduced-motion:reduce){.tower-golden-photo{transition:none}.stage.light-shifting .light-wash,.stage.light-shifting .light-toggle svg,.stage.hero-changing .tower-map{animation:none}}
 
 /* Balcony views stay still in the gallery; the separate control opens their camera. */
@@ -556,12 +549,12 @@ dialog[data-kind=amenities] .space-card span{left:17px;bottom:16px;font-size:cla
 .stage.camera-travel .console,.stage.camera-travel .project-title,.stage.camera-travel .stage-header,.stage.camera-travel .controls,.stage.camera-travel .light-toggle{opacity:0!important;pointer-events:none!important}
 .stage.camera-travel .tower-map,.stage.camera-travel .plan-stage{pointer-events:none}
 .stage.camera-travel #tower-world{transition:none}
-.stage.camera-arrive-plan .plan-stage{animation:camera-plan-arrive .62s cubic-bezier(.22,1,.36,1) both}
-.stage.camera-arrive-unit .photo{animation:camera-room-arrive .68s cubic-bezier(.22,1,.36,1) both}
-.stage.camera-arrive-plan .console,.stage.camera-arrive-plan .project-title,.stage.camera-arrive-unit .console,.stage.camera-arrive-unit .project-title{animation:camera-ui-arrive .55s ease-out both}
+.stage.camera-arrive-plan .plan-stage{animation:camera-plan-arrive .42s cubic-bezier(.22,1,.36,1) both}
+.stage.camera-arrive-unit .photo{animation:camera-room-arrive .44s cubic-bezier(.22,1,.36,1) both}
+.stage.camera-arrive-plan .console,.stage.camera-arrive-plan .project-title,.stage.camera-arrive-unit .console,.stage.camera-arrive-unit .project-title{animation:camera-ui-arrive .36s ease-out both}
 @keyframes camera-ui-arrive{from{opacity:0}to{opacity:1}}
-@keyframes camera-plan-arrive{from{opacity:0;transform:scale(.88);filter:blur(8px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
-@keyframes camera-room-arrive{from{opacity:0;transform:scale(1.1);filter:blur(6px)}to{opacity:1;transform:scale(1);filter:blur(0)}}
+@keyframes camera-plan-arrive{from{opacity:.4;transform:scale(.94)}to{opacity:1;transform:scale(1)}}
+@keyframes camera-room-arrive{from{opacity:.5;transform:scale(1.035)}to{opacity:1;transform:scale(1)}}
 @media(max-width:700px){.variant-switch{max-width:calc(100vw - 30px)}.variant-switch button{padding:8px 10px;font-size:11px}}
 @media(prefers-reduced-motion:reduce){.stage.camera-arrive-plan .plan-stage,.stage.camera-arrive-unit .photo{animation:none}}
 .tower-hit{vector-effect:non-scaling-stroke;outline:none;transition:fill .18s ease,stroke .18s ease,opacity .2s ease}
@@ -582,4 +575,52 @@ dialog[data-kind=gallery]{width:calc(100vw - 20px);max-width:none;height:calc(10
   .stage[data-view=unit] .console:not(.is-collapsed) .balcony-trigger{right:70px}
   .stage[data-view=unit] .console:not(.is-collapsed) .floor-heading-row{margin-right:94px}
   .balcony-camera{position:fixed;left:12px;right:12px;top:auto;bottom:12px;width:auto;max-height:min(72dvh,550px);margin:0;z-index:20}
+}
+
+/* A single, persistent entry point for tour navigation. */
+.stage-header {
+  --header-y: clamp(14px, 2.2vw, 24px);
+  justify-content:flex-start; z-index:10;
+  padding:var(--header-y) var(--gutter);
+  transition:opacity .2s ease;
+}
+.stage-header .light-toggle { top:var(--header-y) }
+.tour-menu-trigger {
+  display:inline-flex; align-items:center; gap:9px; min-height:46px;
+  padding:0 13px; border-radius:40px; pointer-events:auto;
+  background:#173237d9; color:#f2fff8; font-size:14px; font-weight:570;
+  transition:background .2s ease;
+}
+.tour-menu-trigger:hover,.tour-menu-trigger[aria-expanded=true] { background:#25484ce8 }
+.tour-menu-chevron svg { width:15px; height:15px; transition:transform .2s ease }
+.tour-menu-trigger[aria-expanded=true] .tour-menu-chevron svg { transform:rotate(180deg) }
+.tour-menu {
+  position:fixed; inset:auto; left:var(--menu-left); top:var(--menu-top);
+  width:min(230px,calc(100vw - 2 * var(--gutter))); max-height:calc(100dvh - var(--menu-top) - 12px);
+  margin:0; padding:6px; overflow:auto; border-radius:18px; color:#effcf6; pointer-events:auto;
+  background:linear-gradient(145deg,#29484deb,#162f33f5);
+}
+.tour-menu:is(:popover-open,[data-tour-open]) { display:grid; gap:3px }
+.fallback-popovers [popover]:not([data-tour-open]) { display:none }
+.fallback-popovers .scene-floor-options { position:static; margin-top:8px; width:100%; max-height:210px }
+.tour-menu button {
+  display:flex; align-items:center; gap:10px; min-height:44px; padding:0 10px;
+  border-radius:11px; text-align:left; font-size:14px;
+  transition:background .18s ease, color .18s ease;
+}
+.tour-menu button[aria-pressed=true] { color:#f6fff8; background:#d5f5e72b }
+.tour-menu button:hover,.tour-menu button:focus-visible { background:#d5f5e73d }
+.tour-menu button:focus-visible { outline-offset:-3px }
+.tour-menu button[data-tour-search] { margin-top:3px; box-shadow:0 -1px #e4fff32a }
+:is(.tour-menu,.scene-floor-options):is(:popover-open,[data-tour-open]) { animation:tour-menu-in .2s cubic-bezier(.2,.8,.2,1) both }
+.scene-floor-options[data-placement=above]:is(:popover-open,[data-tour-open]) { --menu-motion-y:5px }
+@keyframes tour-menu-in {
+  from { opacity:0; transform:translateY(var(--menu-motion-y,-5px)) scale(.98) }
+  to { opacity:1; transform:none }
+}
+#boot { transition:opacity .27s ease-out,visibility .27s }
+#boot.ready { pointer-events:none }
+@media(max-width:650px) {
+  .stage-header { padding-inline:14px }
+  .stage-header .light-toggle { right:14px }
 }

@@ -107,7 +107,8 @@
     const sequence=++loadSequence;
     const [view,id,sceneId]=location.hash.slice(1).split('/');
     if(view!=='custom'){customStack=[];customTravel=false}
-    document.querySelectorAll('[data-project]').forEach(b=>b.setAttribute('aria-pressed',b.dataset.project===view));
+    const category=['district','community','custom'].includes(view)?view:'tower';
+    document.querySelectorAll('[data-project]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.project===category)));
     if(view==='district'||view==='community'){
       await floorsReady;if(sequence!==loadSequence)return;
       drawScene({key:view,title:view==='district'?'Exchange House':'The Grove',subtitle:view==='district'?'Commercial spaces':'Two wings, one community',image:assetPath(view+'-day.webp')+'?v=2',golden:assetPath(view+'-golden.webp')+'?v=2',width:1672,height:941,regions:view==='district'?district:community});
@@ -271,32 +272,45 @@
     // Present details without entering the building camera.
     activate(r,false);
   }
-  function setPickerOpen(toggle,open){
-    toggle.closest('.scene-floor-picker').querySelector('#scene-floor-options').hidden=!open;
-    toggle.setAttribute('aria-expanded',String(open));
+  function positionFloorPicker(options,toggle){
+    const anchor=toggle.getBoundingClientRect();
+    const margin=12,gap=8;
+    const width=Math.min(304,innerWidth-2*margin);
+    const below=innerHeight-anchor.bottom-gap-margin;
+    const above=anchor.top-gap-margin;
+    const desired=24+Math.ceil(options.childElementCount/4)*48;
+    const openUp=below<desired&&above>below;
+    options.dataset.placement=openUp?'above':'below';
+    options.style.setProperty('--floor-menu-x',Math.max(margin,Math.min(anchor.left,innerWidth-width-margin))+'px');
+    options.style.setProperty('--floor-menu-width',width+'px');
+    options.style.setProperty('--floor-menu-limit',Math.min(desired,Math.max(60,openUp?above:below))+'px');
+    options.style.setProperty('--floor-menu-edge',(openUp?innerHeight-anchor.top+gap:anchor.bottom+gap)+'px');
   }
-  inspector.addEventListener('focusout',e=>{
-    const picker=e.target.closest('.scene-floor-picker');
-    if(picker && !picker.contains(e.relatedTarget))setPickerOpen(picker.querySelector('[data-toggle-scene-floors]'),false);
-  });
+  inspector.addEventListener('beforetoggle',e=>{
+    const options=e.target;
+    if(options.id!=='scene-floor-options')return;
+    const toggle=options.closest('.scene-floor-picker').querySelector('[data-toggle-scene-floors]');
+    const open=e.newState==='open';
+    if(open)positionFloorPicker(options,toggle);
+    toggle.setAttribute('aria-expanded',String(open));
+  },true);
+  inspector.addEventListener('toggle',e=>{
+    if(e.target.id==='scene-floor-options'&&e.newState==='open')e.target.querySelector('[aria-pressed="true"]')?.focus();
+  },true);
+  const repositionPicker=()=>{
+    const options=inspector.querySelector('.scene-floor-options'+openPopoverSelector);
+    if(options)positionFloorPicker(options,inspector.querySelector('[data-toggle-scene-floors]'));
+  };
+  window.addEventListener('resize',repositionPicker);
+  document.addEventListener('scroll',repositionPicker,{passive:true});
   document.addEventListener('click',e=>{
-    const picker=e.target.closest('.scene-floor-picker');
-    const toggle=inspector.querySelector('[data-toggle-scene-floors]');
-    if(toggle){
-      if(e.target.closest('[data-toggle-scene-floors]')){
-        setPickerOpen(toggle,toggle.getAttribute('aria-expanded')==='false');
-        return;
-      }
-      const choice=e.target.closest('[data-pick-scene-floor]');
-      if(choice||!picker){
-        setPickerOpen(toggle,false);
-        if(choice){
-          const level=Number(choice.dataset.pickSceneFloor);
-          if(state.view==='scene')selectSceneFloor(level);else setFloor(level);
-          inspector.querySelector('[data-toggle-scene-floors]')?.focus({preventScroll:true});
-          return;
-        }
-      }
+    const choice=e.target.closest('[data-pick-scene-floor]');
+    if(choice){
+      setTourPopover(choice.closest('.scene-floor-options'),false);
+      const level=Number(choice.dataset.pickSceneFloor);
+      if(state.view==='scene')selectSceneFloor(level);else setFloor(level);
+      inspector.querySelector('[data-toggle-scene-floors]')?.focus({preventScroll:true});
+      return;
     }
     if(e.target.closest('[data-return-scene]')){const context=window.YetbuiltReturn;if(context){state.variant=context.previousVariant||state.variant;pendingReturn=context;window.YetbuiltReturn=null;location.hash=context.key}return}
     const floor=e.target.closest('[data-scene-floor]');
@@ -313,11 +327,15 @@
     if(e.target.closest('[data-enter-building]')&&selected){activate(selected);return}
   });
   document.addEventListener('keydown',e=>{
-    const picker=e.target.closest('.scene-floor-picker');
-    if(e.key==='Escape' && picker && !picker.querySelector('#scene-floor-options').hidden){
+    const moves={ArrowLeft:-1,ArrowRight:1,ArrowUp:-4,ArrowDown:4};
+    const options=e.target.closest('.scene-floor-options'+openPopoverSelector);
+    if(options&&(e.key in moves||e.key==='Home'||e.key==='End')){
       e.preventDefault();
-      const toggle=picker.querySelector('[data-toggle-scene-floors]');
-      setPickerOpen(toggle,false);toggle.focus({preventScroll:true});return;
+      const choices=Array.from(options.querySelectorAll('[data-pick-scene-floor]'));
+      const index=choices.indexOf(e.target);
+      const next=e.key==='Home'?0:e.key==='End'?choices.length-1:index+moves[e.key];
+      choices[Math.max(0,Math.min(choices.length-1,next))]?.focus();
+      return;
     }
     if(e.target.matches('.scene-floor-hit')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.dispatchEvent(new MouseEvent('click',{bubbles:true}))}
   });
@@ -326,8 +344,18 @@
     return key?'<div class="space-deck">'+YetbuiltSpaces.card(key,key==='groveHome'?r.title:key==='office'?'Workspace & terrace':undefined)+'</div>':'';
   }
   window.addEventListener('hashchange',sync);
-  sync();
+  const initial=sync();
   const boot=document.querySelector('#boot');
-  const hero=new Image();hero.src=heroImage(state.variant,'day');
-  Promise.allSettled([document.fonts.ready,hero.decode()]).then(()=>setTimeout(()=>{boot.classList.add('ready');setTimeout(()=>boot.remove(),650)},2300));
+  const ready=initial.then(()=>{
+    const cover=visual.querySelector('image')?.getAttribute('href')||visual.querySelector('.photo')?.src;
+    if(!cover)return;
+    const image=new Image();image.src=cover;
+    return image.decode();
+  });
+  Promise.race([ready,new Promise(resolve=>setTimeout(resolve,1050))]).catch(()=>{}).finally(()=>{
+    requestAnimationFrame(()=>{
+      boot.classList.add('ready');
+      setTimeout(()=>boot.remove(),300);
+    });
+  });
 })();

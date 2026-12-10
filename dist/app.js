@@ -2,7 +2,42 @@
 
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
+const nativePopovers='showPopover' in HTMLElement.prototype;
+const openPopoverSelector=nativePopovers?':popover-open':'[data-tour-open]';
+const tourPopoverOpen=element=>element?.matches(openPopoverSelector);
+function setTourPopover(element,open){
+  if(!element||tourPopoverOpen(element)===open)return;
+  if(nativePopovers){
+    if(open)element.showPopover();else element.hidePopover();
+    return;
+  }
+  const newState=open?'open':'closed';
+  element.dispatchEvent(Object.assign(new Event('beforetoggle'),{newState}));
+  element.toggleAttribute('data-tour-open',open);
+  element.dispatchEvent(Object.assign(new Event('toggle'),{newState}));
+}
+if(!nativePopovers){
+  document.documentElement.classList.add('fallback-popovers');
+  document.addEventListener('click',e=>{
+    const trigger=e.target.closest('[popovertarget]');
+    const current=$(openPopoverSelector);
+    if(trigger){
+      e.preventDefault();
+      const target=document.getElementById(trigger.getAttribute('popovertarget'));
+      if(current&&current!==target)setTourPopover(current,false);
+      setTourPopover(target,!tourPopoverOpen(target));
+    }else if(current&&!current.contains(e.target))setTourPopover(current,false);
+  });
+  document.addEventListener('keydown',e=>{
+    const current=$(openPopoverSelector);
+    if(e.key==='Escape'&&current){
+      setTourPopover(current,false);
+      $('[popovertarget="'+current.id+'"]')?.focus();
+    }
+  });
+}
 const icons = {
+  search:'<circle cx="10.5" cy="10.5" r="5.5"/><path d="m15 15 4.5 4.5"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
   bookmark:'<path d="M6 4h12v17l-6-4-6 4z"/>',
   back:'<path d="m14 6-6 6 6 6"/>',
@@ -84,7 +119,6 @@ function syncLight(){
   stage.dataset.light=state.light;
   lightToggle.innerHTML=icon(state.light==='golden'?'sun':'moon');
   lightToggle.setAttribute('aria-label',state.light==='golden'?'Switch to daylight view':'Switch to golden hour view');
-  lightToggle.setAttribute('title',state.light==='golden'?'Daylight':'Golden hour');
   lightToggle.setAttribute('aria-pressed',String(state.light==='golden'));
 }
 let lightShiftTimer;
@@ -122,23 +156,30 @@ function syncHeroChrome(){
   }
   variantSwitch.querySelectorAll('[data-hero]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.hero===state.variant)));
 }
+let variantRequest=0;
+let variantTimer;
 variantSwitch.addEventListener('click',async e=>{
   const id=e.target.closest('[data-hero]')?.dataset.hero;
-  if(!heroVariants[id]||id===state.variant)return;
-  await Promise.all(['day','golden'].map(async light=>{
-    const image=new Image();image.src=heroImage(id,light);
-    try{await image.decode()}catch{}
-  }));
+  if(!heroVariants[id])return;
+  const ticket=++variantRequest;
+  if(id===state.variant)return;
+  const image=new Image();image.src=heroImage(id,'day');
+  await Promise.race([image.decode().catch(()=>{}),new Promise(resolve=>setTimeout(resolve,450))]);
+  if(ticket!==variantRequest||state.view!=='tower')return;
   state.variant=id;state.floor=Math.min(state.floor,currentHero().floors);state.zoom=1;
   const nextSaved=stored(savedKey(),[]);saved=Array.isArray(nextSaved)?[...new Set(nextSaved.filter(validHome))]:[];
   state.light='day';syncLight();
   unitData=floorLayout(state.variant,state.floor).units;
   if(!unitData[state.unit])state.unit='A';
   persist('yetbuilt.variant',id);
-  history.replaceState(null,'',address('tower',state.floor));
+  const url=new URL(location.href);
+  url.searchParams.set('building',id);
+  url.hash=address('tower',state.floor);
+  history.replaceState(null,'',url);
   stage.classList.remove('hero-changing');void stage.offsetWidth;
   render();stage.classList.add('hero-changing');
-  setTimeout(()=>stage.classList.remove('hero-changing'),650);
+  clearTimeout(variantTimer);
+  variantTimer=setTimeout(()=>stage.classList.remove('hero-changing'),480);
 });
 syncHeroChrome();
 const savedKey=()=>state.variant==='aurora'?'yetbuilt.aurora.saved':'yetbuilt.saved';
@@ -200,7 +241,7 @@ function readRoute(){
   render();
 }
 function button(op,label,symbol,style='icon-btn'){
-  return '<button class="'+style+'" data-op="'+op+'" aria-label="'+label+'" title="'+label+'">'+icon(symbol)+'</button>';
+  return '<button type="button" class="'+style+'" data-op="'+op+'" aria-label="'+label+'">'+icon(symbol)+'</button>';
 }
 function savedLink(){
   return saved.length?'<button class="saved-link" data-op="compare">'+icon('bookmark')+'Shortlist <span>'+saved.length+'</span></button>':'';
@@ -217,8 +258,8 @@ function floorPicker(backButton,title,count,level,first=1){
     return '<button type="button" class="floor-key" data-pick-scene-floor="'+floor+'" aria-label="Select floor '+number+'" aria-pressed="'+(floor===level)+'">'+number+'</button>';
   }).join('');
   return '<div class="scene-floor-picker"><div class="floor-heading-row">'+backButton+
-    '<button type="button" class="floor-select" data-toggle-scene-floors aria-expanded="false" aria-controls="scene-floor-options"><span class="scene-current-floor">Floor '+pad(level)+'</span>'+icon('down')+'</button></div>'+
-    '<div id="scene-floor-options" class="scene-floor-options" role="group" aria-label="Floors of '+title+'" hidden>'+choices+'</div></div>';
+    '<button type="button" class="floor-select" data-toggle-scene-floors aria-expanded="false" aria-controls="scene-floor-options" popovertarget="scene-floor-options"><span class="scene-current-floor">Floor '+pad(level)+'</span>'+icon('down')+'</button></div>'+
+    '<div id="scene-floor-options" class="scene-floor-options" popover role="group" aria-label="Floors of '+title+'">'+choices+'</div></div>';
 }
 function syncFloorPicker(level){
   const label=$('.scene-current-floor',inspector);
@@ -340,7 +381,6 @@ function setFloor(floor){
   }else render();
 }
 function updatePlan(){
-  const u=unitData[state.unit];
   $$('[data-unit]',visual).forEach(el=>{const on=el.dataset.unit===state.unit;el.classList.toggle('is-active',on);el.setAttribute('aria-pressed',on)});
   $$('.unit-option',inspector).forEach(el=>{const on=el.dataset.selectUnit===state.unit;el.classList.toggle('on',on);el.setAttribute('aria-pressed',on)});
   $('#unit-preview').innerHTML='<button class="primary" data-go-unit="'+state.unit+'">View '+(unitData[state.unit].title||'residence '+homeId())+'</button>';
@@ -436,9 +476,16 @@ document.addEventListener('focusin',hoverTarget);
 visual.addEventListener('focusin',e=>{
   if(state.view==='tower' && e.target.matches('.tower-hit'))setFloor(Number(e.target.dataset.floor));
 });
+let previewFrame=0;
+let previewTarget;
 visual.addEventListener('pointermove',e=>{
   if(state.view!=='tower'||e.pointerType==='touch'||stage.classList.contains('camera-travel')||(!e.movementX&&!e.movementY))return;
-  const hit=e.target.closest('.tower-hit');if(hit)setFloor(Number(hit.dataset.floor));
+  previewTarget=e.target.closest('.tower-hit');
+  if(!previewTarget||previewFrame)return;
+  previewFrame=requestAnimationFrame(()=>{
+    previewFrame=0;
+    if(visual.contains(previewTarget)&&state.view==='tower'&&!stage.classList.contains('camera-travel')&&!$(openPopoverSelector))setFloor(Number(previewTarget.dataset.floor));
+  });
 });
 document.addEventListener('click',e=>{
   const floorHit=e.target.closest('.tower-hit');if(floorHit){if(window.YetbuiltCamera)window.YetbuiltCamera.toFloor(Number(floorHit.dataset.floor));else route('plan',Number(floorHit.dataset.floor));return}

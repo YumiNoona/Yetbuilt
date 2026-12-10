@@ -7,7 +7,7 @@
   <meta name="theme-color" content="#171917">
   <title>Aurora · YetBuilt CRM</title>
   <link rel="icon" href="assets/brand/yetbuilt.svg">
-  <link rel="stylesheet" href="crm.css?v=6">
+  <link rel="stylesheet" href="crm.css?v=7">
 </head>
 <body>
   <header id="login-header" class="login-header">
@@ -46,14 +46,15 @@
         <label class="search-field"><input id="crm-search" type="search" aria-label="Search activity" placeholder="Search activity" autocomplete="off"></label>
         <div class="header-actions">
           <span class="sync-badge" role="status" hidden><span class="sync-dot"></span><span id="connection-label"></span></span>
-          <details class="workspace-menu">
-            <summary class="button">Settings</summary>
-            <div class="menu-popover">
-              <button id="palette-button">Highlight colours</button>
-              <button id="import-button">Import Studio presets</button>
-              <button id="export-button">Export workspace</button>
+          <div class="workspace-menu">
+            <button id="settings-toggle" class="button" type="button" aria-expanded="false" aria-controls="settings-panel">Settings</button>
+            <div id="settings-panel" class="menu-popover" inert>
+              <a class="visitor-link" href="./?building=aurora#tower/9" target="_blank" rel="noopener">Open Aurora tour</a>
+              <button type="button" id="palette-button">Highlight colours</button>
+              <button type="button" id="import-button">Import Studio presets</button>
+              <button type="button" id="export-button">Export workspace</button>
             </div>
-          </details>
+          </div>
         </div>
       </header>
       <p id="workspace-error" class="error workspace-error" role="alert" hidden></p>
@@ -81,6 +82,6 @@
   <script src="sales-model.js"></script>
   <script src="sales-config.js"></script>
   <script src="sales-client.js?v=3"></script>
-  <script src="crm.js?v=6"></script>
+  <script src="crm.js?v=7"></script>
 </body>
 </html>

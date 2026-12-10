@@ -8,14 +8,23 @@
   <title>Yetbuilt · Explore places</title>
   <link rel="icon" href="assets/brand/yetbuilt.svg" type="image/svg+xml">
   <link rel="preload" as="image" href="assets/heroes/aurora-day.webp?v=2">
-  <link rel="stylesheet" href="style.css?v=51">
+  <link rel="stylesheet" href="style.css?v=52">
   <link rel="stylesheet" href="sales-pilot.css?v=4">
 </head>
 <body>
   <div id="boot" aria-label="Opening YetBuilt"><div class="intro-orbit"></div><div class="intro-word" aria-hidden="true"><span>Y</span><span>e</span><span>t</span><span>B</span><span>u</span><span>i</span><span>l</span><span>t</span></div><p class="intro-tag">Explore a different perspective.</p><small>Made With 💜 By Veil</small></div><main id="visual-card" class="stage" data-view="tower" aria-label="Architectural explorer">
     <div id="visual" class="visual"></div>
     <header class="stage-header">
-    <nav class="view-switch glass" aria-label="Property categories"><button data-project="tower" aria-pressed="true">Residential</button><button data-project="district">Commercial</button><button data-project="community">Community</button></nav></header>
+      <button class="tour-menu-trigger glass" type="button" popovertarget="tour-menu" aria-controls="tour-menu" aria-expanded="false">
+        <span data-icon="layers"></span><span>Explore</span><span class="tour-menu-chevron" data-icon="down"></span>
+      </button>
+      <nav id="tour-menu" class="tour-menu glass" popover aria-label="Explore properties">
+        <button type="button" data-project="tower" aria-pressed="true"><span data-icon="tower"></span>Residential</button>
+        <button type="button" data-project="district" aria-pressed="false"><span data-icon="building"></span>Commercial</button>
+        <button type="button" data-project="community" aria-pressed="false"><span data-icon="layers"></span>Community</button>
+        <button type="button" data-tour-search><span data-icon="search"></span>Find a space</button>
+      </nav>
+    </header>
     <aside class="console glass" aria-label="Explorer controls">
       <div id="inspector" class="inspector"></div>
     </aside>
@@ -30,6 +39,6 @@
 <script src="hero-variants.js?v=9"></script>
   <script src="plan-variants.js?v=18"></script>
   <script src="floor-overrides.js?v=1"></script>
-  <script src="app.js?v=52"></script>
-<script src="project-store.js?v=18"></script><script src="spaces.js?v=26"></script><script src="assets/data/building-floors.js?v=31"></script><script src="assets/data/scene-outlines.js?v=6"></script><script src="scenes.js?v=38"></script><script src="camera-transitions.js?v=29"></script><script src="experience.js?v=19"></script><script src="discovery.js?v=20"></script><script src="sales-model.js"></script><script src="sales-catalog.js"></script><script src="sales-config.js"></script><script src="sales-client.js?v=3"></script><script src="sales-pilot.js?v=7"></script></body>
+  <script src="app.js?v=53"></script>
+<script src="project-store.js?v=18"></script><script src="spaces.js?v=26"></script><script src="assets/data/building-floors.js?v=31"></script><script src="assets/data/scene-outlines.js?v=6"></script><script src="scenes.js?v=39"></script><script src="camera-transitions.js?v=30"></script><script src="experience.js?v=20"></script><script src="discovery.js?v=21"></script><script src="sales-model.js"></script><script src="sales-catalog.js"></script><script src="sales-config.js"></script><script src="sales-client.js?v=3"></script><script src="sales-pilot.js?v=7"></script></body>
 </html>

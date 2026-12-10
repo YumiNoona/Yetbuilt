@@ -4,13 +4,23 @@
   const $=s=>document.querySelector(s),escape=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const stages={new:'New',contacted:'Contacted',qualified:'Qualified',site_visit:'Site visit',won:'Won',lost:'Lost'};
   const statuses=Object.entries(model.statuses).filter(([status])=>status!=='mixed');
+  const activityFilters=[
+    ['', 'All activity'],
+    ['visits', 'Visits'],
+    ['favourites', 'Favourites'],
+    ['contacts', 'Contacts'],
+    ['sales', 'Sales changes']
+  ];
+  const activityPageSize=50;
+  const motion=matchMedia('(prefers-reduced-motion: reduce)');
   const searchLabels={
     dashboard:['Search activity','Search activity'],
     inventory:['Search inventory','Search floors or spaces'],
     leads:['Search leads','Search name, email or phone'],
     activity:['Search activity','Search activity']
   };
-  let data,tab='dashboard',floor=9,allFloors=false,query='',stageFilter='',statusFilter='',editor=null,pending=null,toastTimer,refreshSequence=0,lastPaneKey='';
+  let data,tab='dashboard',floor=9,allFloors=false,query='',stageFilter='',statusFilter='';
+  let activityFilter='',activityLimit=activityPageSize,editor,pending,toastTimer,refreshSequence=0,lastPaneKey='';
   const matches=text=>query.split(/\s+/).every(word=>text.toLowerCase().includes(word));
   const badge=row=>{const a=model.appearance(row,data.palette);return '<span class="status-badge" style="--status:'+a.color+'"><span class="status-dot"></span>'+escape(a.label)+'</span>'};
   const dateFormat=new Intl.DateTimeFormat(undefined,{year:'numeric',month:'short',day:'numeric',hour:'numeric',minute:'2-digit',second:'2-digit'});
@@ -56,21 +66,23 @@
   function render(){
     if(!data)return;
     document.querySelectorAll('.crm-tabs [data-tab]').forEach(button=>button.setAttribute('aria-pressed',String(button.dataset.tab===tab)));
-    $('#workspace').dataset.view=tab;
+    const area=$('#workspace');
+    const previousView=area.dataset.view;
+    area.dataset.view=tab;
     const search=$('#crm-search');
     search.setAttribute('aria-label',searchLabels[tab][0]);
     search.placeholder=searchLabels[tab][1];
     const viewState=tab==='inventory'
       ? [tab,floor,allFloors,query,statusFilter,data.palette,Object.values(data.inventory).map(row=>row.version)]
-      : [tab,query,stageFilter,data.revision];
+      : [tab,query,stageFilter,activityFilter,activityLimit,data.revision];
     const paneKey=JSON.stringify(viewState);
     if(paneKey===lastPaneKey)return;
     lastPaneKey=paneKey;
 
     // Restore keyboard focus when live inventory refreshes replace a row.
-    const area=$('#workspace'),focused=document.activeElement;
+    const focused=document.activeElement;
     const focusKey=area.contains(focused)&&Object.entries(focused.dataset).find(([key])=>
-      ['floor','allFloors','edit','statusFilter','stageFilter','lead','tab','showStatus'].includes(key)
+      ['floor','allFloors','edit','statusFilter','stageFilter','activityFilter','moreActivity','lead','tab','showStatus'].includes(key)
     );
     if(tab==='dashboard')renderDashboard();
     else if(tab==='inventory')renderInventory();
@@ -79,6 +91,12 @@
     if(focusKey){
       const [key,value]=focusKey;
       Array.from(area.querySelectorAll('button')).find(button=>button.dataset[key]===value)?.focus({preventScroll:true});
+    }
+    if(previousView!==tab){
+      window.scrollTo(0,0);
+      if(!motion.matches)area.animate([{opacity:.74,transform:'translateY(5px)'},{opacity:1,transform:'none'}],{
+        duration:180,easing:'cubic-bezier(.2,.75,.25,1)'
+      });
     }
   }
   function renderDashboard(){
@@ -194,9 +212,16 @@
       device:[event.device,event.os].filter(Boolean).join(' · ')||'—'
     };
   }
-  function activities(){
+  function activityCategory(event){
+    if(isView(event))return 'visits';
+    if(event.kind.startsWith('favorite_'))return 'favourites';
+    if(event.kind==='contact_request')return 'contacts';
+    return 'sales';
+  }
+  function activities(filter=''){
     return [...data.events,...data.audit]
-      .filter(event=>matches(Object.values(activityText(event)).join(' ')))
+      .filter(event=>(!filter||activityCategory(event)===filter)&&(!query||
+        matches([...Object.values(activityText(event)),date(event.created_at)].join(' '))))
       .sort((a,b)=>Date.parse(b.created_at)-Date.parse(a.created_at));
   }
   function timestamp(event){
@@ -213,8 +238,11 @@
     }).join('')+'</ul>';
   }
   function renderActivity(){
-    const events=activities();
-    const rows=events.slice(0,150).map(event=>{
+    const events=activities(activityFilter);
+    const filters=activityFilters.map(([key,label])=>
+      '<button type="button" data-activity-filter="'+key+'" aria-pressed="'+(activityFilter===key)+'">'+label+'</button>'
+    ).join('');
+    const rows=events.slice(0,activityLimit).map(event=>{
       const text=activityText(event);
       const name=event.lead_id&&data.leads[event.lead_id]?
         '<button class="text-button" type="button" data-lead="'+escape(event.lead_id)+'">'+escape(text.name)+'</button>':escape(text.name);
@@ -222,9 +250,12 @@
         '<td data-label="When">'+timestamp(event)+'</td><td data-label="Time viewed">'+escape(duration(event.duration_ms))+'</td>'+
         '<td data-label="Browser">'+escape(text.browser)+'</td><td data-label="Device">'+escape(text.device)+'</td></tr>';
     }).join('');
-    $('#workspace').innerHTML='<div class="full-content"><div class="inventory-heading"><h2>Activity</h2></div>'+
+    $('#workspace').innerHTML='<div class="full-content"><div class="inventory-heading"><div><h2>Activity</h2><p>'+
+      number(events.length)+' '+(events.length===1?'event':'events')+'</p></div></div>'+
+      '<div class="filter-chips" role="group" aria-label="Filter activity">'+filters+'</div>'+
       (rows?'<table class="activity-table"><thead><tr><th>Person</th><th>Activity</th><th>When</th><th>Time viewed</th><th>Browser</th><th>Device</th></tr></thead><tbody>'+rows+'</tbody></table>':
-        '<p class="empty">'+(query?'No activity matches this search.':'No activity yet.')+'</p>')+'</div>';
+        '<p class="empty">'+(query||activityFilter?'No matching activity.':'No activity yet.')+'</p>')+
+      (events.length>activityLimit?'<div class="activity-pagination"><button type="button" class="button" data-more-activity>Show more activity</button></div>':'')+'</div>';
   }
   function openEditor(mode,id){
     editor={mode,id,row:mode==='inventory'?structuredClone(data.inventory[id]):mode==='lead'?structuredClone(data.leads[id]):null};
@@ -290,7 +321,12 @@
     query='';
     $('#crm-search').value='';
   }
-  function closeMenu(){ $('.workspace-menu').open=false; }
+  const menu=$('.workspace-menu'),settingsToggle=$('#settings-toggle'),settingsPanel=$('#settings-panel');
+  function setMenu(open,{focus=false}={}){
+    settingsPanel.inert=!open;
+    settingsToggle.setAttribute('aria-expanded',String(open));
+    if(focus)settingsToggle.focus();
+  }
   function confirm(title,message,action,label='Apply changes'){pending=action;$('#confirm-title').textContent=title;$('#confirm-copy').textContent=message;$('#apply-confirm').textContent=label;error('#confirm-error',null);$('#confirm-dialog').showModal()}
   $('#confirm-form').onsubmit=async e=>{e.preventDefault();const button=$('#apply-confirm');button.disabled=true;try{await pending?.();$('#confirm-dialog').close();pending=null}catch(err){error('#confirm-error',err)}finally{button.disabled=false}};
   $('#cancel-confirm').onclick=()=>$('#confirm-dialog').close();
@@ -319,7 +355,15 @@
     if(visitorLink&&window.__TAURI__){e.preventDefault();window.__TAURI__.core.invoke('crm_open_visitor');return}
     const button=e.target.closest('button'),lead=e.target.closest('[data-lead]');
     if(lead){openEditor('lead',lead.dataset.lead);return}if(!button)return;
-    if(button.dataset.tab){if(tab!=='dashboard'||button.dataset.tab!=='activity')clearSearch();tab=button.dataset.tab;render();return}
+    if(button.dataset.tab){
+      const next=button.dataset.tab;
+      if(next===tab)return;
+      if(tab!=='dashboard'||next!=='activity')clearSearch();
+      if(next==='activity'&&button.closest('.dashboard-card')){
+        activityFilter='';activityLimit=activityPageSize;
+      }
+      tab=next;render();return;
+    }
     if(button.dataset.showStatus){tab='inventory';allFloors=true;statusFilter=button.dataset.showStatus;clearSearch();render();return}
     if(button.hasAttribute('data-all-floors')){allFloors=true;clearSearch();render();return}
     if(button.dataset.floor){floor=Number(button.dataset.floor);allFloors=false;clearSearch();render();return}
@@ -327,6 +371,15 @@
     if(button.hasAttribute('data-clear-inventory')){statusFilter='';clearSearch();render();$('#crm-search').focus();return}
     if(button.dataset.edit){openEditor('inventory',button.dataset.edit);return}
     if(button.dataset.stageFilter!==undefined){stageFilter=button.dataset.stageFilter;render();return}
+    if(button.dataset.activityFilter!==undefined){activityFilter=button.dataset.activityFilter;activityLimit=activityPageSize;render();return}
+    if(button.hasAttribute('data-more-activity')){
+      const nextRow=activityLimit+1;
+      activityLimit+=activityPageSize;
+      render();
+      const row=$('.activity-table tbody tr:nth-child('+nextRow+')');
+      if(row){row.tabIndex=-1;row.focus()}
+      return;
+    }
     if(button.hasAttribute('data-close')){$('#edit-dialog').close();return}
     if(button.dataset.status){
       editor.status=button.dataset.status;
@@ -347,16 +400,43 @@
       $('#colour-preview').style.setProperty('--preview-opacity',Number(e.target.value)/100);
     }});
   document.addEventListener('change',e=>{if(e.target.id!=='use-preset')return;editor.customColour=true;if(e.target.checked)previewColor(data.palette[editor.status]||data.palette.available)});
-  $('#crm-search').oninput=e=>{query=e.target.value.trim().toLowerCase();render()};
-  $('#palette-button').onclick=()=>{closeMenu();$('.workspace-menu summary').focus();if(data)openEditor('palette')};
-  $('#logout-button').onclick=()=>{closeMenu();store.logout()};
+  let searchFrame=0;
+  $('#crm-search').oninput=e=>{
+    query=e.target.value.trim().toLowerCase();
+    activityLimit=activityPageSize;
+    if(!searchFrame)searchFrame=requestAnimationFrame(()=>{searchFrame=0;render()});
+  };
+  $('#palette-button').onclick=()=>{setMenu(false,{focus:true});if(data)openEditor('palette')};
+  $('#logout-button').onclick=()=>{setMenu(false);store.logout()};
   function download(name,value){const url=URL.createObjectURL(new Blob([JSON.stringify(value,null,2)],{type:'application/json'})),a=document.createElement('a');a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
-  $('#export-button').onclick=()=>{closeMenu();if(!data)return;download('aurora-sales-workspace.json',data);toast('Workspace exported.')};
+  $('#export-button').onclick=()=>{setMenu(false,{focus:true});if(!data)return;download('aurora-sales-workspace.json',data);toast('Workspace exported.')};
   function previewImport(payload){if(payload?.format!=='yetbuilt-aurora-appearance'||!Array.isArray(payload.items)||!Array.isArray(payload.palette))throw Error('Choose an Aurora appearance preset from Studio.');confirm('Apply Studio appearance?',payload.palette.length+' preset colours and '+payload.items.length+' mapped spaces will update for everyone viewing Aurora.',async()=>{await store.importAppearance(payload);toast('Studio appearance applied to Aurora.')})}
-  $('#import-button').onclick=()=>{closeMenu();$('#appearance-file').click()};
+  $('#import-button').onclick=()=>{setMenu(false,{focus:true});$('#appearance-file').click()};
   $('#appearance-file').onchange=async e=>{try{const file=e.target.files[0];if(!file)return;if(file.size>200000)throw Error('Choose a smaller appearance preset.');previewImport(JSON.parse(await file.text()))}catch(err){toast(err.message)}finally{e.target.value=''}};
-  document.addEventListener('click',e=>{if(!$('.workspace-menu').contains(e.target))closeMenu()});
-  $('.workspace-menu').addEventListener('keydown',e=>{if(e.key==='Escape'){closeMenu();$('.workspace-menu summary').focus()}});
+  settingsToggle.onclick=()=>setMenu(settingsPanel.inert);
+  document.addEventListener('pointerdown',e=>{
+    if(!settingsPanel.inert&&!menu.contains(e.target))setMenu(false);
+  });
+  menu.addEventListener('focusout',e=>{
+    if(e.relatedTarget&&!menu.contains(e.relatedTarget))setMenu(false);
+  });
+  settingsPanel.querySelector('.visitor-link').addEventListener('click',()=>setMenu(false,{focus:true}));
+  menu.addEventListener('keydown',e=>{
+    const keys=['ArrowDown','ArrowUp','Home','End'];
+    if(e.key==='Escape'&&!settingsPanel.inert){
+      e.preventDefault();
+      setMenu(false,{focus:true});
+    }else if(keys.includes(e.key)&&(!settingsPanel.inert||e.key.startsWith('Arrow'))){
+      e.preventDefault();
+      setMenu(true);
+      const buttons=[...settingsPanel.querySelectorAll('button,a')];
+      const selected=buttons.indexOf(document.activeElement);
+      const next=e.key==='Home'||selected<0&&e.key==='ArrowDown'?0:
+        e.key==='End'||selected<0?buttons.length-1:
+          (selected+buttons.length+(e.key==='ArrowDown'?1:-1))%buttons.length;
+      buttons[next]?.focus();
+    }
+  });
   function authChanged(){
     const person=store.identity();
     $('#sales-login').hidden=!!person;
@@ -374,7 +454,7 @@
     clearTimeout(toastTimer);
     $('#crm-toast').hidden=true;
     tab='dashboard';
-    floor=9;allFloors=false;stageFilter='';statusFilter='';clearSearch();
+    floor=9;allFloors=false;stageFilter='';statusFilter='';activityFilter='';activityLimit=activityPageSize;clearSearch();
     $('#workspace').innerHTML='<p class="empty">Loading Aurora inventory…</p>';
     error('#workspace-error',null);
     if($('#confirm-dialog').open)$('#confirm-dialog').close();
