@@ -2,12 +2,12 @@ import assert from 'node:assert/strict';
 import {spawn,spawnSync} from 'node:child_process';
 import net from 'node:net';
 import {createHash} from 'node:crypto';
-import {mkdtempSync,rmSync} from 'node:fs';
+import {mkdtempSync,rmSync,readFileSync} from 'node:fs';
 import {tmpdir} from 'node:os';
 import {join,dirname,resolve,basename} from 'node:path';
 const dir=mkdtempSync(join(tmpdir(),'yetbuilt-live-')),port=await new Promise((resolve,reject)=>{const socket=net.createServer();socket.on('error',reject);socket.listen(0,'127.0.0.1',()=>{const port=socket.address().port;socket.close(()=>resolve(port))})}),key='test-only-salesperson-key-never-deploy',secret='test-only-session-secret-at-least-32-characters';
 const account=JSON.stringify([{id:'test-staff',name:'Test Salesperson',hash:createHash('sha256').update(key).digest('hex')}]);
-const child=spawn(process.execPath,['node_modules/wrangler/bin/wrangler.js','dev','--config','cloud/wrangler.jsonc','--port',String(port),'--persist-to',dir,'--var','SESSION_SECRET:'+secret,'--var','SALES_ACCESS_KEYS:'+account],{stdio:['ignore','pipe','pipe'],windowsHide:true,env:{...process.env,WRANGLER_SEND_METRICS:'false'}});
+const child=spawn(process.execPath,['node_modules/wrangler/bin/wrangler.js','dev','--config','cloud/wrangler.jsonc','--port',String(port),'--persist-to',dir,'--var','ALLOWED_ORIGINS:'+JSON.parse(readFileSync('cloud/wrangler.jsonc','utf8')).vars.ALLOWED_ORIGINS,'--var','SESSION_SECRET:'+secret,'--var','SALES_ACCESS_KEYS:'+account],{stdio:['ignore','pipe','pipe'],windowsHide:true,env:{...process.env,WRANGLER_SEND_METRICS:'false'}});
 let output='';const ready=new Promise((resolve,reject)=>{const timeout=setTimeout(()=>reject(Error('Live test service startup timed out: '+output.slice(-1500))),60000);const onData=chunk=>{output+=chunk;if(output.includes('Ready on')){clearTimeout(timeout);resolve()}};child.stdout.on('data',onData);child.stderr.on('data',onData);child.on('exit',code=>{clearTimeout(timeout);reject(Error('Live service exited '+code+': '+output.slice(-1500)))})});
 const sockets=[];
 async function call(path,body,token){const response=await fetch('http://127.0.0.1:'+port+path,{method:body===undefined?'GET':'POST',headers:{...(body===undefined?{}:{'Content-Type':'application/json'}),...(token?{Authorization:'Bearer '+token}:{})},body:body===undefined?undefined:JSON.stringify(body)});return {status:response.status,data:await response.json()}}
@@ -15,6 +15,10 @@ function client(){const ws=new WebSocket('ws://127.0.0.1:'+port+'/live');sockets
 function next(ws){return new Promise((resolve,reject)=>{const timer=setTimeout(()=>reject(Error('Cross-client live update did not arrive')),5000);ws.addEventListener('message',e=>{clearTimeout(timer);resolve(JSON.parse(e.data))},{once:true})})}
 try{
   await ready;
+  const customOrigin='https://yetbuilt.venusapp.in';
+  const preflight=await fetch('http://127.0.0.1:'+port+'/snapshot',{method:'OPTIONS',headers:{Origin:customOrigin,'Access-Control-Request-Method':'GET'}});assert.equal(preflight.status,204);assert.equal(preflight.headers.get('access-control-allow-origin'),customOrigin);
+  const custom=await fetch('http://127.0.0.1:'+port+'/snapshot',{headers:{Origin:customOrigin}});assert.equal(custom.status,200);assert.equal(custom.headers.get('access-control-allow-origin'),customOrigin);
+  assert.equal((await fetch('http://127.0.0.1:'+port+'/snapshot',{headers:{Origin:'https://unrelated.example'}})).status,403);
   assert.equal((await call('/sales/snapshot')).status,401);
   assert.equal((await call('/sales/login',{accessKey:'bad'})).status,401);
   const login=await call('/sales/login',{accessKey:key});assert.equal(login.status,200);const token=login.data.token;

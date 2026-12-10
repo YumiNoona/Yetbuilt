@@ -3,7 +3,6 @@
 const $ = (selector, root = document) => root.querySelector(selector);
 const $$ = (selector, root = document) => Array.from(root.querySelectorAll(selector));
 const icons = {
-  external:'<path d="M14 3h7v7m0-7L10 14M10 3H5a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-5"/>',
   mail:'<rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 6 9 7 9-7"/>',
   bookmark:'<path d="M6 4h12v17l-6-4-6 4z"/>',
   back:'<path d="m14 6-6 6 6 6"/>',
@@ -317,13 +316,15 @@ function markFloor(displayFloor=state.floor){
   if(explore)explore.innerHTML=icon('plan')+'Explore '+(kind==='retail'||kind==='office'?'space':'floor')+' plan';
   const selected=visual.querySelector('.tower-hit[data-floor="'+displayFloor+'"]');
   if(!selected)return;
-  const {x,y}=floorAnchor(selected);
+  let {x,y}=floorAnchor(selected);
   // Keep the floor pill clear of the inspector when the facade sits close to it.
   const matrix=selected.getScreenCTM(),panel=$('.console').getBoundingClientRect();
   const screen=new DOMPoint(x,y).matrixTransform(matrix);
   const boundary=panel.width&&screen.y>=panel.top-18&&screen.y<=panel.bottom+18?Math.min(innerWidth-12,panel.left-12):innerWidth-12;
-  const gap=Math.min(37,(boundary-screen.x)/Math.hypot(matrix.a,matrix.b)-61);
-  const labelX=gap>=8?x+gap:x-77,leaderEnd=gap>=8?labelX:labelX+61;
+  const labelWidth=Number($('#callout rect',visual).getAttribute('width'))||61;
+  const gap=Math.min(37,(boundary-screen.x)/Math.hypot(matrix.a,matrix.b)-labelWidth);
+  if(gap<8&&state.variant==='aurora')x=selected.getBBox().x;
+  const labelX=gap>=8?x+gap:x-labelWidth-16,leaderEnd=gap>=8?labelX:labelX+labelWidth;
   leader.setAttribute('d','M'+x+' '+y+'H'+leaderEnd);
   $('#anchor').setAttribute('cx',x);$('#anchor').setAttribute('cy',y);
   $('#callout').setAttribute('transform','translate('+labelX+' '+(y-17.5)+')');

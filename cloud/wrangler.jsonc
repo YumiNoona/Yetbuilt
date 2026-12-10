@@ -6,6 +6,6 @@
   "workers_dev": true,
   "durable_objects": {"bindings": [{"name": "AURORA", "class_name": "AuroraWorkspace"}]},
   "migrations": [{"tag": "v1", "new_sqlite_classes": ["AuroraWorkspace"]}],
-  "vars": {"ALLOWED_ORIGINS": "https://yuminoona.github.io,http://127.0.0.1:8474,http://127.0.0.1:8475,http://tauri.localhost,https://tauri.localhost,tauri://localhost"},
+  "vars": {"ALLOWED_ORIGINS": "https://yuminoona.github.io,https://yetbuilt.venusapp.in,http://127.0.0.1:8474,http://127.0.0.1:8475,http://tauri.localhost,https://tauri.localhost,tauri://localhost"},
   "observability": {"enabled": false}
 }
