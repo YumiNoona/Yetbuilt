@@ -490,7 +490,6 @@ dialog[data-kind=render]::backdrop{background:#071416cf;backdrop-filter:blur(14p
 .stage-header .light-toggle svg{width:21px;height:21px}
 .stage:not([data-view=tower]) .light-toggle{display:none}
 .stage[data-view=scene][data-scene-lighting=paired] .light-toggle{display:grid}
-.floor-identity{margin:4px 0 12px;color:#eafbf1;font-size:13px;font-weight:600;letter-spacing:.01em}
 .light-toggle:hover{background:#ffffff3a}
 
 /* A single circular fullscreen control at rest; a vertical stack in full screen. */

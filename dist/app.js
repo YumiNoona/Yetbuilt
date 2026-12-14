@@ -272,15 +272,14 @@ function measureToggle(){
 function renderInspector(){
   const u=unitData[state.unit];
   const kind=floorKind(),isCommercial=kind==='retail'||kind==='office';
-  const levelName=kind==='penthouse'?'Villa penthouse':kind==='duplex'?'Duplex 5 BHK':kind==='retail'?'Retail promenade':kind==='office'?'Office suites':'';
   let html='';
   if(state.view==='tower'){
-    html+=floorHeading()+'<p class="floor-identity"'+(levelName?'':' hidden')+'>'+levelName+'</p>'+
+    html+=floorHeading()+
       '<div class="floor-preview" id="floor-preview" role="img" aria-label="Floor '+pad(state.floor)+' plan preview"></div>'+
       '<button class="primary" data-op="to-plan">'+icon('plan')+'Explore '+(isCommercial?'space':'floor')+' plan</button>'+
       (saved.length?'<div class="inspect-bar saved-panel-link">'+savedLink()+'</div>':'');
   }else if(state.view==='plan'){
-    html+='<div class="floor-panel-heading">'+floorHeading()+(levelName?'<span>'+levelName+'</span>':'')+'</div>'+
+    html+='<div class="floor-panel-heading">'+floorHeading()+'</div>'+
       '<div class="home-list-label"><span>'+(isCommercial?'Space':'Residence')+'</span><div class="area-label"><span>Carpet area</span>'+measureToggle()+'</div></div>'+
       '<div class="unit-list">'+Object.entries(unitData).map(([letter,v])=>'<button class="unit-option" data-select-unit="'+letter+'" aria-pressed="'+(letter===state.unit)+'" aria-label="Select '+(v.title||'residence '+homeId(letter))+'"><img src="'+unitPhoto(v)+'" alt=""><span class="home-name"><strong>'+(v.title||homeId(letter))+'</strong><small>'+(v.type||v.bhk+(v.bhk===4?' bedrooms · combined':' bedrooms'))+'</small></span><span class="home-area">'+area(v.carpet)+'</span></button>').join('')+'</div>'+
       '<div id="unit-preview"></div>';  }else{
@@ -350,9 +349,6 @@ function markFloor(displayFloor=state.floor){
   }
   syncFloorPicker(displayFloor);
   const kind=floorLayout(state.variant,displayFloor).kind;
-  const name=kind==='penthouse'?'Villa penthouse':kind==='duplex'?'Duplex 5 BHK':kind==='retail'?'Retail promenade':kind==='office'?'Office suites':'';
-  const identity=$('.floor-identity',inspector);
-  if(identity){identity.textContent=name;identity.hidden=!name}
   const explore=$('[data-op="to-plan"]',inspector);
   if(explore)explore.innerHTML=icon('plan')+'Explore '+(kind==='retail'||kind==='office'?'space':'floor')+' plan';
   const selected=visual.querySelector('.tower-hit[data-floor="'+displayFloor+'"]');
