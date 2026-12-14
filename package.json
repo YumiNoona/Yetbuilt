@@ -8,6 +8,7 @@
     "start": "node scripts/serve.mjs",
     "build": "node scripts/build-sales-catalog.mjs",
     "build:crm": "node scripts/build-crm.mjs",
+    "package:desktop": "node scripts/package-desktop.mjs",
     "test:live": "node scripts/check-live.mjs",
     "cloud:deploy": "wrangler deploy --config cloud/wrangler.jsonc",
     "cloud:dev": "wrangler dev --config cloud/wrangler.jsonc",

@@ -42,7 +42,7 @@ Residential floor outlines for Aurora Tower and Serenity are traced in `scripts/
 
 ## Create with Studio
 
-Open **studio/release/YetBuilt Studio.exe** on 64-bit Windows with Microsoft Edge WebView2 Runtime installed. The executable embeds its drawing interface and uses Rust to manage local files. It runs independently of the explorer and its web server.
+Open **release/YetBuilt Studio.exe** on 64-bit Windows with Microsoft Edge WebView2 Runtime installed. The executable embeds its drawing interface and uses Rust to manage local files. It runs independently of the explorer and its web server.
 
 1. Add images or drop renders onto the canvas. Arrange scenes in the left rail and set the opening scene in the inspector.
 2. Use Box, Outline, Edge assist, or Floors to draw hotspots. Drag handles to refine a shape. Double-click an edge to insert a point, Alt-click a handle to remove one, and adjust the corner radius in the inspector. Scroll over the canvas to zoom toward the pointer. Use Hand (H), middle-drag, or Space-drag to pan freely. Collapse either floating panel with its upper-corner button, or use Focus for both. Switch to Bend and drag an edge’s diamond to curve it. Double-click a curved edge to split it while preserving its shape. Right-click a point, edge, or hotspot for its editing actions. With the canvas focused, nudge the selected hotspot with the arrow keys (one image pixel) or Shift+arrow (ten pixels).
@@ -128,10 +128,11 @@ cargo test --locked --release --manifest-path studio/Cargo.toml
 cargo test --locked --release --manifest-path crm/Cargo.toml
 cargo build --locked --release --manifest-path studio/Cargo.toml
 cargo build --locked --release --manifest-path crm/Cargo.toml
+npm run package:desktop
 ```
 
 `npm start` serves the website at `http://127.0.0.1:8474` using the configured shared endpoint. `npm run cloud:dev` runs an isolated local Cloudflare service. `npm run test:live` starts a disposable local service and tests independent WebSocket clients, authentication boundaries, private data, consent, stale writes, atomic imports and undo.
 
 Set `CRM_ID` and `CRM_PASSWORD` in the Git-ignored root `.env`. For a new service, sign in with Wrangler, run `node scripts/prepare-live-secrets.mjs`, and deploy with `npm run cloud:deploy -- --secrets-file .openai/aurora-live-secrets.json`. To replace the demo account on an existing deployment, run `node scripts/prepare-live-secrets.mjs --accounts-only` and deploy with `npm run cloud:deploy -- --secrets-file .openai/aurora-accounts.json`. This preserves the existing session signing secret. Configure the public URL in `dist/sales-config.js`, then rebuild the CRM assets.
 
-Main pushes deploy the website. Version tags build and attach Studio and CRM executables to GitHub Releases. The checked-in release executables are under `studio/release` and `crm/release`.
+Main pushes deploy the website. Version tags build and attach Studio and CRM executables to GitHub Releases. The root `release` folder contains `YetBuilt Studio.exe` and `YetBuilt CRM.exe`. Run `npm run package:desktop` after building to refresh both executables. Packaging respects `CARGO_TARGET_DIR` when the apps share a build directory.
