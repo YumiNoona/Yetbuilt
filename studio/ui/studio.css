@@ -132,7 +132,11 @@ button:focus-visible,summary:focus-visible,:is(input,textarea,select):focus-visi
   background:linear-gradient(150deg,#b2cbe130,#88a6c820);box-shadow:inset 0 1px #f2f9ff12,0 2px 8px #07111e29;
   transform:translateX(0);transition:transform .23s cubic-bezier(.22,.8,.25,1);
 }
-.inspector-tabs[data-active=hotspots]::before,.hotspot-section-tabs[data-active=appearance]::before{transform:translateX(100%)}
+.inspector-tabs[data-active=hotspots]::before{transform:translateX(100%)}
+.hotspot-section-tabs{grid-template-columns:repeat(3,minmax(0,1fr))}
+.hotspot-section-tabs::before{width:calc((100% - 8px)/3)}
+.hotspot-section-tabs[data-active=details]::before{transform:translateX(100%)}
+.hotspot-section-tabs[data-active=appearance]::before{transform:translateX(200%)}
 .inspector-tabs button,.hotspot-section-tabs button{
   position:relative;z-index:1;min-width:0;border:0;border-radius:999px;padding:7px 9px;
   gap:7px;font-size:12px;font-weight:500;color:#acbfd7;background:transparent;box-shadow:none;
@@ -228,6 +232,7 @@ dialog{width:min(470px,90vw);max-height:80vh;padding:20px;color:var(--text)}dial
 .selection-heading h2{font-size:20px;font-weight:600;letter-spacing:-.04em;max-width:100%;overflow:hidden;text-overflow:ellipsis}
 .selection-heading #clear-selection{border:0;background:none;box-shadow:none;color:#afbdd9;padding:0;min-height:22px;font-size:11px}
 .hotspot-section-tabs{margin-bottom:20px;height:40px}
+.hotspot-section-tabs button{padding-inline:4px}
 .inspector-section{padding:0 0 15px;margin-bottom:15px;border-bottom:1px solid #c0d0f014}
 .inspector-section.more-fields{margin:0 0 14px;padding:0 0 12px;border-top:0}
 .inspector-section label:last-child{margin-bottom:0}
@@ -280,8 +285,6 @@ dialog form>.primary{float:right}
 .inspector-cover img{aspect-ratio:2.1}
 .inspector-cover #replace-image{position:absolute;top:9px;right:9px;width:30px;height:30px;border-radius:50%;border:1px solid #c3d9f243;background:#15263be3;backdrop-filter:blur(14px);box-shadow:inset 0 1px #edf6ff12;padding:6px;color:#e7f1fd}
 .inspector-cover #replace-image .icon{width:15px;height:15px}
-#scene-fields>.more-fields{margin-top:23px;padding-top:0;border-top:0}
-#scene-fields>.more-fields summary{padding:8px 1px;color:#bed0e3}
 .scene-order{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin:24px 0 0;padding:18px 0;border-block:1px solid #bfd3e41a}
 .scene-order #set-start{grid-column:1/-1;justify-content:center;min-height:36px}
 .scene-order button:not(#set-start){width:auto;height:35px;border-radius:10px;gap:7px;font-size:12px}
