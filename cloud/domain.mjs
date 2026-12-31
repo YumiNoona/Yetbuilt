@@ -78,6 +78,9 @@ export function mutate(data,command,args,identity,headers) {
     const person=data.leads[args.id];
     if(!person||person.version!==args.version)throw Object.assign(Error('This lead changed. Reopen its latest details.'),{status:409});
     if(!['new','contacted','qualified','site_visit','won','lost'].includes(args.stage))throw Error('Choose a lead stage.');
+        const due=args.follow_up??person.follow_up??'';
+    if(due!==''&&(typeof due!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(due)||!Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due))throw Error('Choose a valid follow-up date.');
+    person.follow_up=due;
     Object.assign(person,{stage:args.stage,assigned_to:String(args.assigned_to||'').slice(0,80),notes:String(args.notes||'').slice(0,4000),version:person.version+1});return;
   }
   if(command==='appearance'){

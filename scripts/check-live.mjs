@@ -53,7 +53,12 @@ try{
   assert.equal((await call('/visitor/record',{...view,item:'09C'},visitor,phone)).status,409);
   assert.equal((await call('/visitor/record',{...view,duration_ms:-1},visitor,phone)).status,400);
   await call('/visitor/favorite',{item:'09B',saved:true},visitor);
-  const own=(await call('/snapshot',undefined,visitor)).data.leads[id];assert.ok(!('notes' in own)&&!('assigned_to' in own),'Visitor snapshots must exclude sales notes');
+  const edit={id,version:(await call('/sales/snapshot',undefined,token)).data.leads[id].version,stage:'qualified',follow_up:'2027-02-29'};
+  assert.equal((await call('/sales/lead',edit,token)).status,400);
+  edit.follow_up='2027-02-28';
+  assert.equal((await call('/sales/lead',edit,token)).status,200);
+  assert.equal((await call('/sales/snapshot',undefined,token)).data.leads[id].follow_up,edit.follow_up);
+  const own=(await call('/snapshot',undefined,visitor)).data.leads[id];assert.ok(!('follow_up' in own)&&!('notes' in own)&&!('assigned_to' in own),'Visitor snapshots must exclude sales notes');
   const staff=await call('/sales/snapshot',undefined,token);assert.equal(staff.data.leads[id].favorites.length,2);assert.ok(staff.data.events.some(e=>e.kind==='unit_view'&&e.lead_id===id));
   const views=staff.data.events.filter(event=>event.view_id===view.view_id);
   assert.equal(views.length,1,'Progress updates retain a single view');

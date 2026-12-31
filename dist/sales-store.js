@@ -59,7 +59,10 @@
       ready:()=>run(true,()=>true),snapshot:()=>run(false,data=>data),subscribe(fn){listeners.add(fn);return()=>listeners.delete(fn)},
       updateInventory:request=>run(true,data=>editInventory(data,request,model)),undoInventory:id=>run(true,data=>undoInventory(data,id)),
       setPalette:(status,color)=>run(true,data=>{if(!model.statuses[status]||!model.color(color))throw Error('Choose a valid preset color.');data.palette[status]=color;data.audit.unshift({id:crypto.randomUUID(),kind:'palette',actor:'Demo salesperson',item_id:status,created_at:now()})}),
-      updateLead:request=>run(true,data=>{const person=data.leads[request.id];if(!person||request.version!==person.version)throw Error('This lead changed. Reopen the latest details.');if(!['new','contacted','qualified','site_visit','won','lost'].includes(request.stage))throw Error('Choose a lead stage.');person.stage=request.stage;person.assigned_to=String(request.assigned_to||'').slice(0,80);person.notes=String(request.notes||'').slice(0,4000);person.version++;}),
+      updateLead:request=>run(true,data=>{const person=data.leads[request.id];if(!person||request.version!==person.version)throw Error('This lead changed. Reopen the latest details.');if(!['new','contacted','qualified','site_visit','won','lost'].includes(request.stage))throw Error('Choose a lead stage.');    const due=request.follow_up??person.follow_up??'';
+    if(due!==''&&(typeof due!=='string'||!/^\d{4}-\d{2}-\d{2}$/.test(due)||!Number.isFinite(Date.parse(due))||new Date(due).toISOString().slice(0,10)!==due))throw Error('Choose a valid follow-up date.');
+    person.follow_up=due;
+    person.stage=request.stage;person.assigned_to=String(request.assigned_to||'').slice(0,80);person.notes=String(request.notes||'').slice(0,4000);person.version++;}),
       register:(id,details,favorites)=>run(true,data=>{
         const contact=model.contact(details),previous=data.leads[id],stamp=now();
         if(!previous&&Object.keys(data.leads).length>=200)throw Error('The demo workspace is full. Reset the demo to start again.');

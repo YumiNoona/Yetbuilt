@@ -19,7 +19,7 @@
     leads:['Search leads','Search name, email or phone'],
     activity:['Search activity','Search activity']
   };
-  let data,tab='dashboard',floor=9,allFloors=false,query='',stageFilter='',statusFilter='';
+  let data,tab='dashboard',floor=9,allFloors=false,query='',dueOnly=false,stageFilter='',statusFilter='';
   let activityFilter='',activityLimit=activityPageSize,editor,pending,toastTimer,refreshSequence=0,lastPaneKey='';
   const matches=text=>query.split(/\s+/).every(word=>text.toLowerCase().includes(word));
   const badge=row=>{const a=model.appearance(row,data.palette);return '<span class="status-badge" style="--status:'+a.color+'"><span class="status-dot"></span>'+escape(a.label)+'</span>'};
@@ -74,7 +74,7 @@
     search.placeholder=searchLabels[tab][1];
     const viewState=tab==='inventory'
       ? [tab,floor,allFloors,query,statusFilter,data.palette,Object.values(data.inventory).map(row=>row.version)]
-      : [tab,query,stageFilter,activityFilter,activityLimit,data.revision];
+      : [tab,query,dueOnly,stageFilter,activityFilter,activityLimit,data.revision];
     const paneKey=JSON.stringify(viewState);
     if(paneKey===lastPaneKey)return;
     lastPaneKey=paneKey;
@@ -82,7 +82,7 @@
     // Restore keyboard focus when live inventory refreshes replace a row.
     const focused=document.activeElement;
     const focusKey=area.contains(focused)&&Object.entries(focused.dataset).find(([key])=>
-      ['floor','allFloors','edit','statusFilter','stageFilter','activityFilter','moreActivity','lead','tab','showStatus'].includes(key)
+      ['floor','allFloors','edit','statusFilter','stageFilter','dueOnly','activityFilter','moreActivity','lead','tab','showStatus'].includes(key)
     );
     if(tab==='dashboard')renderDashboard();
     else if(tab==='inventory')renderInventory();
@@ -99,9 +99,20 @@
       });
     }
   }
+  function isDue(lead){
+    const now=new Date();
+    const today=new Date(now.getTime()-now.getTimezoneOffset()*60000).toISOString().slice(0,10);
+    return lead.follow_up&&lead.follow_up<=today&&!['won','lost'].includes(lead.stage);
+  }
   function renderDashboard(){
     const homes=Object.values(data.inventory).filter(row=>row.unit&&row.kind==='residence');
     const leads=Object.values(data.leads);
+    const due=leads.filter(isDue).sort((a,b)=>a.follow_up.localeCompare(b.follow_up));
+    const followups=due.slice(0,5).map(lead=>
+      '<button type="button" class="follow-row" data-lead="'+escape(lead.id)+'">'+
+      '<span><strong>'+escape(lead.name)+'</strong><small>'+escape(lead.assigned_to||'Unassigned')+'</small></span>'+
+      '<time class="due-date">'+escape(lead.follow_up)+'</time></button>'
+    ).join('')||'<p class="supporting">No follow-ups due today.</p>';
     const counts={};
     for(const row of homes)counts[row.status]=(counts[row.status]||0)+1;
     const stats=[
@@ -121,8 +132,8 @@
     $('#workspace').innerHTML='<div class="dashboard"><section class="dashboard-banner" aria-labelledby="dashboard-title">'+
       '<div><h1 id="dashboard-title">Aurora Tower</h1><a class="button visitor-link" href="./?building=aurora#tower/9" target="_blank" rel="noopener">View project</a></div></section>'+
       '<section class="metrics" aria-label="Sales overview">'+metrics+'</section>'+
-      '<div class="dashboard-grid"><section class="dashboard-card"><header><h2>Recent activity</h2><button type="button" class="button" data-tab="activity">View all</button></header>'+
-      recentActivity(activities().slice(0,6))+'</section><section class="dashboard-card"><header><h2>Availability</h2></header>'+availability+'</section></div></div>';
+      '<div class="dashboard-grid"><section class="dashboard-card"><header><h2>Follow-ups due ('+due.length+')</h2><button type="button" class="button" data-due-only="open">View due</button></header>'+followups+'</section><section class="dashboard-card"><header><h2>Availability</h2><button class="button" data-show-status="available">Available homes</button></header>'+availability+'</section></div><section class="dashboard-card"><header><h2>Recent activity</h2><button type="button" class="button" data-tab="activity">View all</button></header>'+
+      recentActivity(activities().slice(0,6))+'</section></div>';
   }
   function renderInventory(){
     const previousRail=$('.floor-options');
@@ -171,8 +182,8 @@
   }
   function renderLeads(){
     const leads=Object.values(data.leads).filter(lead=>
-      (!stageFilter||lead.stage===stageFilter)&&matches([lead.name,lead.email,lead.phone,lead.assigned_to,...lead.favorites].join(' '))
-    ).sort((a,b)=>Date.parse(b.last_seen)-Date.parse(a.last_seen));
+      (!dueOnly||isDue(lead))&&(!stageFilter||lead.stage===stageFilter)&&matches([lead.name,lead.email,lead.phone,lead.assigned_to,...lead.favorites].join(' '))
+    ).sort((a,b)=>(dueOnly?a.follow_up.localeCompare(b.follow_up):0)||Date.parse(b.last_seen)-Date.parse(a.last_seen));
     const viewedByLead=new Map();
     for(const event of data.events){
       if(!isView(event))continue;
@@ -189,13 +200,13 @@
         '<td data-label="Stage"><span class="stage-badge">'+escape(stages[lead.stage]||lead.stage)+'</span></td>'+
         '<td data-label="Favourites">'+lead.favorites.length+'</td><td data-label="Viewed spaces">'+(viewedByLead.get(lead.id)?.size||0)+'</td>'+
         '<td data-label="Assigned to">'+escape(lead.assigned_to||'Unassigned')+'</td>'+
-        '<td data-label="Last active">'+date(lead.last_seen)+'</td></tr>';
+        '<td data-label="Follow-up"><span class="'+(isDue(lead)?'due-date':'')+'">'+escape(lead.follow_up||'—')+'</span></td><td data-label="Last active">'+date(lead.last_seen)+'</td></tr>';
     }).join('');
     $('#workspace').innerHTML='<div class="full-content"><div class="inventory-heading"><div><h2>Leads</h2><p>'+
       leads.length+' '+(leads.length===1?'lead':'leads')+'</p></div></div>'+
-      '<div class="filter-chips" role="group" aria-label="Filter lead stage">'+filters+'</div>'+
-      (rows?'<table class="leads-table"><thead><tr><th>Visitor</th><th>Stage</th><th>Favourites</th><th>Viewed spaces</th><th>Assigned to</th><th>Last active</th></tr></thead><tbody>'+rows+'</tbody></table>':
-        '<p class="empty">'+(query||stageFilter?'No leads match this view.':'No leads yet.')+'</p>')+'</div>';
+      '<div class="filter-chips" role="group" aria-label="Filter lead stage"><button data-due-only="toggle" aria-pressed="'+dueOnly+'">Due today or earlier</button>'+filters+'</div>'+
+      (rows?'<table class="leads-table"><thead><tr><th>Visitor</th><th>Stage</th><th>Favourites</th><th>Viewed spaces</th><th>Assigned to</th><th>Follow-up</th><th>Last active</th></tr></thead><tbody>'+rows+'</tbody></table>':
+        '<p class="empty">'+(query||dueOnly||stageFilter?'No leads match this view.':'No leads yet.')+'</p>')+'</div>';
   }
   function activityText(event){
     const person=data.leads[event.lead_id],item=data.inventory[event.item_id];
@@ -301,7 +312,7 @@
         '<div><dt>Last active</dt><dd>'+date(lead.last_seen)+'</dd></div></dl></section>'+
         '<section><h3>Follow-up stage</h3><div class="status-choices">'+stagesHtml+'</div>'+
         '<label class="assignee">Assigned salesperson<input id="lead-assignee" maxlength="80" value="'+escape(lead.assigned_to)+'"></label>'+
-        '<label>Notes<textarea id="lead-notes" maxlength="4000">'+escape(lead.notes)+'</textarea></label></section>'+
+        '<label>Next follow-up<input type="date" id="lead-due" value="'+escape(lead.follow_up||'')+'"></label><label>Notes<textarea id="lead-notes" maxlength="4000">'+escape(lead.notes)+'</textarea></label></section>'+
         '<section><h3>Favourites · '+lead.favorites.length+'</h3><div class="interest-list">'+interests(lead.favorites)+'</div></section>'+
         '<section><h3>Viewed spaces · '+viewed.length+'</h3><div class="interest-list">'+interests(viewed)+'</div></section>'+
         '<section><h3>Recent activity</h3>'+recentActivity(events.slice(0,20),false)+'</section>';
@@ -346,7 +357,7 @@
         if(request.status==='mixed')throw Error('Choose an availability to apply to this floor.');
         const save=async()=>{const undo=await store.updateInventory(request);$('#edit-dialog').close();toast('Availability saved for everyone.',undo)};
         if(editor.row.unit==null)confirm('Update '+editor.row.title+'?', 'Set every space on this floor to '+model.statuses[request.status].label.toLowerCase()+'.',save);else await save();
-      }else if(editor.mode==='lead'){await store.updateLead({id:editor.id,version:editor.row.version,stage:editor.stage,assigned_to:$('#lead-assignee').value,notes:$('#lead-notes').value});$('#edit-dialog').close();toast('Follow-up saved.');}
+      }else if(editor.mode==='lead'){await store.updateLead({id:editor.id,version:editor.row.version,stage:editor.stage,assigned_to:$('#lead-assignee').value,follow_up:$('#lead-due').value,notes:$('#lead-notes').value});$('#edit-dialog').close();toast('Follow-up saved.');}
       else{for(const input of document.querySelectorAll('[data-palette]'))await store.setPalette(input.dataset.palette,input.value);$('#edit-dialog').close();toast('Highlight presets updated.');}
     }catch(err){error('#editor-error',err)}finally{button.disabled=false}
   };
@@ -370,6 +381,11 @@
     if(button.dataset.statusFilter!==undefined){statusFilter=button.dataset.statusFilter;render();return}
     if(button.hasAttribute('data-clear-inventory')){statusFilter='';clearSearch();render();$('#crm-search').focus();return}
     if(button.dataset.edit){openEditor('inventory',button.dataset.edit);return}
+    if(button.dataset.dueOnly){
+      if(button.dataset.dueOnly==='open'){tab='leads';stageFilter='';clearSearch();dueOnly=true}
+      else dueOnly=!dueOnly;
+      render();return;
+    }
     if(button.dataset.stageFilter!==undefined){stageFilter=button.dataset.stageFilter;render();return}
     if(button.dataset.activityFilter!==undefined){activityFilter=button.dataset.activityFilter;activityLimit=activityPageSize;render();return}
     if(button.hasAttribute('data-more-activity')){
@@ -454,7 +470,7 @@
     clearTimeout(toastTimer);
     $('#crm-toast').hidden=true;
     tab='dashboard';
-    floor=9;allFloors=false;stageFilter='';statusFilter='';activityFilter='';activityLimit=activityPageSize;clearSearch();
+    floor=9;allFloors=false;dueOnly=false;stageFilter='';statusFilter='';activityFilter='';activityLimit=activityPageSize;clearSearch();
     $('#workspace').innerHTML='<p class="empty">Loading Aurora inventory…</p>';
     error('#workspace-error',null);
     if($('#confirm-dialog').open)$('#confirm-dialog').close();

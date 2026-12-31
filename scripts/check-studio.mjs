@@ -6,8 +6,8 @@ const read=name=>readFileSync(new URL('../studio/ui/'+name,import.meta.url),'utf
 const dom=read('index.html');
 const ids=[...dom.matchAll(/\bid="([^"]+)"/g)].map(m=>m[1]);
 assert.equal(new Set(ids).size,ids.length,'Duplicate editor control');
-for(const match of (read('editor.js')+'\n'+read('sales-demo.js')).matchAll(/\$\('#([\w-]+)'\)/g)){
-  assert(ids.includes(match[1]),'Missing editor control '+match[1]);
+for(const match of (read('editor.js')+'\n'+read('sales-demo.js')+'\n'+read('workbench.js')+'\n'+read('properties.js')).matchAll(/\$\('#([\w-]+)'\)/g)){
+  assert(ids.includes(match[1])||read('properties.js').includes('id="'+match[1]+'"'),'Missing editor control '+match[1]);
 }
 const context=vm.createContext({window:{}});
 const frames=new Map();
@@ -125,3 +125,35 @@ assert.equal(data.scenes[0].regions[1].highlight.color,'#40c995');
 assert.equal(data.scenes[0].regions[1].highlight.opacity,.35);
 assert(!('outline' in scene.regions[0]),'Export changed the editable project');
 console.log('Checked editor controls, portable tour data and exported hotspot curves.');
+
+const codec=context.window.YetbuiltExport;
+context.Blob=Blob;
+const bundle=JSON.parse(codec.pack(project));
+assert.equal(bundle.viewer.length,2);
+assert.equal(bundle.viewer.join(JSON.stringify(bundle.project).replaceAll('<','\\u003c')),html);
+assert.equal(codec.unpack(JSON.stringify(bundle)).scenes[0].regions[0].targetSceneId,'plan');
+assert.equal(codec.unpack(JSON.stringify(project)).title,project.title);
+bundle.project.scenes.pop();
+assert.throws(()=>codec.unpack(JSON.stringify(bundle)),/Missing destination/);
+
+for (const layout of ['glass','folio','dock','split','frame']) {
+  const variant={...project,layout};
+  const exported=JSON.parse(codec.pack(variant));
+  assert.equal(exported.project.layout,layout);
+  assert.equal(exported.viewer.join(JSON.stringify(exported.project).replaceAll('<','\\u003c')),codec.html(variant));
+}
+assert.throws(()=>codec.pack({...project,scenes:[{...scene,regions:[{...scene.regions[1],revealSceneId:'missing'}]}]}),/Missing destination/);
+
+const {indexedDB}=await import('fake-indexeddb');
+const browser=vm.createContext({window:{},indexedDB});
+vm.runInContext(read('desktop.js')+'\nwindow.store=YetbuiltStore;',browser);
+const store=browser.window.store;
+await store.save({...project,id:'test'});
+assert.equal((await store.list()).projects[0].scene_count,2);
+assert.equal((await store.open('test')).title,project.title);
+await store.remove('test');
+assert.equal((await store.list()).projects.length,0);
+
+const symbols=new Set([...dom.matchAll(/<symbol id="icon-([\w-]+)"/g)].map(m=>m[1]));
+for(const ref of dom.matchAll(/href="#icon-([\w-]+)"/g))assert(symbols.has(ref[1]),'Unknown tool icon '+ref[1]);
+for(const name of ['oval','rotateL','rotateR','flipX','flipY','front','back',...Array.from({length:6},(_,i)=>'align'+i)])assert(symbols.has(name));

@@ -1,6 +1,6 @@
 'use strict';
 window.YetbuiltControls=(()=>{
-  const controls=new Map();
+  const controls=new WeakMap();
   const popup=document.createElement('div');
   popup.id='select-popup';popup.className='select-popup';popup.hidden=true;
   popup.setAttribute('role','listbox');

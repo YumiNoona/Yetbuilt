@@ -28,9 +28,10 @@ async fn export_file(
     window: tauri::Window,
     title: String,
     tour: bool,
+    package: Option<bool>,
     contents: String,
 ) -> Result<bool, String> {
-    let ext = if tour { "html" } else { "json" };
+    let ext = if tour { "html" } else if package.unwrap_or(false) { "yb" } else { "json" };
     let name: String = title
         .chars()
         .filter(|c| c.is_alphanumeric() || " -_".contains(*c))

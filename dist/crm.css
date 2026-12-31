@@ -340,3 +340,12 @@ summary::-webkit-details-marker { display: none; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; }
 }
+
+.due-date{color:var(--text);font-weight:650;border-bottom:2px solid #e59b48}
+.leads-table td[data-label="Follow-up"]{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+.follow-row{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;border:0;border-top:1px solid var(--border);background:transparent;padding:12px 0;text-align:left;overflow-wrap:anywhere}
+.follow-row small{display:block;color:var(--muted)}
+.follow-row:hover{background:var(--raised)}
+.follow-row time{flex:none}
+.dashboard .dashboard-banner{min-height:155px}
